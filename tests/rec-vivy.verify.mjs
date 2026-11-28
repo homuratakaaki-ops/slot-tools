@@ -59,6 +59,28 @@ try{
   for(const m of ['tokyoghoul','karakuri2','generic']){const old=normalize(await journey(base,m)),current=normalize(await journey(page,m));assert.deepEqual(current,old,m);assert.doesNotMatch(JSON.stringify(current),/"vPt"|"vPlate"|"vAc"|"pt"|"plate"/);console.log('V29 JSON identical: '+m);}
  });
  await test('V30',async()=>{await h.seed(base,undefined,'slot-tools-rec');await input('#stMachine','ViVY');await click('#stStart');await h.open('/empty');await h.open(base);const old=await state();assert.equal(old.machineId,'generic');await h.open('/empty');await h.open(page);assert.deepEqual(await state(),old);assert.equal((await state()).vPt,undefined);});
+ await test('V19-zone-options-order',async()=>{
+  await start();await at();
+  const expected=['エピソードボーナス','ヴィヴィボーナス','フローライトアイズストライク','その他'];
+  for(const action of ['特化ゾーン','バトル']){
+   await grid(action);
+   const labels=await ev('return [...document.querySelectorAll("#shBody button")].filter(b=>b.getClientRects().length).map(b=>b.textContent)');
+   const first=labels.indexOf(expected[0]);assert.ok(first>=0,action);
+   assert.deepEqual(labels.slice(first,first+expected.length),expected,action);
+   for(const label of expected)assert.equal(labels.filter(x=>x===label).length,1,action+' '+label);
+   await close();
+  }
+ });
+ await test('V22-reboot-success-fes',async()=>{
+  await start();await at();const before=await state(),count=before.events.filter(e=>e.type==='hitStart').length;
+  assert.equal(count,1);assert.ok(before.hit.at);
+  await grid('リブート');await grid('リブート成功');
+  await grid('特化ゾーン');await button('フローライトアイズストライク');await button('記録する');
+  const c=await state(),e=c.events.at(-1);
+  assert.equal(c.events.filter(e=>e.type==='hitStart').length,count);
+  assert.equal(c.hit.at,before.hit.at);assert.equal(c.mode,'at');assert.equal(c.hit.phase,null);
+  assert.equal(e.type,'extra');assert.equal(e.extra,'特化ゾーン');assert.equal(e.sel._key_zone,'fes');
+ });
  await test('V31',async()=>{
   const dir=process.env.VIVY_SCREENSHOTS_DIR||'C:/Users/homur/Downloads/vivy-rec-shots-20261129';fs.mkdirSync(dir,{recursive:true});
   // 機種選択ボタンは既存機種と同じ35px寸法のため、高さ44pxの検査だけから除外する。
