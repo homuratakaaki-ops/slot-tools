@@ -336,7 +336,7 @@ function dayList(list,hide){
   return sorted.map(p=>{
     let heading='';
     if(p.date!==previousDate){const [year,month,day]=p.date.split('-'),weekday=new Date(p.date+'T12:00:00').getDay();heading=`<h3 class="day-heading ${weekday===6?'saturday':weekday===0?'sunday':''}">${multipleYears&&year!==previousYear?year+'/':''}${Number(month)}/${Number(day)}（${'日月火水木金土'[weekday]}）</h3>`;previousDate=p.date;previousYear=year}
-    const start=hm(p.startAt),end=hm(p.endAt),time=start==='—'&&end==='—'?'':start+'〜'+end,title=hide==='machine'?time:p.machine,secondary=(hide==='machine'?[p.shop||'店の記録なし']:hide==='shop'?[time]:[time,p.shop||'店の記録なし']).filter(Boolean).join('・');
+    const start=hm(p.startAt),end=hm(p.endAt),time=start==='—'&&end==='—'?'':start+'〜'+end,title=hide==='machine'?time||'時刻の記録なし':p.machine,secondary=(hide==='machine'?[p.shop||'店の記録なし']:hide==='shop'?[time]:[time,p.shop||'店の記録なし']).filter(Boolean).join('・');
     return heading+`<button class="day-entry" data-play="${esc(p.id)}"><span class="day-entry-main"><strong class="day-entry-title">${esc(title)}</strong><span class="day-entry-money ${tone(p.yen??p.units)}">${p.yen==null?signed(p.units)+p.money.unit+'（未換算）':yen(p.yen)}</span></span>${secondary?`<small>${esc(secondary)}</small>`:''}</button>`;
   }).join('');
 }
