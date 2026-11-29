@@ -17,6 +17,7 @@
 | `nisshi-ui-v2-skeleton-v01.md` | 稼働日誌 UI・分析改修（トップ・月間カレンダー・分析の複数チェック条件・お気に入り・東京喰種の集計の見せ方）の骨格書 v0.1 |
 | `nisshi-ui-v2-spec-v01.md` | 稼働日誌 UI・分析改修の仕様書 v0.1。**この改修の正本** |
 | `nisshi-ui-v2-instructions-v01.md` | 稼働日誌 UI・分析改修の実装指示書 v0.1（featureブランチの push まで。テスト版 tools/nisshi/test.html） |
+| `nisshi-ui-v2-addendum-v02.md` | 稼働日誌 UI・分析改修の追補 v0.2（テスト版の確認を受けた直し：日付で区切った台の一覧・機種は検索で選ぶ・CZ の行名）。仕様書 v0.1 に重ねて正本 |
 | `kanokari-spec-v02.md` | Lパチスロ 彼女、お借りします の機種定義 仕様 v0.2 |
 | `kanokari-def-v21.js` | 彼女、お借りします の機種定義 v0.21。**定義の正本** |
 | `rec-kanokari-engine-v01.md` | tools/rec-kanokari の器（エンジン）の拡張仕様 v0.1 |
