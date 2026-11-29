@@ -70,10 +70,10 @@ try{
   await open('/tools/rec/index.html');await ev(`document.querySelector('#stMachine').value='テスト汎用台';document.querySelector('#stStart').click()`);fixture=await ev('return __rec.S.cur');assert.ok(fixture);
   for(const testPage of ['/tools/rec/index.html','/tools/rec/acct-test.html']){
     page=testPage;key=page.includes('acct-test')?'slot-tools-rec-acct-test':'slot-tools-rec';
-    const stock=async()=>{if(await ev('return !!document.querySelector("#nStock")')){if(await ev('return document.querySelector("#scStock").classList.contains("hide")'))await click('#nStock');return true}return false};
-    const openStores=async()=>{if(await stock())await button('店舗設定','#scStock');else await click('#nStores')};
-    const accountFromNote=async()=>{if(await stock())await click('.stock-card[data-store-id="a"][data-cond-id="c20"] button');else{await button('口座','#scNote');await button('A店／20スロ')}};
-    const finishFromNote=async()=>{await button('今日の稼働を終える（貯メダルへ預ける）',await stock()?'#scStock':'#scNote')};
+    const stock=()=>click('#nStock');
+    const openStores=async()=>{await stock();await button('店舗設定','#scStock')};
+    const accountFromNote=async()=>{await stock();await click('.stock-card[data-store-id="a"][data-cond-id="c20"] button')};
+    const finishFromNote=async()=>{await stock();await button('今日の稼働を終える（貯メダルへ預ける）','#scStock')};
     const settle=()=>ev(`__rec.acctSettleSheet(${JSON.stringify(account)})`);
     const importSessions=async sessions=>{await ev('__rec.showNote()');await click('#nImpOpen');await ev(`document.querySelector('#shBody textarea').value=${JSON.stringify(JSON.stringify({sessions}))}`);await button('取り込む')};
     const history=async()=>{await ev('__rec.showNote()');await button('お金の履歴を直す','#scNote')};
