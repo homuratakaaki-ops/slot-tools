@@ -2962,7 +2962,10 @@ function editInfo(sess,after){
        if(vals.some(v=>badNum(v)||(v!=null&&v<0))){toast("数字は整数で、0以上にしてください");return}
        if(badNum(int(F.expected.value))){toast("想定期待値は整数で入れてください（マイナス可）");return}
        const ts=int(F.totalStart.value),te=sess.endAt?int(F.totalEnd.value):null;if(ts!=null&&te!=null&&te<ts){toast("終了時の総回転数が開始時より小さくなっています");return}}
-      if(d.setupEditable){const clean=visibleSetup(d,values);if(d.setup.some(f=>f.type==="num"&&clean[f.key]!=null&&(!Number.isSafeInteger(clean[f.key])||clean[f.key]<0))){toast("着席の項目は整数で、0以上にしてください");return}sess.setup=clean}
+      if(d.setupEditable){const clean=visibleSetup(d,values);if(d.setup.some(f=>f.type==="num"&&clean[f.key]!=null&&(!Number.isSafeInteger(clean[f.key])||clean[f.key]<0))){toast("着席の項目は整数で、0以上にしてください");return}
+        // Vivyの旧着席項目は保持する。定義済みの非表示項目はvisibleSetupに従う。
+        if(d.vivy)Object.entries(sess.setup||{}).forEach(([k,v])=>{if(!d.setup.some(f=>f.key===k))clean[k]=v});
+        sess.setup=clean}
       sess.shop=F.shop.value.trim()||null;sess.dai=F.dai.value.trim()||null;sess.lend=lend;
       // 手で名前を変えたときは打ち始めと同じく引き直す。前の mid・machineTyped は残さない
       if(mach!==sess.machine){const resolved=masterMachine({machine:mach});sess.machine=resolved?.name||mach;if(resolved)sess.mid=resolved.mid;else delete sess.mid;delete sess.machineTyped}

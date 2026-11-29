@@ -43,6 +43,29 @@ try{
   assert.equal(await ev('return __rec.S.sessions.length'),1);
   assert.equal(await ev('return __rec.S.sessions[0].setup.prevKiteiPt'),222);
  });
+ await test('V35-legacy-prev-kitei-edit-roundtrip',async()=>{
+  await start();await quit();
+  const legacy=await ev('return structuredClone(__rec.S.sessions[0])');
+  legacy.setup.prevKiteiPt=222;assert.ok(legacy.endAt);
+  for(const editSeat of [false,true]){
+   await h.seed(page,{sessions:[legacy],cur:null,settings:{lend:46},stores:[]},'slot-tools-rec');
+   await click('#hdMenu');await button('ノートを開く');
+   await button('打ち始め・終了の情報を直す','#nList');
+   if(editSeat)await button('Lv2','[data-setup-edit] [data-setup-field="henkan"]');
+   else{
+    const selector=await ev(`const label=[...document.querySelectorAll('#shBody .lbl')].find(e=>e.textContent==='終わりのメモ');label.nextElementSibling.id='legacyEndNote';return '#legacyEndNote'`);
+    await input(selector,'旧記録のメモを修正');
+   }
+   await button('この内容で直す');
+   await h.open('/empty');await h.open(page);
+   await click('#hdMenu');await button('ノートを開く');await click('#nExpJson');
+   const saved=JSON.parse(await ev('return document.querySelector("#shBody textarea").value')).sessions[0];
+   assert.equal(saved.setup.prevKiteiPt,222);
+   assert.deepEqual(saved.setup,{...legacy.setup,...(editSeat?{henkan:'lv2'}:{})});
+   assert.equal(saved.endNote,editSeat?legacy.endNote:'旧記録のメモを修正');
+   await close();
+  }
+ });
  await test('V34-stage-short-display',async()=>{
   await h.width(360);await start();await grid('ステージ');
   const metrics=await ev(`return [...document.querySelectorAll('#shBody .opts button')].map(b=>{const r=document.createRange();r.selectNodeContents(b);return {text:b.textContent,lines:r.getClientRects().length,scroll:b.scrollWidth,width:b.clientWidth}})`);
