@@ -281,7 +281,7 @@ textarea{min-height:80px;resize:vertical}
 
 <div class="sheet" id="sheet"><div class="pane"><div class="sh"><div class="st" id="shTitle">入力</div><button id="shClose" style="padding:8px 14px;min-height:44px">閉じる</button></div><div class="sb" id="shBody"></div><div class="sf" id="shFoot"></div></div></div>
 <div class="kp" id="kp"><div class="pane"><div class="sh"><div class="st" id="kpTitle">数値</div><button id="kpX" style="padding:8px 14px;min-height:44px">キャンセル</button></div><div class="disp" id="kpDisp">0</div><div class="keys" id="kpKeys"></div><div class="acts"><button id="kpClear">C</button><button id="kpBack">⌫</button><button class="ok" id="kpOk">決定</button></div></div></div>
-<div class="calc" id="calc"><div class="pane"><div class="head"><b>クレジット</b><button id="calcX">キャンセル</button></div><div class="previous" id="calcPrevious"></div><div class="expression" id="calcExpr"></div><div class="preview" id="calcPreview"></div><div class="error" id="calcError" role="status"></div><div class="keys" id="calcKeys"></div><div class="acts"><button id="calcBack">⌫</button><button id="calcRecall">前回の値</button><button id="calcOk">確定</button></div><button class="clear" id="calcUnset">未入力に戻す</button></div></div>
+<div class="calc" id="calc"><div class="pane"><div class="head"><b id="calcTitle">クレジット</b><button id="calcX">キャンセル</button></div><div class="previous" id="calcPrevious"></div><div class="expression" id="calcExpr"></div><div class="preview" id="calcPreview"></div><div class="error" id="calcError" role="status"></div><div class="keys" id="calcKeys"></div><div class="acts"><button id="calcBack">⌫</button><button id="calcRecall">前回の値</button><button id="calcOk">確定</button></div><button class="clear" id="calcUnset">未入力に戻す</button></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="../../js/rec-store.js?v=20261031"></script>
@@ -2361,18 +2361,19 @@ function editRealWithLcd(v){
   sheet("実Gを "+r0+" → "+v+" に直します",b=>{
     b.append(mk("div","hint","液晶Gも一緒に直します。今の液晶Gは "+l0+"（実Gとの差 "+sgn(diff)+"）。"));
     const w=mk("div","opts");
-    const opt=(lab,sub,lcd)=>{const btn=mk("button","",lab);btn.append(mk("small","",sub));btn.addEventListener("click",()=>{
+    function applyGFix(v,lcd){
       mark();
       c._steps.push({multi:[{k:"realG",prev:r0},{k:"lcdG",prev:l0}]});
       c.realG=v;c.lcdG=lcd;
       push("gFix","G数を直した：実"+r0+"/液晶"+l0+" → 実"+v+"/液晶"+lcd);
-      closeSheet();checkAutoStage();
-    });w.append(btn);return btn};
-    opt("差を保つ","実"+v+"／液晶"+keep,keep).classList.add("on");
-    opt("実Gと同じにする","実"+v+"／液晶"+v,v);
-    opt("液晶は変えない","実"+v+"／液晶"+l0,l0);
+      checkAutoStage();
+    }
+    const opt=(lab,sub,cb)=>{const btn=mk("button","",lab);btn.append(mk("small","",sub));btn.addEventListener("click",()=>{closeSheet();cb()});w.append(btn);return btn};
+    opt("差を保つ","実"+v+"／液晶"+keep,()=>applyGFix(v,keep)).classList.add("on");
+    opt("液晶Gも入力する","液晶を入力",()=>askNum("液晶G（実Gは "+v+"）",null,lcd=>applyGFix(v,Math.max(0,lcd))));
+    opt("液晶は変えない","実"+v+"／液晶"+l0,()=>applyGFix(v,l0));
     b.append(w);
-    b.append(mk("div","hint","上乗せ分（差）がある機種は「差を保つ」。両方0から数え直す場面（CZ失敗直後など）は「実Gと同じにする」。"));
+    b.append(mk("div","hint","上乗せ分（差）がある機種は「差を保つ」。液晶Gが分かっているときは「液晶Gも入力する」で両方そろえて直せます。"));
   });
 }
 function checkAutoStage(){
@@ -2689,12 +2690,14 @@ function calcResult(expr){
   if(result>BigInt(Number.MAX_SAFE_INTEGER))return {error:"大きすぎます"};
   return {value:Number(result)};
 }
-let calcExpr="",calcPrevious=null;
+let calcExpr="",calcPrevious=null,calcOnOk=null,calcOnUnset=null;
 function refreshCalc(){const r=calcResult(calcExpr);el("calcExpr").textContent=calcExpr;el("calcPreview").textContent=r.value===undefined?"":"= "+r.value;el("calcError").textContent=""}
-function openCalc(){
-  calcExpr="";calcPrevious=S.cur.money.credit??null;const at=S.cur.money.creditAt;
+function openCalc(opts){
+  const o=opts||{title:"クレジット",previous:S.cur.money.credit,previousAt:S.cur.money.creditAt,onOk:recordCredit,onUnset:()=>recordCredit(null)};
+  calcExpr="";calcPrevious=o.previous??null;const at=o.previousAt;
+  calcOnOk=o.onOk;calcOnUnset=o.onUnset;el("calcTitle").textContent=o.title;
   el("calcPrevious").textContent=calcPrevious===null?"前回 未入力":"前回 "+calcPrevious+(at?"（"+new Date(at).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})+"）":"");
-  el("calcUnset").classList.toggle("hide",calcPrevious===null);refreshCalc();el("calc").classList.add("open");
+  el("calcUnset").classList.toggle("hide",calcPrevious===null||!calcOnUnset);refreshCalc();el("calc").classList.add("open");
 }
 function closeCalc(){el("calc").classList.remove("open")}
 function recordCredit(value){
@@ -2713,9 +2716,9 @@ el("calcBack").addEventListener("click",()=>{calcExpr=calcExpr.slice(0,-1);refre
 el("calcRecall").addEventListener("click",()=>{if(calcPrevious!==null)calcExpr+=String(calcPrevious);refreshCalc()});
 el("calcX").addEventListener("click",closeCalc);
 el("calc").addEventListener("click",e=>{if(e.target===el("calc"))closeCalc()});
-el("calcOk").addEventListener("click",()=>{const r=calcResult(calcExpr);if(r.empty){closeCalc();return}if(r.error){el("calcError").textContent=r.error;return}recordCredit(r.value)});
-el("calcUnset").addEventListener("click",()=>recordCredit(null));
-el("bCredit").addEventListener("click",openCalc);
+el("calcOk").addEventListener("click",()=>{const r=calcResult(calcExpr);if(r.empty){closeCalc();return}if(r.error){el("calcError").textContent=r.error;return}calcOnOk(r.value)});
+el("calcUnset").addEventListener("click",()=>{if(calcOnUnset)calcOnUnset()});
+el("bCredit").addEventListener("click",()=>openCalc());
 
 /* ---------- ユーティリティ・終了 ---------- */
 el("bHint").addEventListener("click",()=>{
@@ -2750,13 +2753,14 @@ el("bUtil").addEventListener("click",()=>{
 function finish(){
   sheet("やめる",b=>{
     const m=S.cur.money;
-    b.append(mk("div","lbl",sessCond(S.cur)?"終了時の手元の持ちメダル":"終了時の持ちメダル（枚・貯メダルに預けた分も含む）"));const i1=mk("input");i1.className="num";i1.setAttribute("inputmode","numeric");i1.value=m.endMedal!=null?m.endMedal:(m.credit!=null?m.credit:"");b.append(i1);
+    b.append(mk("div","lbl",sessCond(S.cur)?"終了時の手元の持ちメダル":"終了時の持ちメダル（枚・貯メダルに預けた分も含む）"));const i1=mk("input");i1.className="num";i1.setAttribute("inputmode","none");i1.value=m.endMedal!=null?m.endMedal:(m.credit!=null?m.credit:"");b.append(i1);
     const i2={value:"0"};
     b.append(mk("div","lbl","台の総回転数（終了時・データ画面の値）"));const i3=mk("input");i3.className="num";i3.setAttribute("inputmode","numeric");i3.value=S.cur.totalEnd!=null?S.cur.totalEnd:"";i3.placeholder=S.cur.totalStart!=null?"開始時 "+S.cur.totalStart:"";b.append(i3);
     b.append(mk("div","lbl","終わりのメモ"));const ta=mk("textarea");ta.placeholder="ヤメ";ta.value=S.cur.endNote||"";ta.style.minHeight="60px";b.append(ta);
     b.append(mk("div","hint","投資 "+yen(invested(m))+"円（"+S.cur.lend+"枚貸し）／再プレイ "+replayed(m)+"枚／残高 "+yen(balance(m))+"円／開始 持"+m.startMedal+"枚"));
     const prev=mk("div","hint","");
     function calc(){const em=int(i1.value);if(em===null){prev.textContent="持ちメダルを入れると収支が出ます。";return}const p=profit({...S.cur,money:{...m,endMedal:em}});prev.textContent="差枚 "+sgn(p.medalDiff)+"枚 ／ 収支 "+sgn(p.yen)+"円"}
+    i1.addEventListener("click",()=>openCalc({title:"終了時の持ちメダル",previous:int(i1.value),onOk:value=>{i1.value=value;closeCalc();calc()}}));
     i1.addEventListener("input",calc);calc();b.append(prev);
     const go=mk("button","go","終了する");go.addEventListener("click",()=>{const em=int(i1.value);if(em===null||badNum(em)){toast("終了時の持ちメダルを整数で入れてください");return}
       if(em<0){toast("持ちメダルは0以上です");return}
