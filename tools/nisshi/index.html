@@ -21,6 +21,7 @@ textarea{width:100%;min-height:110px;font:inherit;color:inherit;background:var(-
 #tg-stats .stats-history .panel{position:relative;padding-right:68px}#tg-stats .stats-result{position:absolute;right:10px;top:14px}
 #tg-stats .stats-result.success{color:var(--positive)}#tg-stats .stats-result.failure{color:var(--negative)}#tg-stats .stats-result.unknown{color:var(--dim)}
 .filter-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.filter-checks .check{margin:0;min-width:0}.analysis-conditions{display:grid;gap:8px}.analysis-conditions fieldset{margin:0}.favorite-row{display:flex;align-items:center;gap:8px}.favorite-row>span{flex:1;min-width:0}
+#tg-stats .stats-cz{table-layout:fixed}#tg-stats .stats-cz th:first-child{width:31%}#tg-stats .stats-cz td,#tg-stats .stats-cz th{padding:8px 2px}#tg-stats .stats-cz small{display:block}#tg-stats .stats-cz .stats-outcomes td{text-align:left;padding-top:0}
 </style>
 </head>
 <body><div class="shell"><header><h1>稼働日誌</h1><small>UI nisshi3</small></header><div id="notice" role="status"></div><main id="app"><p>記録を読み込んでいます…</p></main></div>
@@ -576,7 +577,7 @@ function statsMatches(setup,f){
 }
 const statsDisplays={tokyoghoul:{
   title:'東京喰種の集計',machine:'L東京喰種',
-  cards:[['medal','メダル収支'],['average','1台平均'],['wins','勝率'],['at','AT初当たり'],['cz','CZ当選'],['success','CZ成功率'],['normal','通常G']],
+  cards:[['target-count','対象'],['medal','実差枚'],['at','AT初当たり'],['wins','勝率']],
   cz:[['レミニセンス','通常CZ（レミニセンス）'],['大喰いの利世','上位CZ（大喰いの利世）']],
   routes:['レミ経由','利世経由','EP経由','直撃（規定G数）','直撃（レア役）','天井','引き戻し','不明'],
   judge:{title:'有馬ジャッジメント',after:'有馬失敗後のCZ'},
@@ -594,29 +595,27 @@ const statsProbability=(a,key)=>a.probabilities[key]==null?'—':'1/'+statsNumbe
 const statsPercent=(n,d)=>statsRate(n,d).match(/（(.+)）/)?.[1]||'—';
 const statsOutcomes=c=>`成功${c.success}・失敗${c.failure}・不明${c.unknown}`;
 function statsOverview(a,display){
-  const c=a.cz.total,values={
-    medal:[a.medalCount?statsNumber(a.medalTotal)+'枚':'—',`確定 ${a.medalCount}台／未確定 ${a.medalUnknown}台`,a.medalTotal>0?'positive':a.medalTotal<0?'negative':''],
-    average:[statsNumber(a.medalAverage)+(a.medalCount?'枚':'')],wins:[statsPercent(a.wins,a.medalCount),a.medalCount?`${a.wins}/${a.medalCount}台`:''],
-    at:[statsProbability(a,'at'),a.at+'回'],cz:[statsProbability(a,'total'),c.count+'回'],
-    success:[statsPercent(c.success,c.success+c.failure),(c.success+c.failure?`${c.success}/${c.success+c.failure} ／`:'')+statsOutcomes(c)],normal:[statsNumber(a.normalG)+'G']
+  const values={
+    'target-count':[(a.automatic+a.confirmed)+'台','通常G '+statsValue('normal',statsNumber(a.normalG)+'G')],
+    medal:[a.medalCount?statsNumber(a.medalTotal)+'枚':'—','平均 '+statsValue('average',statsNumber(a.medalAverage)+(a.medalCount?'枚':''))+' ／'+statsValue('medal-count','確定 '+a.medalCount+'台'),a.medalTotal>0?'positive':a.medalTotal<0?'negative':''],
+    at:[statsProbability(a,'at'),statsValue('at-sub',a.at+'回')],wins:[statsPercent(a.wins,a.medalCount),a.medalCount?statsValue('wins-sub',a.wins+'/'+a.medalCount+'台'):'']
   };
-  return `<div class="stats-cards">${display.cards.map(([key,label])=>{const [value,sub='',tone='']=values[key];return `<div class="panel"><div>${esc(label)}</div><strong class="stats-value ${tone}">${statsValue(key,value)}</strong>${sub?`<small>${statsValue(key+'-sub',sub)}</small>`:''}</div>`}).join('')}</div><p class="muted">${statsValue('marks',`印：推定あり ${a.estimated}件 ／補正あり ${a.corrected}件 ／G数の不整合 ${a.inconsistent}件`)}</p>`;
+  const cards=`<div class="stats-cards">${display.cards.map(([key,label])=>{const [value,sub='',tone='']=values[key];return `<div class="panel"><div>${esc(label)}</div><strong class="stats-value ${tone}">${statsValue(key,value)}</strong>${sub?`<small>${sub}</small>`:''}</div>`}).join('')}</div>`;
+  const comparison=`<table class="stats-cz"><thead><tr><th>CZ</th><th>回数</th><th>確率</th><th>成功率</th></tr></thead><tbody>${[['total','CZ合算'],...display.cz].map(([key,label])=>{const c=a.cz[key],total=key==='total',denominator=c.success+c.failure;return `<tr><th scope="row">${esc(label)}</th><td>${statsValue(total?'cz-sub':'kind-'+key,c.count+'回')}</td><td>${statsValue(total?'cz':'kind-probability-'+key,statsProbability(a,key))}</td><td>${statsValue(total?'success':'kind-rate-'+key,statsPercent(c.success,denominator))}${denominator?`<small>${statsValue(total?'success-fraction':'kind-fraction-'+key,c.success+'/'+denominator)}</small>`:''}</td></tr><tr class="stats-outcomes"><td colspan="4"><small>${statsValue(total?'success-sub':'kind-outcomes-'+key,statsOutcomes(c))}</small></td></tr>`}).join('')}</tbody></table>`;
+  let judge='';if(display.judge){const c=a.judge;judge=`<section class="panel"><h3>${esc(display.judge.title)}</h3><div>${statsValue('judge',c.count+'回 ／'+statsOutcomes(c))}</div><div>成功率 ${statsValue('judge-rate',statsRate(c.success,c.success+c.failure))}</div><div>${esc(display.judge.after)} ${statsValue('after-judge',a.afterJudgeCz+'回')}</div></section>`}
+  const routes=display.routes.map(key=>({count:a.atCauses[key],html:esc(key)+' '+statsValue('route-'+key,a.atCauses[key]+'回')}));
+  const missing=a.at-Object.values(a.atCauses).reduce((n,v)=>n+v,0);
+  if(missing>0)routes.push({count:missing,html:'経路の記録なし '+statsValue('route-missing',missing+'回')});
+  routes.push({count:a.ep,html:'EP '+statsValue('ep',a.ep+'回')});
+  return cards+comparison+judge+`<details class="stats-routes"><summary>AT当選契機の内訳</summary>${statsGroup('ATの経路別',routes)}${a.confirmed?`<p class="muted">手集計の台（${a.confirmed}台）は、ATの経路とEPの記録がありません</p>`:''}</details><details class="stats-marks"><summary>データの印</summary><p class="muted">${statsValue('marks',`印：推定あり ${a.estimated}件 ／補正あり ${a.corrected}件 ／G数の不整合 ${a.inconsistent}件`)}</p><p>${statsValue('medal-sub',`確定 ${a.medalCount}台／未確定 ${a.medalUnknown}台`)}</p></details>`;
 }
 function statsGroup(title,rows){
   const render=items=>items.map(r=>`<div class="panel">${r.html}</div>`).join(''),zero=rows.filter(r=>r.count===0);
   return `<h3>${esc(title)}</h3>${render(rows.filter(r=>r.count!==0))}${zero.length?`<details class="stats-zero"><summary>0回の項目（${zero.length}件）</summary>${render(zero)}</details>`:''}`;
 }
 function statsBreakdown(a,cz,display){
-  const kinds=display.cz.map(([key,label])=>{const c=a.cz[key];return {count:c.count,html:`<strong>${esc(label)}</strong><div>${statsValue('kind-'+key,c.count+'回 ／'+statsProbability(a,key))}</div><div>${statsValue('kind-rate-'+key,statsRate(c.success,c.success+c.failure)+' ／'+statsOutcomes(c))}</div>`}});
   const groups=cz.groups.map((r,i)=>({count:r.count,html:`<strong>${esc(r.hit+'／'+r.trig+'／規定G数：'+statsNumber(r.kiteiG))}</strong><div>${statsValue('group-'+i,`当選${r.count}・成功${r.success}・失敗${r.failure}・不明${r.unknown}`)}</div>`}));
-  const routes=display.routes.map(key=>({count:a.atCauses[key],html:esc(key)+' '+statsValue('route-'+key,a.atCauses[key]+'回')}));
-  const missing=a.at-Object.values(a.atCauses).reduce((n,v)=>n+v,0);
-  if(missing>0)routes.push({count:missing,html:'経路の記録なし '+statsValue('route-missing',missing+'回')});
-  routes.push({count:a.ep,html:'EP '+statsValue('ep',a.ep+'回')});
-  let html=statsGroup('CZ種類別',kinds)+statsGroup('CZの契機別',groups)+statsGroup('ATの経路別',routes);
-  if(a.confirmed)html+=`<p class="muted">手集計の台（${a.confirmed}台）は、ATの経路とEPの記録がありません</p>`;
-  if(display.judge){const c=a.judge;html+=statsGroup(display.judge.title,[{count:c.count,html:statsValue('judge',c.count+'回 ／'+statsOutcomes(c))+`<div>成功率 ${statsValue('judge-rate',statsRate(c.success,c.success+c.failure))}</div>`},{count:a.afterJudgeCz,html:esc(display.judge.after)+' '+statsValue('after-judge',a.afterJudgeCz+'回')}])}
-  return html;
+  return statsGroup('CZの契機別',groups);
 }
 function statsHistory(cz,display){
   const describe=h=>{
