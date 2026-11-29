@@ -20,6 +20,7 @@ textarea{width:100%;min-height:110px;font:inherit;color:inherit;background:var(-
 #tg-stats .stats-filters{display:grid;gap:8px}#tg-stats .stats-filters label{margin:0}
 #tg-stats .stats-history .panel{position:relative;padding-right:68px}#tg-stats .stats-result{position:absolute;right:10px;top:14px}
 #tg-stats .stats-result.success{color:var(--positive)}#tg-stats .stats-result.failure{color:var(--negative)}#tg-stats .stats-result.unknown{color:var(--dim)}
+.filter-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.filter-checks .check{margin:0;min-width:0}.analysis-conditions{display:grid;gap:8px}.analysis-conditions fieldset{margin:0}.favorite-row{display:flex;align-items:center;gap:8px}.favorite-row>span{flex:1;min-width:0}
 </style>
 </head>
 <body><div class="shell"><header><h1>稼働日誌</h1><small>UI nisshi3</small></header><div id="notice" role="status"></div><main id="app"><p>記録を読み込んでいます…</p></main></div>
@@ -311,7 +312,7 @@ function calendar(month){const [year,m]=month.split('-').map(Number),start=new D
 function detailView(){const p=displayPlay(rawPlays.find(p=>p.id===page.id));if(!p)return back()+'<p>記録が見つかりません。</p>';const m=p.money,condition=p.cond?`${p.cond.label||''} 貸出1,000円あたり ${p.cond.lend??'—'}${m.unit} ／ 交換1,000円あたり ${p.cond.exchPer1000??'—'}${m.unit}（1${m.unit}=${p.cond.exch}円）`:p.raw.recProfit!=null?`貸出1,000円あたり ${p.raw.lend??'—'}枚 ／ 交換条件なし（recの収支を使用）`:'条件なし（未換算）';const fields=[['機種',p.machine],['店',p.shop||'—'],['台番',p.dai??'—'],['日付',p.date],['時刻',hm(p.startAt)+'〜'+hm(p.endAt)],['出どころ',SOURCE_LABELS[p.source]||p.source],['現金投資',yen(m.cashIn)],['現金回収',yen(m.cashOut)],['引出',signed(m.withdraw)+m.unit],['預入',signed(m.deposit)+m.unit],['収支',p.yen==null?signed(p.units)+m.unit+'（未換算）':yen(p.yen)],['換算条件',condition],['メモ',p.raw.memo||'—'],['想定期待値',yen(p.expected)],['差',p.yen!=null&&p.expected!=null?yen(p.yen-p.expected):'—']];let html=back()+`<h2>台の詳細</h2><dl>${fields.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}${k==='機種'?starButton(p.machine):''}</dd>`).join('')}</dl>`;
   if(p.events?.length){const tags=unique(p.events.flatMap(e=>Array.isArray(e.tags)?e.tags:[])),all=!!page.all,filter=page.tag||'',events=p.events.filter(e=>(all||['hitStart','hitEnd','money'].includes(e.type)||e.tags?.length)&&(!filter||e.tags?.includes(filter)));html+=`<h2>${all?'全ログ':'節目'}</h2><div class="chips"><button data-tag="" aria-pressed="${!filter}">全部</button>${tags.map(t=>`<button data-tag="${esc(t)}" aria-pressed="${filter===t}">${esc(t)}</button>`).join('')}</div>${events.map(e=>`<div class="log"><small>${hm(e.at??e.t)}　${e.realG!=null?'実G '+esc(e.realG):''} ${e.lcdG!=null?'液晶G '+esc(e.lcdG):''}</small><p>${esc(e.text||'')}${e.note?'（'+esc(e.note)+'）':''}</p><div>${(e.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></div>`).join('')||'<p class="empty">該当するログがありません。</p>'}<button data-logs>${all?'節目に戻る':'全ログを開く'}</button>`}return html+detailExtras(p);
 }
-function analysisList(){const f=page.filters||{};return plays.filter(p=>(!f.month||p.date.startsWith(f.month))&&(!f.kind||p.kind===f.kind)&&(!f.machine||machineKey(p)===f.machine)&&(!f.shop||p.shop===f.shop)&&(!f.aim||(f.aim==='__none'?!p.aim:p.aim===f.aim))&&(!f.freeTag||p.tags.includes(f.freeTag)))}
+function analysisList(){const f=page.filters||{};return plays.filter(p=>(!f.month?.length||f.month.includes(p.date.slice(0,7)))&&(!f.kind?.length||f.kind.includes(p.kind))&&(!f.machine?.length||f.machine.includes(machineKey(p)))&&(!f.shop?.length||f.shop.includes(p.shop))&&(!f.aim?.length||f.aim.some(v=>v==='__none'?!p.aim:p.aim===v))&&(!f.freeTag?.length||f.freeTag.some(v=>p.tags.includes(v))))}
 function option(v,label,current){return `<option value="${esc(v)}"${v===current?' selected':''}>${esc(label)}</option>`}
 function grouped(list,key){const map=new Map();for(const p of list){const k=key(p);if(!map.has(k))map.set(k,[]);map.get(k).push(p)}return [...map].sort(([a],[b])=>a.localeCompare(b))}
 function chart(list,line){
@@ -325,7 +326,7 @@ function chart(list,line){
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${line?'期間内の累積収支':'月別収支'}。未換算は含みません">${content}</svg><p class="muted">${line?'累積は選択期間の初日を起点に計算。':'月別の収支。'}未換算は含みません。</p>`;
 }
 function analysisTable(list,key,title){const groups=key==='machine'?machineGroups(list):grouped(list,p=>p[key]);return `<h2>${title}</h2><div class="table-wrap"><table><thead><tr><th>${title.replace('別','')}</th><th>台数</th><th>合計円</th><th>1台平均</th><th>想定期待値</th></tr></thead><tbody>${groups.map(([name,rows])=>{const t=totals(rows);return `<tr><td>${key==='machine'&&name!==MINOR?starButton(name):''}<button ${name===MINOR?'data-action="minor"':'data-group="'+key+'" data-value="'+esc(name)+'"'}>${esc(name===MINOR?'その他（'+minorGroups(list).length+'機種）':name||'未記録')}</button></td><td>${t.count}</td><td>${t.knownCount?signed(t.yen):'—'}${t.unknownCount?'<br>未換算 '+t.unknownCount+'件':''}</td><td>${t.knownCount?signed(Math.round(t.yen/t.knownCount)):'—'}</td><td>${t.expectedCount?signed(t.expected):'—'}</td></tr>`}).join('')}</tbody></table></div>`}
-function analysisView(){const f=page.filters||{},list=analysisList(),machines=unique(plays.map(p=>p.machine)).sort(),shops=unique(plays.map(p=>p.shop)).sort();return back()+`<h2>分析</h2><div class="filters"><label>期間（月）<select data-filter="month">${option('','全期間',f.month)}${unique(plays.map(p=>p.date.slice(0,7))).sort().reverse().map(m=>option(m,m,f.month)).join('')}</select></label><label>種別<select data-filter="kind">${option('','全部',f.kind)}${option('slot','スロット',f.kind)}${option('pachinko','パチンコ',f.kind)}</select></label><label class="full">機種を検索<input id="machine-search" type="search" value="${esc(page.query||'')}" placeholder="機種名"></label><label class="full">機種<select id="machine-filter" data-filter="machine">${option('','全部',f.machine)}${machines.filter(m=>m.includes(page.query||'')||m===f.machine).map(m=>option(m,m,f.machine)).join('')}</select></label><label class="full">店<select data-filter="shop">${option('','全部',f.shop)}${shops.filter(Boolean).map(s=>option(s,s,f.shop)).join('')}</select></label></div>${analysisTagFilters(f)}${aimTable(list)}${summary(list)}<div class="row"><button data-chart="bar" aria-pressed="${page.chart!=='line'}">月別の棒</button><button data-chart="line" aria-pressed="${page.chart==='line'}">累積の折れ線</button></div>${chart(list,page.chart==='line')}<p class="muted">合計・1台平均は換算済みの台が対象。1台平均＝合計円 ÷ 換算済み台数。想定期待値は記録のある台のみ合計。</p>${statsAnalysis(list)}${analysisTable(list,'machine','機種別')}${analysisTable(list,'shop','店別')}`}
+function analysisView(){const list=analysisList();return back()+`<h2>分析</h2>${favoriteAnalysis()}${analysisFilterView()}${aimTable(list)}${summary(list)}<div class="row"><button data-chart="bar" aria-pressed="${page.chart!=='line'}">月別の棒</button><button data-chart="line" aria-pressed="${page.chart==='line'}">累積の折れ線</button></div>${chart(list,page.chart==='line')}<p class="muted">合計・1台平均は換算済みの台が対象。1台平均＝合計円 ÷ 換算済み台数。想定期待値は記録のある台のみ合計。</p>${statsAnalysis(list)}${analysisTable(list,'machine','機種別')}${analysisTable(list,'shop','店別')}`}
 function historyView(){const month=page.month||localDate(new Date()).slice(0,7),list=plays.filter(p=>p.date.startsWith(month));return back()+monthRow(month)+summary(list)+cards(list)}
 function sourceSheet(){
   sheet('取り込む対象を選ぶ',`${['rec','ledger','rec-kanokari','mylog','yutime'].map(s=>`<label class="check"><input type="checkbox" name="source" value="${s}" checked>${SOURCE_LABELS[s]}</label>`).join('')}<button type="button" id="browser-import">件数を確認</button>`,null);
@@ -347,13 +348,17 @@ $('app').addEventListener('click',async event=>{const b=event.target.closest('bu
   else if(b.hasAttribute('data-logs')){page.all=!page.all;render()}
   else if(b.dataset.chart){page.chart=b.dataset.chart;render()}
   else if(b.dataset.group)go({name:'group',title:b.dataset.value,ids:analysisList().filter(p=>p[b.dataset.group]===b.dataset.value).map(p=>p.id)});
+  else if(b.dataset.favorite){const selected=page.filters?.machine||[];page.filters={...page.filters,machine:selected.length===1&&selected[0]===b.dataset.favorite?[]:[b.dataset.favorite]};render()}
+  else if(b.id==='favorites-edit')favoriteSheet();
+  else if(b.hasAttribute('data-filter-toggle')){page.filtersOpen=!page.filtersOpen;render()}
+  else if(b.dataset.filterClear){if(b.dataset.filterClear==='all')page.filters={};else delete page.filters[b.dataset.filterClear];render()}
   else if(b.id==='browser-import-all')await previewBatch(await browserBatch(['rec','ledger','rec-kanokari','mylog','yutime']));
   else if(b.id==='choose-sources')sourceSheet();
   else if(b.id==='current-month'){delete page.month;render()}
   else if(b.id==='choose-import')$('file-import').click();else if(b.id==='choose-restore')$('file-restore').click();else if(b.id==='export')await exportAll();
 }catch(error){notice('取り込めませんでした。'+error.message)}});
-$('app').addEventListener('change',event=>{const key=event.target.dataset.filter;if(key){page.filters={...page.filters,[key]:event.target.value};render()}});
-$('app').addEventListener('input',event=>{if(event.target.id==='machine-search'){page.query=event.target.value;const selected=page.filters?.machine;$('machine-filter').innerHTML=option('','全部',selected)+unique(plays.map(p=>p.machine)).sort().filter(m=>m.includes(page.query)||m===selected).map(m=>option(m,m,selected)).join('')}});
+$('app').addEventListener('change',event=>{const key=event.target.dataset.filter;if(key){const selected=page.filters?.[key]||[];page.filters={...page.filters,[key]:event.target.checked?unique([...selected,event.target.value]):selected.filter(v=>v!==event.target.value)};render()}});
+$('app').addEventListener('input',event=>{if(event.target.id==='machine-search'){page.query=event.target.value;$('machine-filter').innerHTML=machineFilterChecks()}});
 for(const mode of ['import','restore'])$('file-'+mode).addEventListener('change',async event=>{const file=event.target.files[0];event.target.value='';if(!file)return;try{const data=JSON.parse((await file.text()).replace(/^\uFEFF/,''));if(mode==='restore')await previewBatch(restoreBatch(data,file.name));else{try{await previewBatch(fileBatch(data,file.name))}catch(error){if(!error.needsRecSource)throw error;await previewBatch(fileBatch(data,file.name,'rec'),{data,name:file.name,source:'rec'})}}}catch(error){notice('取り込めませんでした。'+error.message)}});
 $('rec-source-choice').addEventListener('change',async event=>{
   if(event.target.name!=='rec-source'||!pending?.recFile||busy)return;
@@ -481,8 +486,21 @@ function machineGroups(list){const minor=minorGroups(list),names=new Set(minor.m
 function favoriteHome(){const favorites=unique(metaValue('favorites').map(n=>repName('machine',n)));if(!favorites.length)return '';const month=localDate(new Date()).slice(0,7);return '<h2>★の機種（今月）</h2>'+favorites.map(name=>{const rows=plays.filter(p=>machineKey(p)===name&&p.date.startsWith(month)),t=totals(rows);return `<div class="panel">${esc(name)}<div>${t.count}台 ／ ${t.knownCount||!t.count?yen(t.yen):'—'}</div><small>${esc(unconverted(t))}</small></div>`}).join('')}
 const tagName=id=>tagDefs.find(t=>t.id===id)?.name||'（なし）';
 const usableTags=(p,kind)=>tagDefs.filter(t=>t.kind===kind&&(t.scope==='all'||repName('machine',t.scope)===machineKey(p)));
-function analysisTagFilters(f){return `<div class="filters"><label>狙い方<select data-filter="aim">${option('','全部',f.aim)}${option('__none','（なし）',f.aim)}${tagDefs.filter(t=>t.kind==='aim').map(t=>option(t.id,t.name,f.aim)).join('')}</select></label><label>タグ<select data-filter="freeTag">${option('','全部',f.freeTag)}${tagDefs.filter(t=>t.kind==='free').map(t=>option(t.id,t.name,f.freeTag)).join('')}</select></label></div>`}
-function aimTable(list){const machine=page.aimMachine||page.filters?.machine||'',names=unique(plays.map(p=>p.machine)).sort();return `<h2>機種 × 狙い方</h2><label>機種<select id="aim-machine">${option('','機種を選ぶ',machine)}${names.map(n=>option(n,n,machine)).join('')}</select></label>`+(machine?`<div class="table-wrap"><table><thead><tr><th>狙い方</th><th>台数</th><th>合計円</th><th>1台平均</th><th>想定期待値</th></tr></thead><tbody>${grouped(list.filter(p=>machineKey(p)===machine),p=>p.aim||'').map(([id,rows])=>{const t=totals(rows);return `<tr><td>${esc(tagName(id))}</td><td>${t.count}</td><td>${t.knownCount?signed(t.yen):'—'}${t.unknownCount?'<br>未換算 '+t.unknownCount+'件':''}</td><td>${t.knownCount?signed(Math.round(t.yen/t.knownCount)):'—'}</td><td>${t.expectedCount?signed(t.expected):'—'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">機種を選ぶと、狙い方ごとの収支を表示します。</p>')}
+function filterChecks(key,options,selected=page.filters?.[key]||[],attribute='data-filter'){return options.map(([value,label])=>`<label class="check"><input type="checkbox" ${attribute}="${esc(key)}" value="${esc(value)}" ${selected.includes(String(value))?'checked':''}>${esc(label)}</label>`).join('')}
+function analysisFilterOptions(){return {month:unique(plays.map(p=>p.date.slice(0,7))).sort().reverse().map(v=>[v,v]),kind:[['slot','スロット'],['pachinko','パチンコ']],machine:unique(plays.map(machineKey)).sort().map(v=>[v,v]),shop:unique(plays.map(p=>p.shop)).filter(Boolean).sort().map(v=>[v,v]),aim:[['__none','（なし）'],...tagDefs.filter(t=>t.kind==='aim').map(t=>[t.id,t.name])],freeTag:tagDefs.filter(t=>t.kind==='free').map(t=>[t.id,t.name])}}
+function machineFilterChecks(){const selected=page.filters?.machine||[],options=analysisFilterOptions().machine;return filterChecks('machine',[...options.filter(([v])=>selected.includes(v)),...options.filter(([v])=>!selected.includes(v)&&v.includes(page.query||''))])}
+function analysisFilterView(){const f=page.filters||{},options=analysisFilterOptions(),labels={month:'期間（月）',kind:'種別',machine:'機種',shop:'店',aim:'狙い方',freeTag:'タグ'},chips=Object.entries(labels).filter(([key])=>f[key]?.length).map(([key,label])=>`<span>${esc(label+'：'+f[key].map(v=>options[key].find(([id])=>id===v)?.[1]||v).join('・'))}<button data-filter-clear="${key}" aria-label="${esc(label)}を解除">×</button></span>`);return `<section class="panel"><div class="chips">条件：${chips.length?chips.join(''):'なし'}</div><div class="row"><button data-filter-toggle aria-expanded="${!!page.filtersOpen}">条件を変える ${page.filtersOpen?'▲':'▼'}</button><button data-filter-clear="all">すべて解除</button></div>${page.filtersOpen?`<div class="analysis-conditions">${Object.entries(labels).map(([key,label])=>`<fieldset><legend>${label}</legend>${key==='machine'?`<label>機種を検索<input id="machine-search" type="search" value="${esc(page.query||'')}" placeholder="機種名"></label><div class="filter-checks" id="machine-filter">${machineFilterChecks()}</div>`:`<div class="filter-checks">${filterChecks(key,options[key])}</div>`}</fieldset>`).join('')}</div>`:''}</section>`}
+function favoriteAnalysis(){const names=unique(metaValue('favorites').map(n=>repName('machine',n))),selected=page.filters?.machine||[];return `<section><div class="row spread"><h3>★ お気に入りの機種</h3><button id="favorites-edit">編集</button></div><div class="chips">${names.length?names.map(name=>`<button data-favorite="${esc(name)}" aria-pressed="${selected.length===1&&selected[0]===name}">${esc(name)}</button>`).join(''):'<p class="muted">機種別の表や台の詳細の ☆ で登録できます</p>'}</div></section>`}
+function favoriteSheet(){
+  const names=unique(metaValue('favorites').map(n=>repName('machine',n)));
+  sheet('お気に入りの機種',`<div id="favorite-rows">${names.map(name=>`<div class="favorite-row" data-favorite-row="${esc(name)}"><span>${esc(name)}</span><button type="button" data-favorite-move="-1" data-name="${esc(name)}" aria-label="${esc(name)}を上へ">↑</button><button type="button" data-favorite-move="1" data-name="${esc(name)}" aria-label="${esc(name)}を下へ">↓</button><button type="button" data-action="star" data-name="${esc(name)}">外す</button></div>`).join('')}</div>`,null);
+  const rows=$('favorite-rows'),update=()=>{const list=[...rows.children];list.forEach((row,i)=>{row.querySelector('[data-favorite-move="-1"]').disabled=i===0;row.querySelector('[data-favorite-move="1"]').disabled=i===list.length-1})};update();
+  rows.onclick=async event=>{const button=event.target.closest('button');if(!button||button.disabled)return;const row=button.closest('[data-favorite-row]');button.disabled=true;try{
+    if(button.dataset.action==='star'){await phase2Action(button);row.remove()}
+    else{const direction=Number(button.dataset.favoriteMove);await mutate(d=>{const favorites=d.meta.find(m=>m.key==='favorites'),order=unique(favorites.value.map(n=>repName('machine',n))),i=order.indexOf(button.dataset.name),j=i+direction;if(i<0||j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];favorites.value.sort((a,b)=>order.indexOf(repName('machine',a))-order.indexOf(repName('machine',b)))});if(direction<0)rows.insertBefore(row,row.previousElementSibling);else rows.insertBefore(row.nextElementSibling,row)}
+  }catch(error){editSheet.querySelector('[data-sheet-status]').textContent=error.message}finally{button.disabled=false;update()}};
+}
+function aimTable(list){const machine=page.aimMachine||(page.filters?.machine?.length===1?page.filters.machine[0]:''),names=unique(plays.map(p=>p.machine)).sort();return `<h2>機種 × 狙い方</h2><label>機種<select id="aim-machine">${option('','機種を選ぶ',machine)}${names.map(n=>option(n,n,machine)).join('')}</select></label>`+(machine?`<div class="table-wrap"><table><thead><tr><th>狙い方</th><th>台数</th><th>合計円</th><th>1台平均</th><th>想定期待値</th></tr></thead><tbody>${grouped(list.filter(p=>machineKey(p)===machine),p=>p.aim||'').map(([id,rows])=>{const t=totals(rows);return `<tr><td>${esc(tagName(id))}</td><td>${t.count}</td><td>${t.knownCount?signed(t.yen):'—'}${t.unknownCount?'<br>未換算 '+t.unknownCount+'件':''}</td><td>${t.knownCount?signed(Math.round(t.yen/t.knownCount)):'—'}</td><td>${t.expectedCount?signed(t.expected):'—'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">機種を選ぶと、狙い方ごとの収支を表示します。</p>')}
 
 const diaryPending=new Map();let diaryTimer,diaryWriting=Promise.resolve();
 function diaryField(kind,id,key,title,value){return `<label>${title}<textarea data-diary="${key}" data-kind="${kind}" data-id="${esc(id)}">${esc(value||'')}</textarea></label>`}
@@ -552,7 +570,7 @@ function statsSummary(a){
   return statsTable(['台単位の集計','値'],rows);
 }
 function statsMatches(setup,f){
-  for(const key of ['seatState','c3','lastHit','prevCzTrig','prevAtResult'])if(f[key]!==undefined&&f[key]!==''&&String(setup[key]??'')!==f[key])return false;
+  for(const key of ['seatState','c3','lastHit','prevCzTrig','prevAtResult'])if(f[key]?.length&&!f[key].includes(String(setup[key]??'')))return false;
   for(const key of ['prevCzKiteiG','prevCzLcdG'])for(const bound of ['min','max']){const v=num(f[key+'_'+bound]);if(v!==null){const n=num(setup[key]);if(n===null||(bound==='min'?n<v:n>=v))return false}}
   return true;
 }
@@ -565,9 +583,10 @@ const statsDisplays={tokyoghoul:{
   filters:['seatState','c3','lastHit','prevCzTrig','prevCzKiteiG','prevCzLcdG','prevAtResult'],
   labels:{c3:'開始時CZスルー',prevCzLcdG:'前回CZ当選時の液晶G'}
 }};
+function statsFilterVisible(field,f){const parent=field.showWhen&&f[field.showWhen.key];return !field.showWhen||(parent?.length===1&&field.showWhen.in.includes(parent[0]))}
 function statsCleanFilters(def){
   const f=page.statsFilters??={};
-  for(const field of def.setup)if(field.showWhen&&!field.showWhen.in.includes(f[field.showWhen.key])){delete f[field.key];delete f[field.key+'_min'];delete f[field.key+'_max']}
+  for(const field of def.setup)if(!statsFilterVisible(field,f)){delete f[field.key];delete f[field.key+'_min'];delete f[field.key+'_max']}
   return f;
 }
 const statsValue=(key,value)=>`<span data-stat="${esc(key)}">${esc(value)}</span>`;
@@ -612,26 +631,26 @@ function statsFilterView(def,display,list,f){
   const chips=[],fields=[];
   for(const key of display.filters){
     const field=def.setup.find(x=>x.key===key),label=display.labels[key]||field.label;
-    if(field.showWhen&&!field.showWhen.in.includes(f[field.showWhen.key]))continue;
+    if(!statsFilterVisible(field,f))continue;
     const clear=`<button type="button" data-stats-clear="${key}" aria-label="${esc(label)}を解除">×</button>`;
     if(field.type==='num'&&key!=='c3'){
       fields.push(`<div><div>${esc(label)}</div><div class="stats-range">${[['min','以上'],['max','未満']].map(([bound,text])=>`<label><input type="number" min="0" step="1" aria-label="${esc(label+' '+text)}" data-stats-filter="${key}_${bound}" value="${esc(f[key+'_'+bound]??'')}">${text}</label>`).join('')}${clear}</div></div>`);
       if(num(f[key+'_min'])!==null||num(f[key+'_max'])!==null)chips.push(`<span>${esc(label+' '+(f[key+'_min']||'')+'〜'+(f[key+'_max']||''))}${clear}</span>`);
     }else{
       const opts=key==='c3'?unique(list.map(p=>PlayStats.effectiveSetup(p).c3).filter(v=>v!=null)).sort((a,b)=>a-b):field.options==='hitTriggers'?def.hitTriggers:field.options;
-      fields.push(`<label>${esc(label)}<select data-stats-filter="${key}">${option('','全部',f[key])}${opts.map(v=>option(String(v),field.optionLabels?.[v]||v,f[key])).join('')}</select></label>`);
-      if(f[key]!==undefined&&f[key]!=='')chips.push(`<span>${esc(label+'＝'+(field.optionLabels?.[f[key]]||f[key]))}${clear}</span>`);
+      fields.push(`<fieldset><legend>${esc(label)}</legend><div class="filter-checks">${filterChecks(key,opts.map(v=>[String(v),field.optionLabels?.[v]||v]),f[key]||[],'data-stats-filter')}</div></fieldset>`);
+      if(f[key]?.length)chips.push(`<span>${esc(label+'＝'+f[key].map(v=>field.optionLabels?.[v]||v).join('・'))}${clear}</span>`);
     }
   }
   return {chips:chips.length?chips.join(' '):'なし',fields:fields.join('')};
 }
 function statsAnalysis(list){
-  const entry=Object.entries(statsDisplays).find(([,d])=>d.machine===page.filters?.machine);if(!entry)return '';
+  const machines=page.filters?.machine||[],entry=Object.entries(statsDisplays).find(([,d])=>machines.includes(d.machine));if(!entry)return '';if(machines.length!==1){const title=entry[1].title;return `<p class="muted">${esc(title+'は、機種を'+title.replace(/の集計$/,'')+'だけにすると出ます')}</p>`}
   const [id,display]=entry,def=PlayStats.defs[id],f=statsCleanFilters(def),filtered=list.filter(p=>statsMatches(PlayStats.effectiveSetup(p),f));
   const confirmed=Object.entries(metaValue('statsConfirmed',{})[id]||{}).map(([sessionId,r])=>({...r,sessionId})).filter(r=>{
     const p=list.find(p=>String(p.sourceId)===String(r.sessionId)),base=rawPlays.find(p=>String(p.sourceId)===String(r.sessionId)),filters=page.filters;
     if(base&&!p)return false;
-    if(!p&&((filters.kind&&filters.kind!=='slot')||(filters.month&&!String(r.date||'').startsWith(filters.month))||(filters.shop&&repName('shop',r.shop||'')!==filters.shop)||(filters.aim&&(filters.aim==='__none'?!!r.aim:r.aim!==filters.aim))||(filters.freeTag&&!r.tags?.includes(filters.freeTag))))return false;
+    if(!p&&((filters.kind?.length&&!filters.kind.includes('slot'))||(filters.month?.length&&!filters.month.includes(String(r.date||'').slice(0,7)))||(filters.shop?.length&&!filters.shop.includes(repName('shop',r.shop||'')))||(filters.aim?.length&&!filters.aim.some(v=>v==='__none'?!r.aim:r.aim===v))||(filters.freeTag?.length&&!filters.freeTag.some(v=>r.tags?.includes(v)))))return false;
     return statsMatches(p?PlayStats.effectiveSetup(p):r.setup||{},f);
   });
   const a=PlayStats.aggregate(filtered,def,confirmed),cz=PlayStats.czRows(filtered,def,confirmed);
@@ -688,7 +707,7 @@ function statsEdit(id){
   editSheet.querySelectorAll('select').forEach(el=>el.onchange=update);
   editSheet.querySelectorAll('[data-stats-none]').forEach(el=>el.onclick=()=>{editSheet.querySelector(`[name="${el.dataset.statsNone}"]`).value='';update()});update();
 }
-$('app').addEventListener('change',event=>{const key=event.target.dataset.statsFilter;if(key){page.statsFilters={...page.statsFilters,[key]:event.target.value};render()}});
+$('app').addEventListener('change',event=>{const key=event.target.dataset.statsFilter;if(key){const selected=page.statsFilters?.[key]||[],value=event.target.type==='checkbox'?(event.target.checked?unique([...selected,event.target.value]):selected.filter(v=>v!==event.target.value)):event.target.value;page.statsFilters={...page.statsFilters,[key]:value};render()}});
 $('app').addEventListener('click',async event=>{
   const b=event.target.closest('button');if(!b)return;
   try{if(b.dataset.statsEdit){await flushDiary();statsEdit(b.dataset.statsEdit)}
