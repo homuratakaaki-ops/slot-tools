@@ -14,8 +14,9 @@ async function selectFilter(browser,selector,value){
   const match=selector.match(/data-(stats-)?filter=["']?([\w-]+)/),key=selector==='#machine-filter'?'machine':match?.[2],stats=!!match?.[1];
   if(!key||!await browser.ev('return !!document.querySelector("[data-filter-toggle]")'))return browser.input(selector,value);
   if(!stats&&await browser.ev('return document.querySelector("[data-filter-toggle]").getAttribute("aria-expanded")==="false"'))await browser.click('[data-filter-toggle]');
+  if(key==='machine')await browser.input('#machine-search',value);
   const query='[data-'+(stats?'stats-':'')+'filter="'+key+'"]';
-  if(!await browser.ev('return document.querySelector('+JSON.stringify(query)+')?.type==="checkbox"'))return browser.input(query,value);
+  if(key!=='machine'&&!await browser.ev('return document.querySelector('+JSON.stringify(query)+')?.type==="checkbox"'))return browser.input(query,value);
   const checked=await browser.ev('return [...document.querySelectorAll('+JSON.stringify(query)+')].filter(e=>e.checked).map(e=>e.value)');
   for(const old of checked)if(old!==String(value))await browser.click(query+'[value='+JSON.stringify(old)+']');
   if(value!==''&&!checked.includes(String(value)))await browser.click(query+'[value='+JSON.stringify(String(value))+']');
