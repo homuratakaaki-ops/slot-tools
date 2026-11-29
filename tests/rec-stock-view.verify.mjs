@@ -18,9 +18,9 @@ const number=async n=>{await click('#kpClear');for(const d of String(n))await bu
 const note=async()=>{await click('#hdMenu');await button('ノートを開く')};
 const back=async()=>{await click('#hdMenu');await button('記録に戻る')};
 async function start(){await click('#stAccount');await button('A店');await input('#stMachine','テスト汎用台');await click('#stStart')}
-async function edit(){await note();await click('#nStores');await click('#shBody .lg');await click('#shBody .lg')}
+async function edit(){await note();await click('#nStock');await button('店舗設定','#scStock');await click('#shBody .lg');await click('#shBody .lg')}
 async function saveView(label){await button(label);assert.equal(await ev(`return document.querySelector('[data-view="${label==='総数'?'total':'payable'}"]').getAttribute('aria-pressed')`),'true');await button('この内容で直す');await button('この内容で直す');await button('閉じる');await back()}
-async function account(){await note();await button('口座','#scNote');await button('A店／20スロ')}
+async function account(){await note();await click('#nStock');await click('.stock-card[data-store-id="a"][data-cond-id="c"] button')}
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await snapshot('FAIL-'+id)}}
 try{
   await test('V1',async()=>{await seed();await start();assert.equal(await stockLines(),'貯 7,770枚');await account();assert.match(await text('#shBody'),/貯メダル残 7,770枚／/);await click('#shClose');await back()});

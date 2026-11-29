@@ -204,6 +204,17 @@ textarea{min-height:80px;resize:vertical}
 .calc .keys button{font-family:var(--mono);font-size:20px;font-weight:700}
 .calc .acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
 .calc .clear{font-size:12px;margin-top:6px;width:100%}
+#scStock button{min-height:44px}
+.stock-nav,.stock-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stock-nav{margin:8px 0}.stock-nav button{padding:8px 14px}
+.stock-summary,.stock-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
+.stock-total{font-size:30px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stock-area{width:100%;display:flex;align-items:center;gap:6px;text-align:left;padding:8px;margin-top:12px}
+.stock-name{flex:1;min-width:0;overflow-wrap:anywhere}.stock-subtotal{color:var(--accent);font-variant-numeric:tabular-nums}
+.stock-card .stock-name{display:flex;flex-wrap:wrap;gap:4px 8px}.stock-card .stock-name>span{min-width:0;overflow-wrap:anywhere}
+.stock-card button{flex:none;padding:8px 12px}.stock-value{color:var(--ok);font-variant-numeric:tabular-nums}.stock-warning{color:var(--hot)}
+.stock-order-list button{flex:none;min-width:44px;min-height:44px;padding:8px 12px}
+.stock-row + .stock-row{margin-top:8px}.stock-row>span{min-width:0;overflow-wrap:anywhere}.stock-area .dim{flex:none;font-size:12px}
 </style>
 </head>
 <body>
@@ -270,13 +281,14 @@ textarea{min-height:80px;resize:vertical}
   </section>
 
   <section id="scNote" class="hide">
-    <div style="display:flex;gap:6px;margin-top:4px"><button class="wide" id="nEntryAdd" style="margin:0;background:var(--accent);border-color:var(--accent);color:#1A1509;font-weight:700">＋収支を登録</button><button class="wide dim" id="nStores" style="margin:0;flex:0 0 96px">店舗設定</button></div>
+    <div style="display:flex;gap:6px;margin-top:4px"><button class="wide" id="nEntryAdd" style="margin:0;background:var(--accent);border-color:var(--accent);color:#1A1509;font-weight:700">＋収支を登録</button><button class="wide dim" id="nStock" style="margin:0;flex:0 0 132px">店舗・貯メダル</button></div>
     <div id="nSum"></div>
     <div style="display:flex;gap:6px;margin-top:12px"><button class="wide" id="nExpText" style="margin:0">テキスト</button><button class="wide" id="nExpJson" style="margin:0">JSON</button><button class="wide" id="nDl" style="margin:0">保存</button></div>
     <div style="display:flex;gap:6px;margin-top:6px"><button class="wide" id="nExpNote" style="margin:0">振り返りノート用</button><button class="wide" id="nDlNote" style="margin:0">同・保存</button></div>
     <button class="wide dim" id="nImpOpen">JSONを取り込む</button>
     <div id="nList"></div>
   </section>
+  <section id="scStock" class="hide"></section>
 </div>
 
 <div class="sheet" id="sheet"><div class="pane"><div class="sh"><div class="st" id="shTitle">入力</div><button id="shClose" style="padding:8px 14px;min-height:44px">閉じる</button></div><div class="sb" id="shBody"></div><div class="sf" id="shFoot"></div></div></div>
@@ -1026,7 +1038,7 @@ function staleTab(){
 }
 function freezeButtons(){
   if(!staleShown)return;
-  document.querySelectorAll("#scMain button, #scNote button, #scSetup button, #sheet button, #kp button").forEach(b=>{if(b.id!=="staleReload"&&b.id!=="staleExport"&&b.id!=="shClose"&&b.id!=="kpX")b.disabled=true});
+  document.querySelectorAll("#scMain button, #scNote button, #scStock button, #scSetup button, #sheet button, #kp button").forEach(b=>{if(b.id!=="staleReload"&&b.id!=="staleExport"&&b.id!=="shClose"&&b.id!=="kpX")b.disabled=true});
 }
 // 凍結中は、警告バーと「閉じる」以外のクリックを根元で止める（再描画で戻ったボタンも効かない）
 document.addEventListener("click",e=>{
@@ -1095,6 +1107,7 @@ function fixStores(){
   S.stores.forEach(s=>{
     if(typeof s.id!=="string")s.id=uid();
     if(typeof s.name!=="string")s.name=String(s.name==null?"":s.name);
+    if(typeof s.area!=="string"||!s.area.trim())delete s.area;else s.area=s.area.trim();
     if(!Array.isArray(s.conds))s.conds=[];
     s.conds=s.conds.filter(c=>c&&typeof c==="object").map(c=>{
       const kind=(c.kind==="pachinko")?"pachinko":"slot";
@@ -1236,7 +1249,7 @@ function acctImport(ledger){
   }
   return "／口座 "+added+"件・重複 "+dup+"件／食い違い"+conflict+"件（手元を残しました）／不正 "+bad+"件を除外";
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")acctAutoDeposit()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){acctAutoDeposit();if(!el("scStock").classList.contains("hide"))renderStock()}});
 
 /* ---------- 口座のシート（既存部品を使用） ---------- */
 function acctButton(b,label,fn){const x=mk("button","sub",label);x.addEventListener("click",fn);b.append(x);return x}
@@ -1365,9 +1378,6 @@ acctStartButton.addEventListener("click",()=>{acctAutoDeposit();sheet("店舗を
   storeUseOrder().forEach(({store:st,last},i)=>{const btn=acctButton(b,st.name,()=>acctChooseStartStore(st));if(i===0&&last)btn.classList.add("store-top")});
   acctButton(b,"店舗を選ばずに始める",()=>{acctStartWithoutStore=true;acctSelectStart(null);closeSheet()});
 })});
-const acctNoteActions=mk("div");el("nStores").parentElement.after(acctNoteActions);
-acctButton(acctNoteActions,"口座",()=>acctListSheet()).className="wide dim";
-acctButton(acctNoteActions,"今日の稼働を終える（貯メダルへ預ける）",()=>acctListSheet(true)).className="wide dim";
 
 /* ---------- シート ---------- */
 function sheet(title,build){el("sheet").classList.remove("ed-sheet");el("shTitle").textContent=title;const b=el("shBody");b.innerHTML="";el("shFoot").innerHTML="";build(b);
@@ -1381,7 +1391,7 @@ function updateMoreHint(){
   mh.classList.toggle("hide",!more);
 }
 el("shBody").addEventListener("scroll",updateMoreHint,{passive:true});
-function closeSheet(){el("sheet").classList.remove("open");const p=el("sheet").querySelector(".pane");if(p)p.style.transform="";if(_op&&_op.snap&&!_op.used)_op=null}   // 使われなかったスナップショットは捨てる
+function closeSheet(){el("sheet").classList.remove("open");const p=el("sheet").querySelector(".pane");if(p)p.style.transform="";if(_op&&_op.snap&&!_op.used)_op=null;if(!el("scStock").classList.contains("hide"))renderStock()}   // 使われなかったスナップショットは捨てる
 // シートの位置：最初の選択肢群の中心を、グリッド最下段（レア役の行）の高さに合わせる
 let _posRaf=null;
 function positionSheet(){
@@ -1421,6 +1431,7 @@ function optRow(items,onPick,cls,optionLabels){
 /* 行タグ（c.tags の状態タグとは独立） */
 const DEF_TAGS=["設定示唆","モード示唆","当選示唆","天井・規定G","その他"];
 function initTagSettings(){
+  if(Object.hasOwn(S.settings,"areaOrder")){if(Array.isArray(S.settings.areaOrder))S.settings.areaOrder=normalizeAreaOrder(S.settings.areaOrder);else delete S.settings.areaOrder}
   if(!Array.isArray(S.settings.tagList))S.settings.tagList=DEF_TAGS.slice();
   if(!S.settings.tagAuto)S.settings.tagAuto={hint:"設定示唆",mode:"モード示唆"};
 }
@@ -3041,6 +3052,70 @@ function sessDate(s){const d=new Date(s.startAt);return isoDate(d)}
 function linkedEntryOf(sessionId){return S.entries.find(e=>e.linkedSessionId===sessionId)||null}
 function entryOfSession(s){return linkedEntryOf(s.id)}
 // 店舗の一覧。after は閉じたあとに呼ぶ処理（省略可）
+/* ---------- 店舗・貯メダル（表示専用） ---------- */
+let stockFrom="note";
+const stockCollapsed=new Set();
+function normalizeAreaOrder(names){
+  const seen=new Set();return names.filter(n=>typeof n==="string").map(n=>n.trim()).filter(n=>{const key=normalizeStoreName(n);if(!key||key===normalizeStoreName("未分類")||seen.has(key))return false;seen.add(key);return true});
+}
+function orderedStockAreas(names){
+  const order=(S.settings.areaOrder||[]).map(normalizeStoreName),rank=name=>{const i=order.indexOf(normalizeStoreName(name));return i<0?order.length:i};
+  return names.slice().sort((a,b)=>(a==="未分類")-(b==="未分類")||rank(a)-rank(b));
+}
+function stockAreaOrderSheet(names){
+  const draft=names.slice();
+  sheet("地域の並び",b=>{
+    const list=mk("div","stock-order-list");
+    const rows=draft.map(name=>{
+      const row=mk("div","stock-row"),up=mk("button","","↑"),down=mk("button","","↓");
+      row.append(mk("span","stock-name",name),up,down);
+      const move=delta=>{const i=draft.indexOf(name),j=i+delta;if(j<0||j>=draft.length)return;[draft[i],draft[j]]=[draft[j],draft[i]];sync()};
+      up.addEventListener("click",()=>move(-1));down.addEventListener("click",()=>move(1));return {name,row,up,down};
+    });
+    function sync(){draft.forEach((name,i)=>{const r=rows.find(r=>r.name===name);r.up.disabled=i===0;r.down.disabled=i===draft.length-1;list.append(r.row)})}
+    sync();b.append(list,mk("div","hint","未分類はいつも一番下です"));
+    acctButton(b,"この並びにする",()=>{S.settings.areaOrder=draft.slice();save();closeSheet()}).className="go";
+    acctButton(b,"やめる",closeSheet).className="sub";
+  });
+}
+function assetCountOf(a){const bal=acctBalanceA(a);return bal===null||bal<0?null:bal}
+function assetYenOf(a){const n=assetCountOf(a),ex=condExch(a.cond);return n===null||ex==null?null:Math.floor(Math.round(n*ex*100)/100)}
+function showStock(from){stockFrom=from;["scSetup","scMain","scNote"].forEach(id=>el(id).classList.add("hide"));el("scStock").classList.remove("hide");el("hdTitle").textContent="店舗・貯メダル";renderStock()}
+function renderStock(){
+  const root=el("scStock");root.replaceChildren();
+  const nav=mk("div","stock-nav");
+  acctButton(nav,"‹ 戻る",()=>stockFrom==="setup"?showSetup():stockFrom==="main"&&S.cur?showMain():showNote());
+  const gear=acctButton(nav,"⚙",()=>storeListSheet(null));gear.setAttribute("aria-label","店舗設定");root.append(nav);
+  const groups=new Map(),accounts=acctAccounts();let total=0,excluded=0;
+  accounts.forEach((a,i)=>{
+    const area=S.stores.find(s=>s.id===a.storeId)?.area||"未分類";
+    if(!groups.has(area))groups.set(area,{area,rows:[],total:0,count:0,order:i,stores:new Set()});
+    const g=groups.get(area),value=assetYenOf(a);g.rows.push({a,value,order:i});g.stores.add(a.storeId);
+    if(value===null)excluded++;else{g.total+=value;g.count++;total+=value}
+  });
+  const summary=mk("div","stock-summary");summary.append(mk("div","","貯メダル資産（換金した場合）"),mk("div","stock-total",yen(total)+"円"),mk("div","dim",groups.size+"地域・"+new Set(accounts.map(a=>a.storeId)).size+"店舗"));
+  if(excluded)summary.append(mk("div","dim","合計に入れていない口座 "+excluded));root.append(summary);
+  root.append(mk("div","hint","円は概算です（特殊景品の端数は含みません）"));
+  acctButton(root,"今日の稼働を終える（貯メダルへ預ける）",()=>acctListSheet(true)).className="wide dim";
+  const areas=orderedStockAreas([...groups.keys()]);
+  areas.forEach(area=>{
+    const g=groups.get(area);
+    const section=mk("div","stock-group"),head=mk("button","stock-area"),cards=mk("div","stock-cards"),arrow=mk("span");
+    head.append(arrow,mk("span","stock-name",g.area),mk("span","dim",g.stores.size+"店舗"),mk("span","stock-subtotal",g.count?yen(g.total)+"円":"—"));
+    const toggle=()=>{const open=!stockCollapsed.has(g.area);head.setAttribute("aria-expanded",String(open));arrow.textContent=open?"▾":"▸";cards.classList.toggle("hide",!open)};
+    head.addEventListener("click",()=>{stockCollapsed.has(g.area)?stockCollapsed.delete(g.area):stockCollapsed.add(g.area);toggle()});toggle();
+    g.rows.sort((a,b)=>(a.value===null)-(b.value===null)||(b.value??0)-(a.value??0)||a.order-b.order).forEach(({a,value})=>{
+      const card=mk("div","stock-card"),top=mk("div","stock-row"),bottom=mk("div","stock-row"),name=mk("div","stock-name");
+      card.dataset.storeId=a.storeId;card.dataset.condId=a.condId;name.append(mk("span","",a.shop),mk("span","dim",a.cond.label));top.append(name);acctButton(top,"口座",()=>acctSheet(a));
+      const bal=acctBalanceA(a),n=assetCountOf(a),negative=bal!==null&&bal<0;
+      bottom.append(mk("span",negative?"stock-warning":"",bal===null?"未登録":negative?"−"+yen(-bal)+"枚":yen(n)+"枚"),mk("span",negative?"stock-warning":"stock-value",negative?"要確認":value===null?"—":yen(value)+"円"));card.append(top,bottom);cards.append(card);
+    });section.append(head,cards);root.append(section);
+  });
+  if(!accounts.length)root.append(mk("div","hint","店舗がありません。店舗設定から登録してください。"));
+  const namedAreas=areas.filter(area=>area!=="未分類");
+  if(namedAreas.length>=2)acctButton(root,"地域の並びを変える",()=>stockAreaOrderSheet(namedAreas)).className="wide dim";
+  acctButton(root,"店舗設定",()=>storeListSheet(null)).className="wide dim";freezeButtons();
+}
 function storeListSheet(after){
   sheet("店舗設定",b=>{
     if(!S.stores.length)b.append(mk("div","hint","まだ店舗がありません。「＋新しい店舗」から登録してください。"));
@@ -3048,7 +3123,7 @@ function storeListSheet(after){
     S.stores.forEach(st=>{
       const li=mk("div","lg");
       li.append(mk("div","tx",st.name||"（名前なし）"));
-      li.append(mk("div","tm",st.conds.length+"条件"));
+      li.append(mk("div","tm",(st.area||"未分類")+"・"+st.conds.length+"条件"));
       li.addEventListener("click",()=>storeEditSheet(st,()=>storeListSheet(after)));
       list.append(li);
     });
@@ -3059,12 +3134,18 @@ function storeListSheet(after){
     const done=mk("button","sub","閉じる");done.addEventListener("click",()=>{closeSheet();if(after)after()});b.append(done);
   });
 }
-function storeEditSheet(store,after){
+function storeEditSheet(store,after,areaDraft){
   const isNew=!store||!S.stores.some(x=>x.id===store.id);
   const st=store||{id:uid(),name:"",conds:[],createdAt:nowISO(),updatedAt:nowISO()};
   sheet(isNew?"新しい店舗":"店舗を直す",b=>{
     b.append(mk("div","lbl","店舗名"));
     const nm=mk("input");nm.value=st.name||"";nm.placeholder="例：DSG高岡";b.append(nm);
+    b.append(mk("div","lbl","地域"));
+    const areas=mk("div","opts"),area=mk("input");area.id="storeArea";area.maxLength=20;area.placeholder="新しい地域名（例：北エリア）";area.value=areaDraft??st.area??"";
+    const names=[""];S.stores.forEach(x=>{if(x.area&&normalizeStoreName(x.area)!==normalizeStoreName("未分類")&&!names.some(n=>normalizeStoreName(n)===normalizeStoreName(x.area)))names.push(x.area)});
+    function syncArea(){areas.querySelectorAll("button").forEach(x=>{const key=normalizeStoreName(area.value),on=normalizeStoreName(x.dataset.area)===(key===normalizeStoreName("未分類")?"":key);x.classList.toggle("on",on);x.setAttribute("aria-pressed",String(on))})}
+    names.forEach(name=>{const x=mk("button","q2",name||"未分類");x.dataset.area=name;x.addEventListener("click",()=>{area.value=name;syncArea()});areas.append(x)});
+    area.addEventListener("input",syncArea);syncArea();b.append(areas,area);
     b.append(mk("div","lbl","交換条件"));
     b.append(mk("div","hint","同じ店で別のレートのスロットを管理したいときは、別の店舗として登録してください（例：◯◯ 5円）"));
     if(!st.conds.length)b.append(mk("div","hint","条件がありません。「＋条件を追加」から登録してください。"));
@@ -3073,18 +3154,21 @@ function storeEditSheet(store,after){
       const li=mk("div","lg");
       li.append(mk("div","tx",c.label+"　貸出"+c.lend+"／交換"+c.exchPer1000+"（"+c.exch+"円）"+(c.exchPer1000===c.lend?"　等価":"")));
       const x=mk("button","x","×");x.style.border="none";x.style.background="none";x.style.color="var(--dim)";
-      x.addEventListener("click",e=>{e.stopPropagation();if(acctUsed(st.id,c.id)){toast("記録があるため削除できません");return}if(!confirm("この条件を消しますか？"))return;st.conds.splice(i,1);st.name=nm.value.trim();storeEditSheet(isNew?st:store,after)});
-      li.addEventListener("click",()=>{st.name=nm.value.trim();condEditSheet(st,c,()=>storeEditSheet(isNew?st:store,after))});
+      x.addEventListener("click",e=>{e.stopPropagation();if(acctUsed(st.id,c.id)){toast("記録があるため削除できません");return}if(!confirm("この条件を消しますか？"))return;st.conds.splice(i,1);st.name=nm.value.trim();storeEditSheet(isNew?st:store,after,area.value)});
+      li.addEventListener("click",()=>{st.name=nm.value.trim();condEditSheet(st,c,()=>storeEditSheet(isNew?st:store,after,area.value))});
       li.append(x);list.append(li);
     });
     b.append(list);
     const addc=mk("button","sub","＋条件を追加");
-    addc.addEventListener("click",()=>{st.name=nm.value.trim();condEditSheet(st,null,()=>storeEditSheet(isNew?st:store,after))});
+    addc.addEventListener("click",()=>{st.name=nm.value.trim();condEditSheet(st,null,()=>storeEditSheet(isNew?st:store,after,area.value))});
     b.append(addc);
     const go=mk("button","go",isNew?"登録する":"この内容で直す");
     go.addEventListener("click",()=>{
       const n=nm.value.trim();if(!n){toast("店舗名を入れてください");return}
       st.name=n;st.updatedAt=nowISO();
+      const region=area.value.trim(),key=normalizeStoreName(region);
+      if(!region||key===normalizeStoreName("未分類"))delete st.area;
+      else st.area=S.stores.find(x=>typeof x.area==="string"&&normalizeStoreName(x.area)===key)?.area||region;
       if(isNew&&!S.stores.some(x=>x.id===st.id))S.stores.push(st);
       save();closeSheet();toast(isNew?"店舗を登録しました":"直しました");if(after)after();
     });
@@ -3446,8 +3530,8 @@ el("nExpText").addEventListener("click",()=>{
   });
   outSheet("テキスト",L.join("\n").trim()||"（記録なし）");
 });
-el("nExpJson").addEventListener("click",()=>outSheet("JSON",JSON.stringify({sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,exportedAt:nowISO()},null,2)));
-el("nDl").addEventListener("click",()=>dlJson({sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,exportedAt:nowISO()},"jissen-"+ymd(nowISO()).replace(/\//g,"")+".json"));
+el("nExpJson").addEventListener("click",()=>outSheet("JSON",JSON.stringify({sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,...(Object.hasOwn(S.settings,"areaOrder")?{areaOrder:S.settings.areaOrder}:{}),exportedAt:nowISO()},null,2)));
+el("nDl").addEventListener("click",()=>dlJson({sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,...(Object.hasOwn(S.settings,"areaOrder")?{areaOrder:S.settings.areaOrder}:{}),exportedAt:nowISO()},"jissen-"+ymd(nowISO()).replace(/\//g,"")+".json"));
 function uuidV4(){if(crypto&&crypto.randomUUID)return crypto.randomUUID();return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0,v=c==="x"?r:(r&0x3|0x8);return v.toString(16)})}
 function isoOffset(d){const p=n=>String(n).padStart(2,"0");const o=-d.getTimezoneOffset(),sg=o>=0?"+":"-",a=Math.abs(o);return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())+sg+p(Math.trunc(a/60))+":"+p(a%60)}
 function toEnvelope(s){
@@ -3463,7 +3547,7 @@ function toEnvelope(s){
 el("nExpNote").addEventListener("click",()=>{const done=S.sessions.filter(s=>s.endAt);if(!done.length){toast("終わった台がありません");return}outSheet("振り返りノート用",JSON.stringify(done.map(toEnvelope),null,2),"kado-note の「JSON取り込み」でファイルを選んでください。")});
 el("nDlNote").addEventListener("click",()=>{const done=S.sessions.filter(s=>s.endAt);if(!done.length){toast("終わった台がありません");return}dlJson(done.map(toEnvelope),"kadonote-"+ymd(nowISO()).replace(/\//g,"")+".json")});
 el("nEntryAdd").addEventListener("click",()=>entrySheet(null,renderNote));
-el("nStores").addEventListener("click",()=>storeListSheet(renderNote));
+el("nStock").addEventListener("click",()=>showStock("note"));
 el("nImpOpen").addEventListener("click",()=>{sheet("JSONを取り込む",b=>{const ta=mk("textarea");ta.placeholder="書き出したJSONを貼る";ta.style.minHeight="160px";b.append(ta);const fi=mk("input");fi.type="file";fi.accept=".json,application/json";fi.className="hide";const fb=mk("button","sub","ファイルを選ぶ");fb.addEventListener("click",()=>fi.click());fi.addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{ta.value=r.result;doImport(ta.value)};r.readAsText(f)});const go=mk("button","go","取り込む");go.addEventListener("click",()=>doImport(ta.value));b.append(go,fb,fi);b.append(mk("div","hint","同じ記録は二重に入りません。今ある記録も消えません。"))})});
 function doImport(txt){let d;try{d=JSON.parse(txt)}catch(e){toast("JSONとして読めません");return}const hasSess=Array.isArray(d)||!!(d&&Array.isArray(d.sessions)),hasEntries=!!(d&&typeof d==="object"&&Array.isArray(d.entries)),hasStores=!!(d&&typeof d==="object"&&Array.isArray(d.stores));let arr=Array.isArray(d)?d:(hasSess?d.sessions.slice():[]);if(!hasSess&&!hasEntries&&!hasStores&&!d?.ledger){toast("記録が見つかりません");return}
 if(d&&!Array.isArray(d)&&d.cur&&validSession(d.cur)&&!d.cur.endAt&&!(S.cur&&S.cur.id===d.cur.id)&&!S.sessions.some(x=>x.id===d.cur.id)){if(confirm("この書き出しには稼働中の台が入っています。終了済みとして取り込みますか？（記録を再開する復元ではありません。終了時の持ちメダルは未確定なので、収支は「打ち始め・終了の情報を直す」で入れてください）")){const c=JSON.parse(JSON.stringify(d.cur));c.endAt=c.endAt||nowISO();c.endNote="書き出しから復元（未終了）";arr.push(c)}}const have=new Set(S.sessions.map(s=>s.id));if(S.cur&&S.cur.id)have.add(S.cur.id);const ok=[],bad=[];let dup=0;
@@ -3485,6 +3569,7 @@ if(d&&!Array.isArray(d)){
   if(stOk||enOk){fixStores();fixEntries()}
 }
 if(d&&Array.isArray(d.tagList)&&d.tagList.every(t=>typeof t==="string"))d.tagList.forEach(t=>{if(t.trim()&&[...t].length<=20&&!S.settings.tagList.includes(t))S.settings.tagList.push(t)});
+if(d&&Array.isArray(d.areaOrder)&&d.areaOrder.every(n=>typeof n==="string"))S.settings.areaOrder=normalizeAreaOrder([...(S.settings.areaOrder||[]),...d.areaOrder]);
 ok.forEach(s=>{fixSession(s);S.sessions.push(s);have.add(s.id);s.events.forEach(ev=>(ev.tags||[]).forEach(t=>{if(!S.settings.tagList.includes(t))S.settings.tagList.push(t)}))});
 S.sessions.sort((a,b)=>new Date(a.startAt)-new Date(b.startAt));save();acctAutoDeposit();showNote();closeSheet();toast([hasSess?"実戦記録 "+ok.length+"件":null,hasEntries?"収支 "+enOk+"件":null,hasStores?"店舗 "+stOk+"件":null].filter(x=>x!==null).join("／")+"を取り込みました"+ledgerResult+(dup?"（"+dup+"件は同じ記録があるため除外）":"")+(bad.length?"（"+bad.length+"件は形が不正で除外）":"")+((stBad||enBad)?"（店舗"+stBad+"件・簡易収支"+enBad+"件は形が不正で除外）":""))}
 
@@ -3544,7 +3629,7 @@ function vivySetupUI(active){
   if(active&&!label.dataset.original)label.dataset.original=label.textContent;
   if(active)label.textContent="データカウンタ";else if(label.dataset.original){label.textContent=label.dataset.original;delete label.dataset.original}
 }
-function showSetup(){
+function showSetup(){el("scStock").classList.add("hide");
   vivySetupUI(false);
   acctStartWithoutStore=false;
   el("scSetup").classList.remove("hide");el("scMain").classList.add("hide");el("scNote").classList.add("hide");
@@ -3565,9 +3650,9 @@ const stCandidates=machineCandidates(el("stMachine"),"slot",m=>{
 stCandidates.id="stCandidates";el("stMachine").after(stCandidates);
 // 台の見出し：機種 ／ 店名 台番号 ／ 開始時刻〜
 function sessTitle(s){const w=[s.machine];const sd=[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" ");if(sd)w.push(sd);w.push(hm(s.startAt)+"〜");return w.join(" ／ ")}
-function showMain(){el("scSetup").classList.add("hide");el("scMain").classList.remove("hide");el("scNote").classList.add("hide");el("hdTitle").textContent=sessTitle(S.cur);render()}
-function showNote(){el("scSetup").classList.add("hide");el("scMain").classList.add("hide");el("scNote").classList.remove("hide");el("hdTitle").textContent="ノート（"+S.sessions.length+"件）";renderNote()}
-el("hdMenu").addEventListener("click",()=>{sheet("メニュー",b=>{const tags=mk("button","sub","タグの管理");tags.addEventListener("click",manageTags);b.append(tags);if(S.cur){const a=mk("button","sub","記録に戻る");a.addEventListener("click",()=>{closeSheet();showMain()});b.append(a)}const n=mk("button","sub","ノートを開く");n.addEventListener("click",()=>{closeSheet();showNote()});b.append(n);if(!S.cur){const s=mk("button","sub","新しく打ち始める");s.addEventListener("click",()=>{closeSheet();showSetup()});b.append(s)}})});
+function showMain(){el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.remove("hide");el("scNote").classList.add("hide");el("hdTitle").textContent=sessTitle(S.cur);render()}
+function showNote(){el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.add("hide");el("scNote").classList.remove("hide");el("hdTitle").textContent="ノート（"+S.sessions.length+"件）";renderNote()}
+el("hdMenu").addEventListener("click",()=>{sheet("メニュー",b=>{const tags=mk("button","sub","タグの管理");tags.addEventListener("click",manageTags);b.append(tags);if(S.cur){const a=mk("button","sub","記録に戻る");a.addEventListener("click",()=>{closeSheet();showMain()});b.append(a)}const n=mk("button","sub","ノートを開く");n.addEventListener("click",()=>{closeSheet();showNote()});b.append(n);const stock=mk("button","sub","店舗・貯メダル");stock.addEventListener("click",()=>{const from=!el("scNote").classList.contains("hide")?"note":!el("scMain").classList.contains("hide")?"main":!el("scSetup").classList.contains("hide")?"setup":stockFrom;closeSheet();showStock(from)});b.append(stock);if(!S.cur){const s=mk("button","sub","新しく打ち始める");s.addEventListener("click",()=>{closeSheet();showSetup()});b.append(s)}})});
 
 /* ---------- 開始 ---------- */
 document.querySelectorAll("[data-lend]").forEach(b=>b.addEventListener("click",()=>{el("stLend").value=b.dataset.lend}));
