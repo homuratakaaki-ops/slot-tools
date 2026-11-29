@@ -46,6 +46,8 @@
 | `rec-stock-screen-skeleton-v01.md` | tools/rec「店舗・貯メダル」画面（ノートから店舗設定・口座・稼働終了を移動、地域別の貯メダル資産）の骨格書 v0.1 |
 | `rec-stock-screen-spec-v01.md` | tools/rec「店舗・貯メダル」画面の仕様書 v0.1（Q1・Q2＝推奨）。**この画面の正本** |
 | `rec-stock-screen-instructions-v01.md` | tools/rec「店舗・貯メダル」画面の実装指示書 v0.1（featureブランチの push まで） |
+| `rec-stock-screen-spec-v02.md` | tools/rec「店舗・貯メダル」画面の仕様書 v0.2（換金は総数・地域の並びを指定 settings.areaOrder）。**この画面の正本**（v0.1 を置き換え） |
+| `rec-stock-screen-instructions-v02.md` | tools/rec「店舗・貯メダル」画面の追補指示書 v0.2（同じ featureブランチに追加して push まで） |
 
 ## 注記
 
