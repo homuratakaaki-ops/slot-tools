@@ -107,6 +107,8 @@ textarea{min-height:80px;resize:vertical}
 .opts button.tone-p{background:rgba(180,140,224,.18);border-color:rgba(180,140,224,.55)}
 .opts button.tone-c{background:rgba(110,170,240,.18);border-color:rgba(110,170,240,.55)}
 .opts button.tone-d{background:rgba(240,110,110,.18);border-color:rgba(240,110,110,.55)}
+.tone-yellow{background:rgba(230,200,70,.18);border-color:#b8a450;color:#e6cf69;min-height:44px}
+.tone-matsumoto{background:#172334;border-color:#d97da9;color:#f2a4cb;min-height:44px}
 .opts button.tone-red,.opts button.tone-green,.opts button.tone-purple,.opts button.tone-blue{min-height:44px}
 .grow button.tone-red,.opts button.tone-red{background:rgba(240,110,110,.18);border-color:rgba(240,110,110,.55);color:#F08E8E}
 .grow button.tone-green,.opts button.tone-green{background:rgba(105,192,138,.18);border-color:var(--ok);color:var(--ok)}
@@ -642,6 +644,108 @@ const MACHINES={
     at:[["hitEnd","memo"]]
   }
 }
+  ,vivy:{
+    name:"ViVY",
+    vivy:true,
+    lcdG:true,
+    setupEditable:true,
+    recordToG:true,
+    exportStructured:true,
+    noteSeparate:true,
+    hitCredit:false,
+    counter3:{"label":"周期","reset":"none"},
+    lcdRestart:4,
+    rareCounts:"never",
+    endGRequired:true,
+    snapKeysExtra:[
+      "vPt",
+      "vPlate",
+      "vAc"
+    ],
+    checker:{"name":"Vivy 設定判別","url":"https://slot-tools.jp/vivy-checker.html","noSend":true},
+    setup:[
+      {"key":"c3","label":"周期","type":"num"},
+      {"key":"pt","label":"現在pt","type":"num","optional":true},
+      {"key":"seatState","label":"前回の状況","type":"select","optional":true,"options":["reset","afterAt","unknown"],"optionLabels":{"reset":"リセット","afterAt":"AT終了後","unknown":"不明"}},
+      {"key":"plate","label":"プレート","type":"select","optional":true,"options":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],"optionLabels":{"1":"No.1","2":"No.2","3":"No.3","4":"No.4","5":"No.5","6":"No.6","7":"No.7","8":"No.8","9":"No.9","10":"No.10","11":"No.11","12":"No.12","13":"No.13","14":"No.14","15":"No.15","16":"No.16","17":"No.17","18":"No.18"}},
+      {"key":"stage","label":"ステージ","type":"select","optional":true,"options":["nier","sunrise","metal","zodiac","arayashiki"],"optionLabels":{"nier":"ニーアランド","sunrise":"サンライズ","metal":"メタルフロート","zodiac":"ゾディアック・サインズ・フェス","arayashiki":"アラヤシキ展望台"}},
+      {"key":"henkan","label":"変換高確","type":"select","optional":true,"options":["none","lv1","lv2","lv3"],"optionLabels":{"none":"なし","lv1":"Lv1","lv2":"Lv2","lv3":"Lv3"}},
+      {"key":"prevKiteiPt","label":"前回の規定pt","type":"select","optional":true,"options":[111,222,333,444,555],"optionLabels":{"111":"111","222":"222","333":"333","444":"444","555":"555"}}
+    ],
+    plates:[
+      {"k":1,"l":"No.1","h":"デフォルト"},
+      {"k":2,"l":"No.2","h":"通常B示唆"},
+      {"k":3,"l":"No.3","h":"通常B濃厚"},
+      {"k":4,"l":"No.4","h":"当該 or 次周期でAT濃厚"},
+      {"k":5,"l":"No.5","h":"6周期目否定"},
+      {"k":6,"l":"No.6","h":"規定333pt以下濃厚"},
+      {"k":7,"l":"No.7","h":"規定444pt以下濃厚"},
+      {"k":8,"l":"No.8","h":"当該周期のAT期待度約50%"},
+      {"k":9,"l":"No.9","h":"当該周期のAT期待度約75%"},
+      {"k":10,"l":"No.10","h":"当該周期のAT濃厚"},
+      {"k":11,"l":"No.11","h":"特化ゾーン期待度約50%"},
+      {"k":12,"l":"No.12","h":"特化ゾーン期待度約75%"},
+      {"k":13,"l":"No.13","h":"特化ゾーン濃厚"},
+      {"k":14,"l":"No.14","h":"特化ゾーン＋10マス目500枚以上濃厚"},
+      {"k":15,"l":"No.15","h":"特化ゾーン＋10マス目1000枚濃厚"},
+      {"k":16,"l":"No.16","h":"バトル3回以内にマツモト濃厚"},
+      {"k":17,"l":"No.17","h":"バトル2回以内にマツモト濃厚"},
+      {"k":18,"l":"No.18","h":"初回バトルでマツモト濃厚"}
+    ],
+    rares:[
+      {"key":"cherryW","label":"弱🍒","tone":"red"},
+      {"key":"cherryS","label":"強🍒","tone":"red"},
+      {"key":"melonW","label":"弱🍉","tone":"green"},
+      {"key":"melonS","label":"強🍉","tone":"green"},
+      {"key":"chance","label":"チャンス目","tone":"purple"},
+      {"key":"bell","label":"ベル","tone":"yellow"},
+      {"key":"matsumoto","label":"マツモト揃い","tone":"matsumoto"},
+      {"key":"kakutei","label":"確定役"}
+    ],
+    stages:{"options":[{"k":"nier","l":"ニーアランド"},{"k":"sunrise","l":"サンライズ"},{"k":"metal","l":"メタルフロート"},{"k":"zodiac","l":"ゾディアック・サインズ・フェス"},{"k":"arayashiki","l":"アラヤシキ展望台"}]},
+    zenchou:{"stages":["前兆","前兆ステージ"],"stageIndex":1,"preOneTapNext":true,"skipOnCut":true,"onEnd":{"c3":"+1"},"outGroups":[],"buttonLabels":{"idle":"前兆","active":["前兆ステージ（アーカイブ）","前兆ステージ 失敗"]}},
+    parallel:[],
+    hits:[
+      {"label":"AT","kind":"at","phases":{"reboot":{"label":"リブート","grid":[["v:success","v:fail"],["rare","memo"]]}}}
+    ],
+    lamps:[
+      {"k":"white","l":"白","h":"デフォルト"},
+      {"k":"blue","l":"青","h":"残り3回以内"},
+      {"k":"yellow","l":"黄","h":"残り2回以内"},
+      {"k":"green","l":"緑","h":"次のレア役で昇格"}
+    ],
+    acCards:[
+      {"k":"w1","l":"白①","h":"デフォルト"},
+      {"k":"w2","l":"白②","h":"通常B示唆"},
+      {"k":"b1","l":"青①","h":"当該周期のAT期待度約50%"},
+      {"k":"b2","l":"青②","h":"AT当選でオーバードライブのチャンス"},
+      {"k":"r1","l":"赤①","h":"当該周期でAT濃厚"},
+      {"k":"r2","l":"赤②","h":"AT当選でオーバードライブ濃厚"},
+      {"k":"gold","l":"金","h":"当該周期でAT＋オーバードライブ濃厚"}
+    ],
+    opponents:[
+      {"k":"kakitani","l":"垣谷"},
+      {"k":"elizabeth","l":"エリザベス"},
+      {"k":"k5","l":"K5"},
+      {"k":"ophelia","l":"オフィーリア"},
+      {"k":"matsumoto","l":"マツモト"},
+      {"k":"unknown","l":"不明"}
+    ],
+    zones:[
+      {"k":"odBlue","l":"オーバードライブ（青）"},
+      {"k":"odRed","l":"オーバードライブ（赤）"},
+      {"k":"odPremium","l":"オーバードライブ（プレミアム）"},
+      {"k":"matsumotoChance","l":"マツモトチャンス"},
+      {"k":"episode","l":"エピソードボーナス"},
+      {"k":"vivyBonus","l":"ヴィヴィボーナス"},
+      {"k":"fes","l":"フローライトアイズストライク"},
+      {"k":"other","l":"その他"},
+      {"k":"unknown","l":"不明"}
+    ],
+    edCards:{"cats":[{"k":"vivy","l":"ヴィヴィ","h":"デフォルト"},{"k":"elizabeth","l":"エリザベス","h":"設定2期待度UP"},{"k":"estella","l":"エステラ","h":"設定3期待度UP"},{"k":"grace","l":"グレイス","h":"設定4期待度UP"},{"k":"ophelia","l":"オフィーリア","h":"設定5期待度UP"},{"k":"matsumoto","l":"マツモト","h":"設定6期待度UP"},{"k":"two","l":"2体","h":"設定2以上濃厚"},{"k":"three","l":"3体","h":"設定3以上濃厚"},{"k":"four","l":"4体","h":"設定4以上濃厚"},{"k":"five","l":"5体","h":"設定5以上濃厚"},{"k":"six","l":"6体","h":"設定6濃厚"}]},
+    atEnd:{"numsBefore":[{"key":"gain","label":"獲得枚数（リブートを挟んだ合計）"},{"key":"atG","label":"AT消化G"},{"key":"totalG","label":"総回転数","kind":"totalG"}],"groups":[{"key":"screen","label":"AT終了画面","options":[{"k":"estella","l":"エステラ","h":"奇数設定期待度UP"},{"k":"beach","l":"ビーチ","h":"偶数設定期待度UP"},{"k":"matsumoto","l":"マツモト変形","h":"偶数設定期待度UP（強）"},{"k":"hug","l":"抱きしめる","h":"高設定期待度UP（弱）"},{"k":"gaze","l":"見つめる","h":"高設定期待度UP（強）"},{"k":"bear","l":"クマ","h":"設定2以上濃厚"},{"k":"reach","l":"手を伸ばす","h":"設定4以上濃厚"},{"k":"mini","l":"ミニキャラ","h":"設定5以上濃厚"},{"k":"all","l":"全員集合","h":"設定6濃厚"}]},{"key":"trophy","label":"コパンダトロフィー","options":[{"k":"bronze","l":"銅","h":"設定2以上濃厚（※示唆内容は推測）"},{"k":"silver","l":"銀","h":"設定3以上濃厚（※示唆内容は推測）"},{"k":"gold","l":"金","h":"設定4以上濃厚（※示唆内容は推測）"},{"k":"inazuma","l":"イナズマ","h":"設定5以上濃厚（※示唆内容は推測）"},{"k":"rainbow","l":"虹","h":"設定6濃厚（※示唆内容は推測）"}]},{"key":"payout","label":"獲得枚数表示","options":[{"k":"p411","l":"411","h":"設定4以上濃厚"},{"k":"p619","l":"619","h":"設定6濃厚"},{"k":"p2161","l":"2161","h":"設定4以上濃厚"},{"k":"p2161x2","l":"2161×2","h":"設定5以上濃厚"},{"k":"p2161x3","l":"2161×3","h":"設定6濃厚"}]}]},
+    grids:{"normal":[["v:ac","rare","v:hit"],["zenchou","stage","memo"]],"at":[["v:battle","rare","v:zone"],["v:ed","v:reboot","memo"]]}
+  }
 };
 
 let S={version:2,settings:{lend:DEF_LEND},sessions:[],cur:null};
@@ -767,6 +871,12 @@ function validSession(c){
   if(c&&Object.hasOwn(c,"cond")&&!condOk(c.cond))return false;
   if(!validSessionShape(c))return false;
   if(c.endAt!=null&&!dateOk(c.endAt))return false;
+  if(c.machineId==="vivy"){
+    const n=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>v==null||(Number.isSafeInteger(v)&&v>=min&&v<=max);
+    const a=c.vAc;
+    if(!n(c.vPt)||!n(c.vPlate,1,18)||(a!=null&&(typeof a!=="object"||Array.isArray(a)||typeof a.id!=="string"||!Number.isSafeInteger(a.sets)||a.sets<1||a.exAt===undefined||!n(a.exAt,1)||(a.lamp!==null&&!["white","blue","yellow","green"].includes(a.lamp))||(a.fromZen!==null&&a.fromZen!=="前兆中"))))return false;
+    if(!c.events.every(e=>n(e.pt)&&n(e.plate,1,18)&&n(e.prevPlate,1,18)&&["sets","exAt","prevExAt","prevPt","gain","atG"].every(k=>n(e[k]))))return false;
+  }
   const countsOk=x=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.values(x).every(v=>Number.isSafeInteger(v)&&v>=0);
   if(c.nextMark!=null&&typeof c.nextMark!=="string")return false;
   if(c.edRuns!==undefined&&(!Array.isArray(c.edRuns)||!c.edRuns.every(r=>r&&typeof r.id==="string"&&countsOk(r.counts))))return false;
@@ -930,6 +1040,7 @@ document.addEventListener("click",e=>{
 function hasFailMark(c){return (MACHINES[c.machineId]?.hits||[]).some(h=>h.czEnd?.failMark)}
 function fixSession(c){
   if(!c)return;
+  if(c.machineId==="vivy")["vPt","vPlate","vAc"].forEach(k=>{if(c[k]===undefined)c[k]=null});
   if(condOk(c.cond)&&condExch(c.cond)!=null)c.cond.exch=condExch(c.cond);
   ["realG","lcdG","c3"].forEach(k=>{if(c[k]!=null&&!(typeof c[k]==="number"&&Number.isFinite(c[k]))){const n=Number(c[k]);c[k]=Number.isFinite(n)?n:0}});
   (c.events||[]).forEach(ev=>{["realG","lcdG","c3"].forEach(k=>{if(ev[k]!=null&&!(typeof ev[k]==="number"&&Number.isFinite(ev[k]))){const n=Number(ev[k]);ev[k]=Number.isFinite(n)?n:null}});if(typeof ev.text!=="string")ev.text=String(ev.text==null?"":ev.text);if(typeof ev.type!=="string")ev.type="memo"});
@@ -1448,7 +1559,7 @@ function groupSheet(title,groups,onDone,opts){
 }
 function memoInput(b){b.append(mk("div","lbl","メモ"));const ta=mk("textarea");ta.style.minHeight="56px";b.append(ta);return ta}
 function numFields(b,defs,sel){
-  return (defs||[]).map(def=>{const w=mk("div");w.dataset.numField=def.key;const input=numInput("");input.dataset.field=def.key;w.append(mk("div","lbl",def.label+"（任意）"),input);b.append(w);
+  return (defs||[]).map(def=>{const w=mk("div");w.dataset.numField=def.key;const input=numInput("");input.dataset.field=def.key;if(DEF().vivy)vivyPad(input,def.label);w.append(mk("div","lbl",def.label+"（任意）"),input);b.append(w);
     w._reeval=()=>{const hidden=def.showWhen&&!def.showWhen.in.includes(sel[def.showWhen.key]);w.classList.toggle("hide",!!hidden);if(hidden)input.value=""};w._reeval();return {def,input,w};});
 }
 function creditInput(b){return numFields(b,[{key:"cr",label:"今のクレジット"}],{})}
@@ -1468,7 +1579,7 @@ function askNum(title,init,cb){el("kpTitle").textContent=title;kpVal=(init==null
 
 /* ---------- 記録 ---------- */
 const SNAP_KEYS=["hit","mode","stage","prevStage","zenchou","realG","lcdG","c3","parallel","parCount","melonLeft","melonApprox","rewardHint","modeHint","revive","rare","ticket","judgeWins","returnHit","pendingReward","melonPhase","modeEra","modeHints","tags","nextMark"];
-function snapshot(c){const o={};SNAP_KEYS.forEach(k=>{if(k==="nextMark"&&!hasFailMark(c))return;o[k]=JSON.parse(JSON.stringify(c[k]===undefined?null:c[k]))});return o}
+function snapshot(c){const o={};[...SNAP_KEYS,...(MACHINES[c.machineId]?.snapKeysExtra||[])].forEach(k=>{if(k==="nextMark"&&!hasFailMark(c))return;o[k]=JSON.parse(JSON.stringify(c[k]===undefined?null:c[k]))});return o}
 // 終了した台では「直前を取り消す」を使わないので、events[].snap を最小形に縮めて容量を空ける
 function stripSnaps(sess){
   if(!sess||!Array.isArray(sess.events))return false;
@@ -1488,6 +1599,7 @@ function push(type,text,extra,sheetDef){
   if(staleShown)return;
   const c=S.cur;
   const ev={id:uid(),at:nowISO(),type,text,realG:c.realG,lcdG:DEF().lcdG?c.lcdG:null,c3:c.c3,mode:c.mode};
+  if(DEF().vivy){ev.pt=c.vPt;ev.plate=c.vPlate}
   if(extra)Object.assign(ev,extra);
   if(typeof ev.cr==="number"&&Number.isFinite(ev.cr))Object.assign(ev,setCredit(ev.cr,ev.at));
   const tags=extra&&Object.prototype.hasOwnProperty.call(extra,"tags")?extra.tags:autoTagsForEv(ev,DEF(),c,sheetDef);
@@ -1523,6 +1635,7 @@ function renderBadges(){
   b.append(first);
   if(inZen&&!inMain){const z=mk("div","badge zen",zenStages()[zenIdx()]);z.addEventListener("click",openZenchou);b.append(z)}
   if(zenIdx()>=0&&c.mode!=="normal"){const z=mk("div","badge zen",zenStages()[zenIdx()]);z.addEventListener("click",openZenchou);b.append(z)}
+  if(d.vivy&&c.vAc)b.append(mk("div","badge par","AC中"));
   d.parallel.forEach(p=>{ if(c.parallel[p.key]){const x=mk("div","badge par",p.label+"中");x.addEventListener("click",()=>parallelEnd(p));b.append(x)} });
   if(c.pendingReward){const pr=mk("div","badge par","報酬待ち："+c.pendingReward.reward);pr.style.background="rgba(180,140,224,.3)";pr.addEventListener("click",firePending);b.append(pr)}
   if(c.hit&&c.hit.phase){const hd=curHitDef();const p=hd&&hd.phases&&hd.phases[c.hit.phase];if(p)b.append(mk("div","badge par",p.label+"中"))}
@@ -1530,7 +1643,7 @@ function renderBadges(){
   Object.keys(c.tags||{}).forEach(k=>{const tg=mk("div","badge",k);tg.style.color="var(--accent)";tg.style.borderColor="var(--accent2)";tg.addEventListener("click",()=>{if(confirm("タグ「"+k+"」を消しますか？")){mark();delete c.tags[k];push("tagClear","タグ解除："+k)}});b.append(tg)});
   if(c.nextMark)b.append(mk("div","badge",c.nextMark));
   if(c.returnHit){const rt=mk("div","badge",c.returnHit.label+"に戻る");rt.style.color="var(--dim)";b.append(rt)}
-  if(c.hit){const h=mk("div","badge hit",c.hit.label+" 終了");h.addEventListener("click",hitEnd);b.append(h)}
+  if(c.hit&&!d.vivy){const h=mk("div","badge hit",c.hit.label+" 終了");h.addEventListener("click",hitEnd);b.append(h)}
   (d.rareBadges||[]).forEach(k=>{const r=d.rares.find(x=>x.key===k);const v=c.rare[k];if(!r||!v)return;const rb=mk("div","badge",r.label+" "+(v.n||0));rb.style.color="var(--lcd)";rb.addEventListener("click",()=>editRareCount(r));b.append(rb)});
   if(c.melonLeft!=null){const ml=mk("div","badge",(c.melonLeft>0?"🍉残り"+c.melonLeft+(c.melonApprox?"以下":""):"🍉規定到達"));ml.style.color="var(--lcd)";ml.addEventListener("click",()=>openMelonLeft());b.append(ml)}
   if(c.rewardHint){const rh=mk("div","badge","次回 "+c.rewardHint);rh.style.color="var(--pur)";b.append(rh)}
@@ -1539,6 +1652,13 @@ function renderBadges(){
 }
 function renderCounters(){
   const c=S.cur,d=DEF();
+  const real=el("cRealG").parentElement,lcd=el("cLcdWrap"),row=real.closest(".cnts"),cycle=el("cC3").parentElement;
+  let stack=el("vGStack"),pt=el("vPtButton");
+  if(d.vivy){
+    if(!stack){stack=mk("div");stack.id="vGStack";stack.style.cssText="flex:1;min-width:0;display:flex;flex-direction:column";row.prepend(stack);stack.append(real,lcd);pt=mk("button","cnt");pt.id="vPtButton";pt.append(mk("span","","pt"),mk("b"));pt.addEventListener("click",()=>askNum("pt",S.cur.vPt,v=>{if(!Number.isSafeInteger(v)||v<0){toast("ptは0以上の整数で入れてください");return}mark();const prevPt=S.cur.vPt;S.cur.vPt=v;push("pt","pt "+(prevPt??"—")+"→"+v,{prevPt})}));row.insertBefore(pt,cycle)}
+    real.querySelector("span").textContent="データカウンタ";pt.querySelector("b").textContent=c.vPt??"—";
+  }else if(stack){row.prepend(real,lcd);stack.remove();pt.remove();real.querySelector("span").textContent="実G"}
+  el("bStepUndo").parentElement.classList.toggle("hide",!!d.vivy&&c.mode==="at");
   el("cRealG").textContent=c.realG; el("cLcdG").textContent=c.lcdG; el("cC3").textContent=c.c3;
   el("c3Lbl").textContent=c3Label(d);
   el("cLcdWrap").classList.toggle("hide",!d.lcdG);
@@ -1582,7 +1702,7 @@ function renderGrid(){
   const w=el("gridRows");w.innerHTML="";
   const hd=curHitDef();
   const ph=c.hit&&c.hit.phase&&hd&&hd.phases?hd.phases[c.hit.phase]:null;
-  const rows=(ph&&ph.grid)||(hd&&hd.grid)||d.grids[c.mode]||d.grids.normal;
+  const rows=(d.vivy&&c.vAc?[["v:set","v:ex","v:hit"],["rare","v:acEnd","memo"]]:null)||(ph&&ph.grid)||(hd&&hd.grid)||d.grids[c.mode]||d.grids.normal;
   rows.forEach(row=>{
     const r=mk("div","grow");
     row.forEach(spec=>{ const b=makeGridButton(spec); if(b)r.append(b); });
@@ -1592,6 +1712,8 @@ function renderGrid(){
 function makeGridButton(spec){
   const c=S.cur,d=DEF();
   const mkb=(label,cls,fn)=>{const b=mk("button",cls||"",label);b.addEventListener("click",fn);return b};
+  if(d.vivy&&spec.startsWith("v:"))return vivyButton(spec.slice(2),mkb);
+  if(d.vivy&&spec==="stage"&&zenIdx()===0)return mkb("前兆 発展せず","",zenchouCut);
   if(spec==="lcdAdd")return d.lcdAdd?mkb(d.lcdAdd.label||"液晶上乗せ","pri"+(d.lcdAdd.tone?" tone-"+d.lcdAdd.tone:""),openLcdAdd):null;
   if(spec==="rare")return mkb("レア役","pri",openRare);
   if(spec.startsWith("rare:")){const r=d.rares.find(x=>x.key===spec.slice(5));if(!r)return null;const v=c.rare[r.key]||{};return mkb(r.label+(r.count===false?"":" "+(v.n||0)),"pri"+(r.tone?" tone-"+r.tone:""),()=>recordRare(r,false))}
@@ -1699,7 +1821,8 @@ function renderLog(){
 }
 
 /* ---------- カウンター ---------- */
-document.querySelectorAll("[data-cnt]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.cnt;const name={realG:"実G",lcdG:"液晶G",c3:c3Label(DEF())}[k];askNum(name,S.cur[k],v=>{
+document.querySelectorAll("[data-cnt]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.cnt;const name={realG:DEF().vivy?"データカウンタ":"実G",lcdG:"液晶G",c3:c3Label(DEF())}[k];askNum(name,S.cur[k],v=>{
+  if(DEF().vivy&&k==="c3"&&(!Number.isSafeInteger(v)||v<1)){toast("周期は1以上で入れてください");return}
   v=Math.max(0,v);
   if(k==="realG"&&DEF().lcdG){editRealWithLcd(v);return}
   if(k==="realG"||k==="lcdG")S.cur._steps.push({k,prev:S.cur[k]});
@@ -1736,6 +1859,7 @@ function doLcdAdd(v,chr){const d=DEF();S.cur.lcdG+=v;push("lcdAdd",(d.lcdAdd.lab
 
 /* ---------- レア役 ---------- */
 function openRare(){
+  if(DEF().vivy){vivyRare();return}
   const d=DEF(),c=S.cur;const hasStrong=d.rares.some(r=>r.strong),cols=d.rares.some(r=>r.tone)?"":"q4";let strong=false;
   sheet("レア役",b=>{
     if(hasStrong){
@@ -1783,6 +1907,52 @@ function recordRare(r,strong,extra){
       checkAutoStage();
     }
   }
+}
+
+/* Vivy: each confirmed operation owns one snapshot; sheets do not mutate state. */
+function vivyPad(input,label){input.readOnly=true;input.addEventListener("click",()=>askNum(label,int(input.value),v=>{input.value=kpVal===""?"":v;input.dispatchEvent(new Event("input",{bubbles:true}))}));return input}
+function vivyNum(b,label,value){b.append(mk("div","lbl",label));const i=vivyPad(numInput(value),label);i.dataset.vivyField=label;b.append(i);return i}
+function vivyChoices(b,label,options,change,initial=null,plate=false){
+  if(label)b.append(mk("div","lbl",label));let value=initial;const w=mk("div","opts");
+  if(plate)w.style.cssText="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))";
+  options.forEach(o=>{const btn=mk("button","",o.l);btn.style.minHeight="44px";if(!plate&&options.length===4)btn.classList.add("q4");if(plate)btn.style.cssText="min-height:44px;width:100%;min-width:0;overflow-wrap:anywhere";if(o.h)btn.append(mk("small","",o.h));btn.classList.toggle("on",value===o.k);btn.setAttribute("aria-pressed",String(value===o.k));btn.addEventListener("click",()=>{value=value===o.k?null:o.k;[...w.children].forEach((x,i)=>{x.classList.toggle("on",value===options[i].k);x.setAttribute("aria-pressed",String(value===options[i].k))});change(value)});w.append(btn)});b.append(w);return w;
+}
+function vivyGo(label,fn){const go=mk("button","go",label);go.addEventListener("click",fn);el("shFoot").append(go)}
+function vivyRare(){const aux={how:null,henkan:null};sheet("レア役",b=>{
+  vivyChoices(b,"成立方法",[{k:"real",l:"通常成立"},{k:"henkan",l:"変換"},{k:"replay",l:"再生"}],v=>aux.how=v);
+  vivyChoices(b,"変換高確",[{k:"none",l:"なし"},{k:"lv1",l:"Lv1"},{k:"lv2",l:"Lv2"},{k:"lv3",l:"Lv3"}],v=>aux.henkan=v);
+  b.append(mk("div","lbl","引いた役"));const w=optRow(DEF().rares.map(r=>({l:r.label,r})),it=>{mark();push("rare",it.r.label,{rareKey:it.r.key,aux:{...aux},nocount:true});closeSheet()});w.querySelectorAll("button").forEach((x,i)=>{const t=DEF().rares[i].tone;if(t)x.classList.add("tone-"+t);x.style.minHeight="44px"});b.append(w);
+})}
+function vivyAcStart(){if(zenIsStage()||S.cur.vAc||S.cur.mode!=="normal")return;sheet("AC 開始",b=>{let lamp=null;vivyChoices(b,"開始時ランプ",DEF().lamps,v=>lamp=v);vivyGo("ACを始める",()=>{
+  const c=S.cur,fromZen=zenIdx()===0?"前兆中":null;mark();if(fromZen){c.zenchou=false;push("zenchouEnd","前兆→AC")}
+  c.vAc={id:uid(),lamp,sets:1,exAt:null,fromZen};push("acStart","AC 開始",{lamp,acId:c.vAc.id,fromZen});closeSheet();
+})})}
+function vivyAcEnd(){sheet("AC終了",b=>{let card=null;vivyChoices(b,"AC終了時のカード",DEF().acCards,v=>card=v);const r=vivyNum(b,"データカウンタG",S.cur.realG),p=vivyNum(b,"pt",S.cur.vPt);vivyGo("記録する",()=>{
+  const real=int(r.value),pt=int(p.value);if(!Number.isSafeInteger(real)||real<0||badNum(pt)||pt<0){toast("0以上の整数で入れてください");return}
+  const c=S.cur,a=c.vAc;mark();c.lcdG=Math.max(0,c.lcdG+real-c.realG);c.realG=real;c.vPt=pt;c.vAc=null;c._steps=[];push("acEnd","AC 終了"+(card?"　"+DEF().acCards.find(o=>o.k===card).l:""),{acId:a.id,result:"end",card,sets:a.sets,exAt:a.exAt});closeSheet();
+})})}
+function vivyHit(){const c=S.cur,a=c.vAc,trig=a?"AC":zenIdx()===0?"前兆中":zenIsStage()?"前兆ステージ中":"通常";mark();
+  if(a){c.vAc=null;push("acEnd","AC→AT",{acId:a.id,result:"at",card:null,sets:a.sets,exAt:a.exAt})}
+  startHit(hitDef("AT"),trig,{keepOp:true,...(a?{fields:{acId:a.id,acExAt:a.exAt}}:{})});
+}
+function vivyZenFail(){sheet("前兆ステージ 失敗",b=>{let plate=null;vivyChoices(b,"プレート",DEF().plates,v=>plate=v,null,true);const p=vivyNum(b,"pt",S.cur.vPt);vivyGo("記録する",()=>{
+  const pt=int(p.value);if(badNum(pt)||pt<0){toast("ptは0以上の整数で入れてください");return}const c=S.cur,prevPt=c.vPt,prevPlate=c.vPlate;mark();c.zenchou=false;c.stage=c.prevStage||null;const text=applyStageEnd();push("zenchouEnd","前兆ステージ 失敗"+text);c.vPt=pt;c.vPlate=plate;push("vZenFail","前兆ステージ 失敗　プレート "+(plate===null?"未入力":"No."+plate)+"　pt "+(pt??"—"),{prevPt,prevPlate});closeSheet();
+})})}
+function vivyEd(){const c=S.cur,start=c.events.findLastIndex(e=>e.type==="hitStart"),event=c.events.slice(start+1).find(e=>e.type==="edStart");if(event){openEdCards(event.edId);return}mark();const run={id:uid(),startedAt:nowISO(),counts:{},note:"",fixes:[]};c.edRuns.push(run);push("edStart","EDキャラ 開始",{edId:run.id});openEdCards(run.id)}
+function vivyExtra(battle){const d=DEF(),groups=battle?[{key:"opponent",label:"相手",required:true,options:d.opponents},{key:"result",label:"勝敗",required:true,options:["勝利","敗北"]},{key:"reward",label:"報酬",options:d.zones}]:[{key:"zone",label:"種類",required:true,options:d.zones}];let memo;const label=battle?"バトル":"特化ゾーン";groupSheet(label,groups,sel=>{mark();push("extra",label+"　"+selText(groups,sel),{extra:label,sel,...(memo.value.trim()?{note:memo.value.trim()}:{})});closeSheet()},{instant:false,before:b=>{if(!battle)b.append(mk("div","hint","バトルの報酬で入れた分は入れなくて大丈夫です"))},after:b=>memo=memoInput(b)})}
+function vivyButton(action,mkb){const c=S.cur,a=c.vAc;
+  if(action==="ac"){const b=mkb("AC","pri",vivyAcStart);b.disabled=zenIsStage();if(b.disabled)b.style.opacity="0.45";return b}
+  if(action==="hit")return mkb("AT当選","hot",vivyHit);
+  if(action==="set")return mkb("＋1セット（今 "+a.sets+"）","",()=>{mark();a.sets++;push("acSet","AC ＋1セット（今 "+a.sets+"）",{acId:a.id,sets:a.sets})});
+  if(action==="ex")return mkb(a.exAt===null?"EX（未）":"EX "+a.exAt+"セット目","",()=>{mark();const prevExAt=a.exAt;a.exAt=a.sets;push("acEx","EX "+a.exAt+"セット目",{acId:a.id,exAt:a.exAt,prevExAt})});
+  if(action==="acEnd")return mkb("AC終了","",vivyAcEnd);
+  if(action==="battle")return mkb("バトル","",()=>vivyExtra(true));
+  if(action==="zone")return mkb("特化ゾーン","",()=>vivyExtra(false));
+  if(action==="ed")return mkb("EDキャラ","",vivyEd);
+  if(action==="reboot")return mkb("リブート","",()=>{mark();c.hit.phase="reboot";c.lcdG=0;c.vPt=0;push("phase","リブート 開始",{phase:"reboot"})});
+  if(action==="success")return mkb("リブート成功","",()=>{mark();c.hit.phase=null;c.revive++;push("revive","リブート成功",{phase:"reboot"})});
+  if(action==="fail")return mkb("リブート失敗","",atEndSheet);
+  return null;
 }
 
 /* ---------- 当選 ---------- */
@@ -1855,23 +2025,27 @@ function gInputs(b,keep,toNormal){
   // 契機によってG数が固定される当選（AT後の幕間チャンス＝4G固定など）
   const hd=curHitDef();const fx=hd&&hd.fixedEndG&&c.hit&&hd.fixedEndG.find(f=>!f.whenTrig||f.whenTrig===c.hit.trig);
   if(fx){if(fx.real!=null)r0=fx.real;if(fx.lcd!=null)l0=fx.lcd}
-  F.realG=numInput(r0);F.lcdG=numInput(l0);
-  a.append(mk("div","lbl","今の実G"),F.realG);d2.append(mk("div","lbl","今の液晶G"),F.lcdG);
+  F.realG=numInput(d.endGRequired?null:r0);F.lcdG=numInput(l0);if(d.endGRequired)F.required=true;
+  a.append(mk("div","lbl",d.vivy?"データカウンタG":"今の実G"),F.realG);d2.append(mk("div","lbl","今の液晶G"),F.lcdG);
   if(!d.lcdG)d2.classList.add("hide");
   t.append(a,d2);w.append(t);b.append(w);
   b.append(mk("div","hint",fx?(hd.fixedEndGHint||"この当選はG数が決まっています（実"+fx.real+"／液晶"+fx.lcd+"）。ずれていれば直してください。"):(keep?"G数はそのまま続きます。ずれていれば直してください。":"終了後は0から数え直します。すでに回していれば今の数字を入れてください。")));
+  if(d.vivy){F.vPt=vivyNum(b,"pt",c.vPt);F.c3=vivyNum(b,"周期",1);F.vPlate=null;vivyChoices(b,"プレート",d.plates,v=>F.vPlate=v,null,true);[F.realG,F.lcdG].forEach(i=>vivyPad(i,i.previousElementSibling.textContent))}
   return F;
 }
 // 終了時の持ちメダル（任意）。入れると差枚が更新され、ログに残る
 function medalInput(b){
   const c=S.cur,m=c.money;const F={};
   b.append(mk("div","lbl","今の持ちメダル（任意・収支の途中経過用）"));
-  F.medal=numInput("");F.medal.placeholder=m.credit!=null?"前回 "+m.credit+"枚":"枚数";b.append(F.medal);
+  F.medal=numInput("");if(DEF().vivy)vivyPad(F.medal,"持ちメダル");F.medal.placeholder=m.credit!=null?"前回 "+m.credit+"枚":"枚数";b.append(F.medal);
   return F;
 }
 // 終了シートの入力を確定前にまとめて検証する。問題があればメッセージを返す（null なら通過）
 function validateEndInputs(GF,MF){
   if(GF){const r=int(GF.realG.value),l=int(GF.lcdG.value);
+    if(GF.required&&r===null)return "データカウンタのG数を入れてください";
+    if(GF.vPt&&(badNum(int(GF.vPt.value))||int(GF.vPt.value)<0))return "ptは0以上の整数で入れてください";
+    if(GF.c3&&(!Number.isSafeInteger(int(GF.c3.value))||int(GF.c3.value)<1))return "周期は1以上で入れてください";
     if(badNum(r)||badNum(l))return "G数は整数で入れてください";
     if((r!=null&&r<0)||(l!=null&&l<0))return "G数は0以上です"}
   if(MF&&MF.medal){const v=int(MF.medal.value);if(badNum(v))return "持ちメダルは整数で入れてください";if(v!=null&&v<0)return "持ちメダルは0以上です"}
@@ -2039,8 +2213,9 @@ function leaveAt(after,extraTxt,sel,GF,MF,fields){
   if(c.ticket&&after&&after.hit===hitProp(curHitDef(),"afterAtWithTicket")?.hit){c.ticket=false;t+="　"+hitProp(curHitDef(),"ticket").label+"を使用"}
   c.returnHit=null;
   c.hit=null;c.mode="normal";
+  if(d.vivy&&GF){c.vPt=int(GF.vPt.value);c.c3=int(GF.c3.value);c.vPlate=GF.vPlate}
   push("hitEnd",t+fieldsText(fields),{hit:h.label,sel:sel||null,...fields});
-  if(d.edCards){const start=c.events.findLast(e=>e.type==="hitStart"&&e.hit===h.label);const phases=c.events.filter(e=>e.type==="phase"&&e.edId&&c.events.indexOf(e)>c.events.indexOf(start));phases.forEach(e=>{const run=c.edRuns.find(r=>r.id===e.edId);if(run)push("edSum",edRunText(run,d),{edId:run.id})})}
+  if(d.edCards){const start=c.events.findLast(e=>e.type==="hitStart"&&e.hit===h.label);const phases=c.events.filter(e=>(e.type==="phase"||(DEF().vivy&&e.type==="edStart"))&&e.edId&&c.events.indexOf(e)>c.events.indexOf(start));phases.forEach(e=>{const run=c.edRuns.find(r=>r.id===e.edId);if(run)push("edSum",edRunText(run,d),{edId:run.id})})}
   if(GF)applyG(GF);else{c.realG=0;c.lcdG=0;c._steps=[]}
   {const md=applyMedal(MF);if(md)push("medal","持ちメダル "+yen(md.medal)+"枚（差枚 "+sgn(md.diff)+"）",{medal:md.medal,diff:md.diff,prevCredit:md.prevCredit,prevCreditAt:md.prevCreditAt})}
   afterHitEnd(h.label);
@@ -2157,6 +2332,8 @@ function enterZen(i){
 }
 function openZenchou(){
   const d=DEF(),c=S.cur,st=zenStages(),cur=zenIdx();
+  if(d.vivy&&zenIsStage()){vivyZenFail();return}
+  if(d.zenchou?.preOneTapNext&&cur===0){enterZen(1);return}
   if(d.zenchou?.stageOneTapEnd&&zenIsStage()){
     mark();c.zenchou=false;c.stage=c.prevStage||null;
     const extra=applyStageEnd();
@@ -2215,7 +2392,7 @@ function zenchouCut(){
   const d=DEF(),c=S.cur,st=zenStages(),cur=zenIdx();
   mark();c.zenchou=false;
   const lab=d.zenchou?.cutLabel||(d.zenchou&&d.zenchou.endLabel)||((cur>=0?st[cur]:"前兆")+" 発展せず");
-  const extra=applyStageEnd();
+  const extra=d.zenchou?.skipOnCut?"":applyStageEnd();
   push("zenchouEnd",lab+extra);toast(lab);
 }
 // 前兆ステージ失敗（最終幕・ワイプ・戻ったステージ）
@@ -2416,11 +2593,11 @@ function undoLastOp(silent){
   const last=e[e.length-1];
   const grp=last.op?e.filter(x=>x.op===last.op):[last];
   const names=grp.map(x=>x.text.split("　")[0]);
-  const edCount=grp.filter(e=>e.type==="phase"&&e.edId).reduce((n,e)=>n+edCountTotal(c.edRuns?.find(r=>r.id===e.edId)?.counts),0);if(edCount)names.push("EDカード"+edCount+"枚も消えます");
+  const edCount=grp.filter(e=>(e.type==="phase"||(DEF().vivy&&e.type==="edStart"))&&e.edId).reduce((n,e)=>n+edCountTotal(c.edRuns?.find(r=>r.id===e.edId)?.counts),0);if(edCount)names.push("EDカード"+edCount+"枚も消えます");
   if(!silent&&!confirm((grp.length>1?"次の"+grp.length+"件をまとめて取り消します：\n":"取り消します：")+names.join("／")+"\nよろしいですか？"))return false;
   // 末尾から順に、行ごとの逆操作（お金・フォロー・持ち玉）
   grp.slice().reverse().forEach(ev=>{
-    if(ev.type==="phase"&&ev.edId)c.edRuns=(c.edRuns||[]).filter(r=>r.id!==ev.edId);
+    if((ev.type==="phase"||(DEF().vivy&&ev.type==="edStart"))&&ev.edId)c.edRuns=(c.edRuns||[]).filter(r=>r.id!==ev.edId);
     if(ev.type==="edFix"&&ev.edId){const run=c.edRuns?.find(r=>r.id===ev.edId);if(run){run.counts={...ev.before};run.fixes=(run.fixes||[]).filter(id=>id!==ev.id)}}
     if(ev.type==="money"&&ev.tk)["deposits","spends","replays"].forEach(k=>{c.money[k]=(c.money[k]||[]).filter(x=>x.tk!==ev.tk)});
     if(Object.hasOwn(ev,"prevCredit"))setCredit(ev.prevCredit,ev.prevCreditAt??null);
@@ -2430,7 +2607,7 @@ function undoLastOp(silent){
   });
   const first=grp[0];
   if(first.snap){
-    SNAP_KEYS.forEach(k=>{if(k==="nextMark"&&!hasFailMark(c))return;c[k]=first.snap[k]});
+    [...SNAP_KEYS,...(DEF().snapKeysExtra||[])].forEach(k=>{if(k==="nextMark"&&!hasFailMark(c))return;c[k]=first.snap[k]});
     if(c.zenchou===true||c.zenchou==="pre")c.zenchou=zenStages().indexOf("前兆");
     if(c.zenchou==="stage")c.zenchou=zenStages().length-1;
     if(typeof c.zenchou!=="number"&&c.zenchou!==false)c.zenchou=false;
@@ -2548,8 +2725,8 @@ el("bHint").addEventListener("click",()=>{
     const hs=mk("button","go","設定示唆のまとめを見る");hs.addEventListener("click",()=>{closeSheet();showHintSummary(S.cur)});b.append(hs);
     if(d.atGain){const summary=mk("button","sub","記録のまとめ");summary.addEventListener("click",()=>showRecordSummary(S.cur));b.append(summary)}
     if(d.checker){
-      const co=mk("button","sub",d.checker.name+" を開く");co.addEventListener("click",()=>{window.open(d.checker.url,"_blank")});b.append(co);
-      const ck=mk("button","sub","今の記録をチェッカーへ送る");ck.style.color="var(--accent)";ck.addEventListener("click",()=>{closeSheet();sendToChecker(S.cur)});b.append(ck);
+      const co=mk("button","sub",d.checker.name+(d.checker.noSend?"を開く":" を開く"));co.addEventListener("click",()=>{window.open(d.checker.url,"_blank")});b.append(co);
+      if(!d.checker.noSend){const ck=mk("button","sub","今の記録をチェッカーへ送る");ck.style.color="var(--accent)";ck.addEventListener("click",()=>{closeSheet();sendToChecker(S.cur)});b.append(ck);}
     }else{
       b.append(mk("div","hint","この機種は設定判別チェッカーと繋がっていません。まとめは見られます。"));
     }
@@ -2659,6 +2836,7 @@ const K2_MAP={
   stages:{"鳴海":"narumi","勝":"masaru"}
 };
 function toChecker(s){
+  if(MACHINES[s.machineId]?.checker?.noSend)return null;
   const o={games:0,zones:{},cz:{rg:0,theater:0,strong:0,strongHit:0},atcz:{},choku:0,atCount:0,screens:{},ed:{},icons:{},coins:{},over:{},stages:{}};
   const inc=(bag,map,label)=>{const k=map[label];if(k)bag[k]=(bag[k]||0)+1};
   if(s.totalStart!=null&&s.totalEnd!=null&&s.totalEnd>=s.totalStart)o.games=s.totalEnd-s.totalStart;
@@ -2696,7 +2874,7 @@ function checkerSummary(o){
   return ["総回転数 "+o.games+"G","CZ "+o.cz.rg+"回／AT "+o.atCount+"回／直撃 "+o.choku+"回","強🍒 "+o.cz.strong+"回（女神当選 "+o.cz.strongHit+"）","運命盤 "+n(o.zones)+"件／CZ終了画面 "+n(o.icons)+"件","1枚絵 "+n(o.screens)+"件／ボイス "+n(o.atcz)+"件／激情ジャッジ "+n(o.ed)+"件","EDランプ "+n(o.coins)+"件／枚数表示 "+n(o.over)+"件／開始ステージ "+n(o.stages)+"件"].join("\n");
 }
 function sendToChecker(s){
-  const d=MACHINES[s.machineId]||{};const ck=d.checker;if(!ck){toast("この機種は判別ツールと繋がっていません");return}
+  const d=MACHINES[s.machineId]||{};const ck=d.checker;if(ck?.noSend)return;if(!ck){toast("この機種は判別ツールと繋がっていません");return}
   const o=toChecker(s);
   let existing=null;try{existing=JSON.parse(localStorage.getItem(ck.key))}catch(e){}
   sheet(ck.name+" へ送る",b=>{
@@ -3241,7 +3419,8 @@ function renderNote(){
     const ed1=mk("button","wide dim","打ち始め・終了の情報を直す");ed1.addEventListener("click",()=>editInfo(s,renderNote));ops.append(ed1);
     const ed2=mk("button","wide dim","お金の履歴を直す");ed2.addEventListener("click",()=>editMoney(s,renderNote));ops.append(ed2);
     const ed3=mk("button","wide dim","記録の修正・削除");ed3.addEventListener("click",()=>editLogs(s));ops.append(ed3);
-    if(s.endAt&&(MACHINES[s.machineId]||{}).checker){const ck=mk("button","wide","設定判別チェッカーへ送る");ck.style.color="var(--accent)";ck.addEventListener("click",()=>sendToChecker(s));ops.append(ck)}
+    if(s.endAt&&(MACHINES[s.machineId]||{}).checker&&!MACHINES[s.machineId].checker.noSend){const ck=mk("button","wide","設定判別チェッカーへ送る");ck.style.color="var(--accent)";ck.addEventListener("click",()=>sendToChecker(s));ops.append(ck)}
+    if(MACHINES[s.machineId]?.checker?.noSend){const ck=MACHINES[s.machineId].checker,open=mk("button","wide",ck.name+"を開く");open.addEventListener("click",()=>window.open(ck.url,"_blank"));ops.append(open)}
     const del=mk("button","wide dim","この記録を削除");del.addEventListener("click",()=>{if(!confirm("削除しますか？"))return;S.entries.forEach(e=>{if(e.linkedSessionId===s.id)e.linkedSessionId=null});S.sessions=S.sessions.filter(x=>x.id!==s.id);save();renderNote()});bd.append(del);
     d.append(sm,bd);w.append(d);
     });
@@ -3313,7 +3492,8 @@ function editableSetupFields(w,d,values){
   const rows=[];
   const update=()=>{const clean=visibleSetup(d,values);rows.forEach(({f,box})=>{const sw=f.showWhen;box.classList.toggle("hide",!!sw&&!sw.in.includes(clean[sw.key]))})};
   d.setup.forEach(f=>{const box=mk("div");box.dataset.setupField=f.key;const lbl=mk("div","lbl",f.label);lbl.style.marginTop="12px";if(f.optional)lbl.append(mk("span","hint","任意"));box.append(lbl);
-    if(f.type==="num"){const i=numInput(values[f.key]);i.placeholder="0";const change=()=>{values[f.key]=int(i.value);update()};i.addEventListener("input",change);if(f.showWhen){i.readOnly=true;i.addEventListener("click",()=>askNum(f.label,int(i.value),v=>{i.value=v??"";change()}))}box.append(i)}
+    if(f.type==="num"){const i=numInput(values[f.key]);i.placeholder="0";const change=()=>{values[f.key]=int(i.value);update()};i.addEventListener("input",change);if(d.vivy)vivyPad(i,f.label);else if(f.showWhen){i.readOnly=true;i.addEventListener("click",()=>askNum(f.label,int(i.value),v=>{i.value=v??"";change()}))}box.append(i)}
+    else if(d.vivy&&f.key==="plate"){vivyChoices(box,"",d.plates,v=>{values.plate=v},values.plate,true)}
     else{const options=typeof f.options==="string"?d[f.options]:f.options;const row=optRow(options,(it,btn,wrap)=>{if(f.showWhen&&values[f.key]===it)delete values[f.key];else values[f.key]=it;wrap.querySelectorAll("button").forEach((x,j)=>x.classList.toggle("on",options[j]===values[f.key]));update()},options.length>6?"q4":"",f.optionLabels);row.querySelectorAll("button").forEach((x,j)=>x.classList.toggle("on",options[j]===values[f.key]));box.append(row)}
     rows.push({f,box});w.append(box);
   });update();
@@ -3322,6 +3502,7 @@ function renderSetupFields(){
   const d=MACHINES[pickedMachine||"generic"],w=el("stFields");w.innerHTML="";setupVals={};
   el("stLcdWrap").classList.toggle("hide",d.lcdG===false);
   el("stTotalHint").textContent=d.checker?"チェッカーに送るなら開始時も必要（AT込みの累計）":"任意";
+  if(d.vivy){setupVals.c3=1;el("stTotalHint").textContent="任意";vivySetupUI(true)}
   if(d.setupEditable){editableSetupFields(w,d,setupVals);return}
   d.setup.forEach(f=>{
     const cycleField=d===MACHINES.generic&&f.key==="c3";
@@ -3352,20 +3533,26 @@ function renderSetupFields(){
     }
   });
 }
+function vivySetupUI(active){
+  const label=el("stRealG").previousElementSibling;
+  if(active&&!label.dataset.original)label.dataset.original=label.textContent;
+  if(active)label.textContent="データカウンタ";else if(label.dataset.original){label.textContent=label.dataset.original;delete label.dataset.original}
+}
 function showSetup(){
+  vivySetupUI(false);
   acctStartWithoutStore=false;
   el("scSetup").classList.remove("hide");el("scMain").classList.add("hide");el("scNote").classList.add("hide");
   el("hdTitle").textContent="実戦記録";el("stLend").value=S.settings.lend;el("stShop").value=S.settings.lastShop||"";
   const w=el("stMachines");w.innerHTML="";pickedMachine=null;pickedMid=null;el("stCandidates").replaceChildren();
-  Object.keys(MACHINES).filter(k=>k!=="generic").forEach(k=>{const b=mk("button","",MACHINES[k].name);b.addEventListener("click",()=>{pickedMachine=k;const m=masterMachine({machine:MACHINES[k].name});pickedMid=m?.mid||null;el("stMachine").value=m?.name||MACHINES[k].name;el("stCandidates").replaceChildren();w.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderSetupFields()});w.append(b)});
+  Object.keys(MACHINES).filter(k=>k!=="generic").forEach(k=>{const b=mk("button","",MACHINES[k].name);b.addEventListener("click",()=>{vivySetupUI(false);pickedMachine=k;const m=masterMachine({machine:MACHINES[k].name});pickedMid=m?.mid||null;el("stMachine").value=m?.name||MACHINES[k].name;el("stCandidates").replaceChildren();w.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderSetupFields()});w.append(b)});
   const names=Object.keys(MACHINES).filter(k=>k!=="generic").map(k=>machineKey({machine:MACHINES[k].name}));
   const seen=[];S.sessions.slice().reverse().forEach(s=>{const name=machineKey(s);if(s.machineId==="generic"&&!seen.includes(name)&&!names.includes(name))seen.push(name)});
-  seen.slice(0,4).forEach(m=>{const b=mk("button","",m);b.addEventListener("click",()=>{const found=masterMachine({machine:m});pickedMachine=found?.recDef||null;pickedMid=found?.mid||null;el("stMachine").value=m;el("stCandidates").replaceChildren();w.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderSetupFields()});w.append(b)});
+  seen.slice(0,4).forEach(m=>{const b=mk("button","",m);b.addEventListener("click",()=>{vivySetupUI(false);const found=masterMachine({machine:m});pickedMachine=found?.recDef||null;pickedMid=found?.mid||null;el("stMachine").value=m;el("stCandidates").replaceChildren();w.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderSetupFields()});w.append(b)});
   acctSelectStart(null);renderSetupFields();
 }
-el("stMachine").addEventListener("input",()=>{pickedMid=null;if(pickedMachine){pickedMachine=null;el("stMachines").querySelectorAll("button").forEach(x=>x.classList.remove("on"));renderSetupFields()}});
+el("stMachine").addEventListener("input",()=>{vivySetupUI(false);pickedMid=null;if(pickedMachine){pickedMachine=null;el("stMachines").querySelectorAll("button").forEach(x=>x.classList.remove("on"));renderSetupFields()}});
 const stCandidates=machineCandidates(el("stMachine"),"slot",m=>{
-  pickedMid=m.mid;pickedMachine=m.recDef||null;
+  vivySetupUI(false);pickedMid=m.mid;pickedMachine=m.recDef||null;
   el("stMachines").querySelectorAll("button").forEach(b=>b.classList.toggle("on",!!m.recDef&&b.textContent===MACHINES[m.recDef].name));
   renderSetupFields();
 });
@@ -3404,6 +3591,7 @@ el("stStart").addEventListener("click",()=>{
    if(bad){const lb=el(bad.id).previousElementSibling;e.textContent="数字は整数で、0以上にしてください（"+((lb&&lb.textContent)||bad.id).replace(/任意|チェッカーに.*$/,"").trim()+"）";e.classList.remove("hide");return}}
   {const sd=MACHINES[pickedMachine||"generic"];if(sd.setupEditable)setupVals=visibleSetup(sd,setupVals)}
   {const bad=Object.keys(setupVals).find(k=>badNum(setupVals[k])||(typeof setupVals[k]==="number"&&setupVals[k]<0));if(bad){e.textContent="打ち始めの項目は整数で、0以上にしてください";e.classList.remove("hide");return}}
+  if(pickedMachine==="vivy"&&setupVals.c3!=null&&setupVals.c3<1){e.textContent="周期は1以上で入れてください";e.classList.remove("hide");return}
   if(!pickedMachine){
     const hit=masterMachine({machine:m,mid:pickedMid})?.recDef||Object.keys(MACHINES).find(k=>k!=="generic"&&machineKey({machine:MACHINES[k].name})===machineKey({machine:m}));
     if(hit&&confirm("「"+m+"」には専用の記録画面があります。そちらで始めますか？")){pickedMachine=hit;renderSetupFields();e.textContent="専用の項目が出ました。内容を確認して、もう一度「打ち始める」を押してください。";e.classList.remove("hide");return}
@@ -3415,7 +3603,7 @@ el("stStart").addEventListener("click",()=>{
   const rare={};d.rares.forEach(r=>{rare[r.key]=r.strong?{w:0,s:0}:{n:0,hit:0,nMission:0,nPending:0}});
   // 機種ごとの打ち始め項目：c3 と melon は器の状態へ、それ以外はメモ扱い
   const setup={};d.setup.forEach(f=>{const v=setupVals[f.key];if(v!=null&&v!=="")setup[f.key]=v});
-  const c3=setup.c3!=null?setup.c3:0;
+  const c3=setup.c3!=null?setup.c3:(d.vivy?1:0);
   if(setup.melon!=null&&rare.melon)rare.melon.n=setup.melon;
   let zen0=false;d.setup.forEach(f=>{if(f.applyStage&&setup[f.key]!=null&&f.applyStage[setup[f.key]]!=null)zen0=f.applyStage[setup[f.key]]});
   if(d.zenchou&&d.zenchou.autoEnterIfG!=null&&setup.stage0!=="リセット後"&&(int(el("stRealG").value)||0)<=d.zenchou.autoEnterIfG)zen0=0;
@@ -3430,6 +3618,7 @@ el("stStart").addEventListener("click",()=>{
     rare,zenchou:zen0,hit:null,mode:"normal",parallel:{},stage:null,revive:0,melonLeft:null,melonApprox:false,rewardHint:null,modeHint:null,ticket:false,judgeWins:0,returnHit:null,pendingReward:null,melonPhase:"normal",modeEra:0,modeHints:[],tags:{},follow:[],events:[],_steps:[],
     money:{cash:[],deposits:[],spends:[],stockStart:int(el("stStock").value),replays:[],startMedal:int(el("stMedal").value)||0,startReplay:0,credit:null,endMedal:null,endReplay:0},
     endAt:null,endNote:""};
+  if(d.vivy)Object.assign(S.cur,{vPt:setup.pt??null,vPlate:setup.plate??null,vAc:null,stage:d.stages.options.find(o=>o.k===setup.stage)?.l||null});
   if(hasFailMark(S.cur))S.cur.nextMark=null;
   if(d.edCards)S.cur.edRuns=[];
   if(acctStartChoice){Object.assign(S.cur,{storeId:acctStartChoice.storeId,condId:acctStartChoice.condId,cond:JSON.parse(JSON.stringify(acctStartChoice.cond)),lend:acctStartChoice.cond.lend,shop:acctStartChoice.shop});delete S.cur.money.stockStart}
