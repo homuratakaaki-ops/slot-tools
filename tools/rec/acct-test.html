@@ -213,6 +213,7 @@ textarea{min-height:80px;resize:vertical}
 .stock-name{flex:1;min-width:0;overflow-wrap:anywhere}.stock-subtotal{color:var(--accent);font-variant-numeric:tabular-nums}
 .stock-card .stock-name{display:flex;flex-wrap:wrap;gap:4px 8px}.stock-card .stock-name>span{min-width:0;overflow-wrap:anywhere}
 .stock-card button{flex:none;padding:8px 12px}.stock-value{color:var(--ok);font-variant-numeric:tabular-nums}.stock-warning{color:var(--hot)}
+.stock-order-list button{flex:none;min-width:44px;min-height:44px;padding:8px 12px}
 .stock-row + .stock-row{margin-top:8px}.stock-row>span{min-width:0;overflow-wrap:anywhere}.stock-area .dim{flex:none;font-size:12px}
 </style>
 </head>
@@ -1430,6 +1431,7 @@ function optRow(items,onPick,cls,optionLabels){
 /* 行タグ（c.tags の状態タグとは独立） */
 const DEF_TAGS=["設定示唆","モード示唆","当選示唆","天井・規定G","その他"];
 function initTagSettings(){
+  if(Object.hasOwn(S.settings,"areaOrder")){if(Array.isArray(S.settings.areaOrder))S.settings.areaOrder=normalizeAreaOrder(S.settings.areaOrder);else delete S.settings.areaOrder}
   if(!Array.isArray(S.settings.tagList))S.settings.tagList=DEF_TAGS.slice();
   if(!S.settings.tagAuto)S.settings.tagAuto={hint:"設定示唆",mode:"モード示唆"};
 }
@@ -3053,7 +3055,30 @@ function entryOfSession(s){return linkedEntryOf(s.id)}
 /* ---------- 店舗・貯メダル（表示専用） ---------- */
 let stockFrom="note";
 const stockCollapsed=new Set();
-function assetCountOf(a){const bal=acctBalanceA(a);return bal===null||bal<0?null:payableOf(a,bal)}
+function normalizeAreaOrder(names){
+  const seen=new Set();return names.filter(n=>typeof n==="string").map(n=>n.trim()).filter(n=>{const key=normalizeStoreName(n);if(!key||key===normalizeStoreName("未分類")||seen.has(key))return false;seen.add(key);return true});
+}
+function orderedStockAreas(names){
+  const order=(S.settings.areaOrder||[]).map(normalizeStoreName),rank=name=>{const i=order.indexOf(normalizeStoreName(name));return i<0?order.length:i};
+  return names.slice().sort((a,b)=>(a==="未分類")-(b==="未分類")||rank(a)-rank(b));
+}
+function stockAreaOrderSheet(names){
+  const draft=names.slice();
+  sheet("地域の並び",b=>{
+    const list=mk("div","stock-order-list");
+    const rows=draft.map(name=>{
+      const row=mk("div","stock-row"),up=mk("button","","↑"),down=mk("button","","↓");
+      row.append(mk("span","stock-name",name),up,down);
+      const move=delta=>{const i=draft.indexOf(name),j=i+delta;if(j<0||j>=draft.length)return;[draft[i],draft[j]]=[draft[j],draft[i]];sync()};
+      up.addEventListener("click",()=>move(-1));down.addEventListener("click",()=>move(1));return {name,row,up,down};
+    });
+    function sync(){draft.forEach((name,i)=>{const r=rows.find(r=>r.name===name);r.up.disabled=i===0;r.down.disabled=i===draft.length-1;list.append(r.row)})}
+    sync();b.append(list,mk("div","hint","未分類はいつも一番下です"));
+    acctButton(b,"この並びにする",()=>{S.settings.areaOrder=draft.slice();save();closeSheet()}).className="go";
+    acctButton(b,"やめる",closeSheet).className="sub";
+  });
+}
+function assetCountOf(a){const bal=acctBalanceA(a);return bal===null||bal<0?null:bal}
 function assetYenOf(a){const n=assetCountOf(a),ex=condExch(a.cond);return n===null||ex==null?null:Math.floor(Math.round(n*ex*100)/100)}
 function showStock(from){stockFrom=from;["scSetup","scMain","scNote"].forEach(id=>el(id).classList.add("hide"));el("scStock").classList.remove("hide");el("hdTitle").textContent="店舗・貯メダル";renderStock()}
 function renderStock(){
@@ -3072,7 +3097,9 @@ function renderStock(){
   if(excluded)summary.append(mk("div","dim","合計に入れていない口座 "+excluded));root.append(summary);
   root.append(mk("div","hint","円は概算です（特殊景品の端数は含みません）"));
   acctButton(root,"今日の稼働を終える（貯メダルへ預ける）",()=>acctListSheet(true)).className="wide dim";
-  [...groups.values()].sort((a,b)=>(a.area==="未分類")-(b.area==="未分類")||b.total-a.total||a.order-b.order).forEach(g=>{
+  const areas=orderedStockAreas([...groups.keys()]);
+  areas.forEach(area=>{
+    const g=groups.get(area);
     const section=mk("div","stock-group"),head=mk("button","stock-area"),cards=mk("div","stock-cards"),arrow=mk("span");
     head.append(arrow,mk("span","stock-name",g.area),mk("span","dim",g.stores.size+"店舗"),mk("span","stock-subtotal",g.count?yen(g.total)+"円":"—"));
     const toggle=()=>{const open=!stockCollapsed.has(g.area);head.setAttribute("aria-expanded",String(open));arrow.textContent=open?"▾":"▸";cards.classList.toggle("hide",!open)};
@@ -3085,6 +3112,8 @@ function renderStock(){
     });section.append(head,cards);root.append(section);
   });
   if(!accounts.length)root.append(mk("div","hint","店舗がありません。店舗設定から登録してください。"));
+  const namedAreas=areas.filter(area=>area!=="未分類");
+  if(namedAreas.length>=2)acctButton(root,"地域の並びを変える",()=>stockAreaOrderSheet(namedAreas)).className="wide dim";
   acctButton(root,"店舗設定",()=>storeListSheet(null)).className="wide dim";freezeButtons();
 }
 function storeListSheet(after){
@@ -3501,8 +3530,8 @@ el("nExpText").addEventListener("click",()=>{
   });
   outSheet("テキスト",L.join("\n").trim()||"（記録なし）");
 });
-el("nExpJson").addEventListener("click",()=>outSheet("JSON",JSON.stringify({sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,exportedAt:nowISO()},null,2)));
-el("nDl").addEventListener("click",()=>dlJson({sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,exportedAt:nowISO()},"jissen-"+ymd(nowISO()).replace(/\//g,"")+".json"));
+el("nExpJson").addEventListener("click",()=>outSheet("JSON",JSON.stringify({sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,...(Object.hasOwn(S.settings,"areaOrder")?{areaOrder:S.settings.areaOrder}:{}),exportedAt:nowISO()},null,2)));
+el("nDl").addEventListener("click",()=>dlJson({sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,...(Object.hasOwn(S.settings,"areaOrder")?{areaOrder:S.settings.areaOrder}:{}),exportedAt:nowISO()},"jissen-"+ymd(nowISO()).replace(/\//g,"")+".json"));
 function uuidV4(){if(crypto&&crypto.randomUUID)return crypto.randomUUID();return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0,v=c==="x"?r:(r&0x3|0x8);return v.toString(16)})}
 function isoOffset(d){const p=n=>String(n).padStart(2,"0");const o=-d.getTimezoneOffset(),sg=o>=0?"+":"-",a=Math.abs(o);return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())+sg+p(Math.trunc(a/60))+":"+p(a%60)}
 function toEnvelope(s){
@@ -3540,6 +3569,7 @@ if(d&&!Array.isArray(d)){
   if(stOk||enOk){fixStores();fixEntries()}
 }
 if(d&&Array.isArray(d.tagList)&&d.tagList.every(t=>typeof t==="string"))d.tagList.forEach(t=>{if(t.trim()&&[...t].length<=20&&!S.settings.tagList.includes(t))S.settings.tagList.push(t)});
+if(d&&Array.isArray(d.areaOrder)&&d.areaOrder.every(n=>typeof n==="string"))S.settings.areaOrder=normalizeAreaOrder([...(S.settings.areaOrder||[]),...d.areaOrder]);
 ok.forEach(s=>{fixSession(s);S.sessions.push(s);have.add(s.id);s.events.forEach(ev=>(ev.tags||[]).forEach(t=>{if(!S.settings.tagList.includes(t))S.settings.tagList.push(t)}))});
 S.sessions.sort((a,b)=>new Date(a.startAt)-new Date(b.startAt));save();acctAutoDeposit();showNote();closeSheet();toast([hasSess?"実戦記録 "+ok.length+"件":null,hasEntries?"収支 "+enOk+"件":null,hasStores?"店舗 "+stOk+"件":null].filter(x=>x!==null).join("／")+"を取り込みました"+ledgerResult+(dup?"（"+dup+"件は同じ記録があるため除外）":"")+(bad.length?"（"+bad.length+"件は形が不正で除外）":"")+((stBad||enBad)?"（店舗"+stBad+"件・簡易収支"+enBad+"件は形が不正で除外）":""))}
 
