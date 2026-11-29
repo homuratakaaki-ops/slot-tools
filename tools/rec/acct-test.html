@@ -669,8 +669,7 @@ const MACHINES={
       {"key":"seatState","label":"前回の状況","type":"select","optional":true,"options":["reset","afterAt","unknown"],"optionLabels":{"reset":"リセット","afterAt":"AT終了後","unknown":"不明"}},
       {"key":"plate","label":"プレート","type":"select","optional":true,"options":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],"optionLabels":{"1":"No.1","2":"No.2","3":"No.3","4":"No.4","5":"No.5","6":"No.6","7":"No.7","8":"No.8","9":"No.9","10":"No.10","11":"No.11","12":"No.12","13":"No.13","14":"No.14","15":"No.15","16":"No.16","17":"No.17","18":"No.18"}},
       {"key":"stage","label":"ステージ","type":"select","optional":true,"options":["nier","sunrise","metal","zodiac","arayashiki"],"optionLabels":{"nier":"ニーアランド","sunrise":"サンライズ","metal":"メタルフロート","zodiac":"ゾディアック・サインズ・フェス","arayashiki":"アラヤシキ展望台"}},
-      {"key":"henkan","label":"変換高確","type":"select","optional":true,"options":["none","lv1","lv2","lv3"],"optionLabels":{"none":"なし","lv1":"Lv1","lv2":"Lv2","lv3":"Lv3"}},
-      {"key":"prevKiteiPt","label":"前回の規定pt","type":"select","optional":true,"options":[111,222,333,444,555],"optionLabels":{"111":"111","222":"222","333":"333","444":"444","555":"555"}}
+      {"key":"henkan","label":"変換高確","type":"select","optional":true,"options":["none","lv1","lv2","lv3"],"optionLabels":{"none":"なし","lv1":"Lv1","lv2":"Lv2","lv3":"Lv3"}}
     ],
     plates:[
       {"k":1,"l":"No.1","h":"デフォルト"},
@@ -702,7 +701,7 @@ const MACHINES={
       {"key":"matsumoto","label":"マツモト揃い","tone":"matsumoto"},
       {"key":"kakutei","label":"確定役"}
     ],
-    stages:{"options":[{"k":"nier","l":"ニーアランド"},{"k":"sunrise","l":"サンライズ"},{"k":"metal","l":"メタルフロート"},{"k":"zodiac","l":"ゾディアック・サインズ・フェス"},{"k":"arayashiki","l":"アラヤシキ展望台"}]},
+    stages:{"options":[{"k":"nier","l":"ニーアランド"},{"k":"sunrise","l":"サンライズ"},{"k":"metal","l":"メタルフロート"},{"k":"zodiac","l":"ゾディアック・サインズ・フェス","s":"ゾディアック…"},{"k":"arayashiki","l":"アラヤシキ展望台"}]},
     zenchou:{"stages":["前兆","前兆ステージ"],"stageIndex":1,"preOneTapNext":true,"skipOnCut":true,"onEnd":{"c3":"+1"},"outGroups":[],"buttonLabels":{"idle":"前兆","active":["前兆ステージ（アーカイブ）","前兆ステージ 失敗"]}},
     parallel:[],
     hits:[
@@ -1519,7 +1518,7 @@ function groupSheet(title,groups,onDone,opts){
       if(g.hideOn===undefined&&groups[0].hideOthersOn&&g!==groups[0])hideable.push(lbl,w);
       g.options.forEach(o=>{
         const label=Array.isArray(o)?o[0]:(o&&o.l!=null?o.l:o), hint=Array.isArray(o)?o[1]:(o&&o.h!=null?o.h:null), setv=(o&&o.set)||null;
-        const btn=mk("button",g.options.length>6?"q4":(g.options.length<=2?"q2":""),label);
+        const btn=mk("button",g.options.length>6?"q4":(g.options.length<=2?"q2":""),o&&o.s!=null?o.s:label);
         if(o&&o.tone)btn.classList.add("tone-"+o.tone);
         if(hint)btn.append(mk("small","",hint));
         if(sel[g.key]===label){btn.classList.add("on");if(o.k!=null)sel["_key_"+g.key]=o.k;selectHintTag(sel,g,o);if(setv)sel["_set_"+g.key]=setv}
@@ -1647,7 +1646,7 @@ function renderBadges(){
   (d.rareBadges||[]).forEach(k=>{const r=d.rares.find(x=>x.key===k);const v=c.rare[k];if(!r||!v)return;const rb=mk("div","badge",r.label+" "+(v.n||0));rb.style.color="var(--lcd)";rb.addEventListener("click",()=>editRareCount(r));b.append(rb)});
   if(c.melonLeft!=null){const ml=mk("div","badge",(c.melonLeft>0?"🍉残り"+c.melonLeft+(c.melonApprox?"以下":""):"🍉規定到達"));ml.style.color="var(--lcd)";ml.addEventListener("click",()=>openMelonLeft());b.append(ml)}
   if(c.rewardHint){const rh=mk("div","badge","次回 "+c.rewardHint);rh.style.color="var(--pur)";b.append(rh)}
-  if(c.stage&&d.stages&&!(inMain&&c.stage===zenStages()[zenIdx()]))b.append(mk("div","stg",c.stage));
+  if(c.stage&&d.stages&&!(inMain&&c.stage===zenStages()[zenIdx()]))b.append(mk("div","stg",d.stages.options.find(o=>o&&o.l===c.stage&&o.s!=null)?.s??c.stage));
   activeModeHints().forEach(h=>{const mh=mk("div","badge",h.text+(h.span>1?"（〜"+(h.era+h.span-1-(c.modeEra||0)+1)+"回）":""));mh.style.color="var(--ok)";mh.title="区間"+h.era+"から"+h.span+"回";b.append(mh)});
 }
 function renderCounters(){

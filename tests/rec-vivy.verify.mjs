@@ -23,6 +23,42 @@ async function endSheet(){await grid('リブート');await grid('リブート失
 async function quit(){await click('#bUtil');await button('やめる（終了して記録する）');await input('#shBody input',0);await button('終了する');}
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id);}}
 try{
+ await test('V32-seat-without-prev-kitei',async()=>{
+  await h.seed(page,undefined,'slot-tools-rec');await button('ViVY','#scSetup');
+  assert.doesNotMatch(await ev('return document.querySelector("#scSetup").textContent'),/前回の規定pt/);
+  assert.equal(await ev('return document.querySelectorAll("[data-setup-field=prevKiteiPt]").length'),0);
+  assert.equal(await ev('return [...document.querySelectorAll("[data-setup-field=stage] button")].find(b=>b.textContent==="ゾディアック・サインズ・フェス").textContent'),'ゾディアック・サインズ・フェス');
+ });
+ await test('V33-legacy-prev-kitei-roundtrip',async()=>{
+  await start();const legacy=await state();legacy.setup.prevKiteiPt=222;
+  await h.seed(page,{sessions:[],cur:legacy,settings:{lend:46},stores:[]},'slot-tools-rec');
+  await h.open('/empty');await h.open(page);
+  assert.deepEqual(await state(),legacy);
+  assert.equal(await ev('return __rec.validSession(__rec.S.cur)'),true);
+  await quit();await click('#nExpJson');
+  const raw=await ev('return document.querySelector("#shBody textarea").value');
+  assert.equal(JSON.parse(raw).sessions[0].setup.prevKiteiPt,222);await close();
+  await h.seed(page,undefined,'slot-tools-rec');await click('#hdMenu');await button('ノートを開く');
+  await click('#nImpOpen');await input('#shBody textarea',raw);await button('取り込む');
+  assert.equal(await ev('return __rec.S.sessions.length'),1);
+  assert.equal(await ev('return __rec.S.sessions[0].setup.prevKiteiPt'),222);
+ });
+ await test('V34-stage-short-display',async()=>{
+  await h.width(360);await start();await grid('ステージ');
+  const metrics=await ev(`return [...document.querySelectorAll('#shBody .opts button')].map(b=>{const r=document.createRange();r.selectNodeContents(b);return {text:b.textContent,lines:r.getClientRects().length,scroll:b.scrollWidth,width:b.clientWidth}})`);
+  assert.deepEqual(metrics.map(m=>m.text),['ニーアランド','サンライズ','メタルフロート','ゾディアック…','アラヤシキ展望台']);
+  for(const m of metrics){assert.equal(m.lines,1,JSON.stringify(m));assert.ok(m.scroll<=m.width,JSON.stringify(m));}
+  console.log('V34 360px '+JSON.stringify(metrics));
+  await button('ゾディアック…');const c=await state(),e=c.events.at(-1);
+  assert.equal(await ev('return document.querySelector(".stg").textContent'),'ゾディアック…');
+  assert.equal(c.stage,'ゾディアック・サインズ・フェス');assert.equal(e.text,'ステージ：ゾディアック・サインズ・フェス');
+  assert.equal(e.sel.stage,c.stage);assert.equal(e.sel._key_stage,'zodiac');
+  await quit();await click('#nExpJson');const raw=await ev('return document.querySelector("#shBody textarea").value');
+  const exported=JSON.parse(raw).sessions[0];assert.equal(exported.stage,c.stage);assert.equal(exported.events[0].text,e.text);assert.deepEqual(exported.events[0].sel,e.sel);assert.doesNotMatch(raw,/ゾディアック…/);await close();
+  await start();await grid('ステージ');await button('ニーアランド');
+  assert.equal(await ev('return document.querySelector(".stg").textContent'),'ニーアランド');
+  assert.equal((await state()).stage,'ニーアランド');await h.width(390);
+ });
  await test('V01',async()=>{await start();await click('[data-step="10"]');const c=await state();assert.deepEqual([c.realG,c.lcdG,c.vPt,c.c3],[130,108,85,2]);});
  await test('V02',async()=>{await start();await click('#vPtButton');await button('1','#kpKeys');await button('2','#kpKeys');await button('0','#kpKeys');await click('#kpOk');const c=await state();assert.deepEqual([c.realG,c.lcdG,c.vPt,c.c3],[120,98,120,2]);assert.equal(c.events.at(-1).text,'pt 85→120');await reloadUndo();assert.equal((await state()).vPt,85);});
  await test('V03',async()=>{await start(null);assert.equal((await state()).vPt,null);assert.equal(await ev('return document.querySelector("#vPtButton b").textContent'),'—');});
