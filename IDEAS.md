@@ -493,7 +493,7 @@ RB中のキャラ紹介が全15パターン判明し、エンディング中の�
 - [x] 東京喰種 第1号 段2-UI：稼働日誌の集計をスマホ向けに（概要・詳細・履歴の3タブ、絞り込みの折りたたみと条件の帯、0回の項目の折りたたみ、履歴の縦カード）。集計・保存は変えない。指示書 docs/specs/tokyoghoul-stats-2ui-instructions-v01.md
 - [x] tools/rec 共通改修（機種マスター・店舗の利用順・開始時再プレイ欄の廃止・クレジット電卓）：骨格書 v0.3 裁可（11/26）。段1〜段3 本番反映済み。新台は js/machine-master.js の末尾に1行足す。正本 docs/specs/rec-common-skeleton-v03.md
 - [~] tools/rec 貯メダルの表示を店ごとに「払い出せる枚数」に（店舗の条件 cond.stockView・表示だけ切り替え、計算は総数のまま）：main 反映済み（11/27）、push は夢爽の承認待ち。指示書 docs/specs/rec-stock-view-instructions-v01.md
-- [ ] tools/rec Vivy専用記録（MACHINES.vivy）：通常時（AC・レア役・AT当選／前兆2段・ステージ・メモ）、AC（開始ランプ・セット数・EX位置）、前兆ステージ失敗（周期+1・プレート・pt）、AT（バトル・特化ゾーン・EDキャラ・リブート）、AT終了（獲得枚数・終了画面・トロフィー・枚数表示）。骨格書 v0.2 裁可（11/29）。正本 docs/specs/vivy-rec-spec-v1.md
+- [x] tools/rec Vivy専用記録（MACHINES.vivy）：通常時（AC・レア役・AT当選／前兆2段・ステージ・メモ）、AC（開始ランプ・セット数・EX位置）、前兆ステージ失敗（周期+1・プレート・pt）、AT（バトル・特化ゾーン・EDキャラ・リブート）、AT終了（獲得枚数・終了画面・トロフィー・枚数表示）。骨格書 v0.2 裁可（11/29）。正本 docs/specs/vivy-rec-spec-v1.md。本番反映（11/29、マージコミット 994fa3a）
 
 ---
 
