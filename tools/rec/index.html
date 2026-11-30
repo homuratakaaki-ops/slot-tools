@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#0F0E0C; --panel:#191713; --panel2:#221F19; --line:#332E25;
-  --ink:#F2ECE1; --dim:#948A7C; --accent:#D9A441; --accent2:#8B6C22; --pachi:#8FB8DE;
+  --ink:#F2ECE1; --label:#B8AE9F; --dim:#948A7C; --accent:#D9A441; --accent2:#8B6C22; --pachi:#8FB8DE;
   --hot:#E0574A; --cool:#4FA3D9; --ok:#69C08A; --lcd:#C9A96E; --pur:#B48CE0;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --sans:-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;
@@ -23,8 +23,10 @@ textarea{min-height:80px;resize:vertical}
 .hide{display:none!important}
 .shell{max-width:520px;margin:0 auto;padding:8px 10px 20px}
 .hd{display:flex;align-items:center;gap:8px;padding:4px 2px 8px;border-bottom:1px solid var(--line)}
-.hd .t{flex:1;font-size:15px;font-weight:700;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hd .x{width:44px;height:38px;font-size:18px;color:var(--dim)}
+.hd .titles{flex:1;min-width:0}
+.hd .sub{font-size:12px;color:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd .t{font-size:15px;font-weight:700;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd .x{flex:none;width:44px;height:38px;font-size:18px;color:var(--dim)}
 .badges{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;padding:8px 2px 4px;min-height:20px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .grid .r5{margin-top:8px}
 .badges::-webkit-scrollbar{display:none}
@@ -35,19 +37,26 @@ textarea{min-height:80px;resize:vertical}
 .badge.hit{background:rgba(224,87,74,.16);border-color:var(--hot);color:var(--hot)}
 .badge.zen{background:rgba(79,163,217,.16);border-color:var(--cool);color:var(--cool)}
 .badge.par{background:rgba(180,140,224,.16);border-color:var(--pur);color:var(--pur)}
-.cnts{display:flex;gap:6px;margin-top:8px}
-.cnt{flex:1;padding:8px 4px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:10px}
-.cnt span{display:block;font-size:11px;color:var(--dim)}
-.cnt b{display:block;font-family:var(--mono);font-size:26px;font-weight:700;line-height:1.15}
+.cnts{display:flex;gap:0;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cnts>.cnt:not(:first-child),.cnts>#vGStack~.cnt{border-left:1px solid var(--line)}
+#vGStack .cnt+.cnt{border-top:1px solid var(--line)}
+#scMain>.badges{margin-top:12px;padding:0 2px}
+#badges>.badge:first-child{font-size:14px;padding-top:6px;padding-bottom:6px}
+.cnt{flex:1;min-width:0;padding:8px 4px;text-align:center;background:transparent;border:0;border-radius:0}
+.cnt span{display:block;font-size:12px;color:var(--label)}
+.cnt b{display:block;font-family:var(--mono);font-size:30px;font-weight:800;line-height:1.15}
 .cnt.lcd b{color:var(--lcd)}
 .mrow{display:flex;gap:6px;margin-top:6px}
-.mpill{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;padding:7px 4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;text-align:center;font-size:11px;color:var(--dim)}
-.mpill b{font-family:var(--mono);font-size:14px;color:var(--ink);margin-left:3px}
-#bStock{min-width:0;white-space:nowrap}
-#mRepLine{display:contents}
-#bStock.acct-stock{flex-direction:column;padding-top:4px;padding-bottom:4px}
-#bStock.acct-stock #mRepLine{display:block;max-width:100%;line-height:18px;overflow:hidden;text-overflow:ellipsis}
-#mStockBalance{width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:14px}
+#scMain .mrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:12px;background:var(--panel);border-radius:12px}
+#scMain .mpill:not(:nth-child(3n+1)){border-left:1px solid var(--line)}
+#scMain .mpill:nth-child(n+4){border-top:1px solid var(--line)}
+.mpill{min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;padding:6px;background:transparent;border:0;border-radius:0;text-align:center;font-size:11px;color:var(--label)}
+.mpill .mvalue{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0}
+.mpill b{display:block;min-width:0;font-family:var(--mono);font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap}
+.mpill .mvalue::after{content:"›";flex:none;font-size:12px;color:var(--label)}
+#scMain>.grid,#scMain>.r2{margin-top:12px}
+.loghead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;font-size:13px;font-weight:700}
+.loghead #bUndo{min-height:44px;min-width:120px;margin:0;width:auto;padding:8px}
 .r3{display:flex;gap:6px;margin-top:6px}
 .r3 button{flex:1;min-height:44px;white-space:nowrap;padding:11px 0;font-weight:600}
 .r3 .danger{background:rgba(224,87,74,.14);border-color:#5C2B26;color:#F0968C}
@@ -65,13 +74,8 @@ textarea{min-height:80px;resize:vertical}
 .grow .hot{background:rgba(224,87,74,.14);border-color:#5C2B26;color:#F0968C}
 .grow .par{background:rgba(180,140,224,.14);border-color:#5A4470;color:var(--pur)}
 .grow .on{outline:2px solid var(--accent)}
-.rc{display:flex;gap:5px;margin-top:6px}
-.rcv{flex:1;text-align:center;padding:5px 2px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;font-size:11px;color:var(--dim)}
-.rcv b{display:block;font-family:var(--mono);font-size:16px;color:var(--ink)}
-.rcv small{display:block;font-family:var(--mono);font-size:10px;color:var(--ok)}
-.rcv.sw{flex:0 0 46px;border-color:var(--accent2);color:var(--accent)}
-.rcv.sw b{color:var(--accent);font-family:var(--sans);font-size:14px}
 .log{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#scMain>.log{margin-top:0}
 .log .lg{display:flex;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);align-items:baseline;font-size:13px}
 .log .lg:last-child{border-bottom:none}
 .log .lg.tagged{flex-wrap:wrap;row-gap:0}
@@ -89,6 +93,7 @@ textarea{min-height:80px;resize:vertical}
 .log .fbar button.on{background:var(--accent);border-color:var(--accent);color:#1a1200;font-weight:700}
 .log .fbar button.close{flex:0 0 auto;padding:6px 10px;color:var(--hot)}
 .log .empty{padding:16px;text-align:center;color:var(--dim);font-size:13px}
+#scMain .log .empty{height:44px;display:flex;align-items:center;justify-content:center;padding:0 8px}
 .r2{display:flex;gap:6px;margin-top:6px}
 .r2 button{flex:1;min-height:46px;padding:12px 4px;font-weight:700;font-size:14px}
 .wide{width:100%;padding:12px;margin-top:6px;font-weight:600}
@@ -209,9 +214,6 @@ textarea{min-height:80px;resize:vertical}
 .ed-tile-gold{--ed-bg:#332b14;--ed-border:#8a7330;--ed-title:#F0CE5C}
 .ed-tile-rainbow{--ed-bg:#2a1f33;--ed-border:#8a6aa8;--ed-title:#F2A4CB}
 .sheet .sub.store-top{min-height:56px;font-size:1.15em;font-weight:700;background:var(--accent);border-color:var(--accent);color:#1A1509;white-space:normal;overflow-wrap:anywhere;max-width:100%}
-#bCredit{flex-direction:column;min-width:0;padding:4px 2px}
-#bCredit span{white-space:nowrap}
-#bCredit b{font-size:12px}
 .calc{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:none;align-items:flex-end}
 .calc.open{display:flex}
 .calc .pane{width:100%;max-width:520px;max-height:100dvh;overflow-y:auto;margin:0 auto;padding:12px 12px 18px;background:var(--panel);border-radius:16px 16px 0 0}
@@ -275,7 +277,7 @@ textarea{min-height:80px;resize:vertical}
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="t" id="hdTitle">実戦記録</div><button class="x" id="hdMenu">≡</button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div></div><button class="x" id="hdMenu">≡</button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -313,26 +315,27 @@ textarea{min-height:80px;resize:vertical}
   </section>
 
   <section id="scMain" class="hide">
+    <div class="badges" id="badges"></div>
     <div class="cnts">
       <button class="cnt" data-cnt="realG"><span>実G</span><b id="cRealG">0</b></button>
       <button class="cnt lcd" data-cnt="lcdG" id="cLcdWrap"><span>液晶G</span><b id="cLcdG">0</b></button>
       <button class="cnt" data-cnt="c3"><span id="c3Lbl">周期</span><b id="cC3">0</b></button>
     </div>
     <div class="mrow">
-      <div class="mpill">投資<b id="mCash">0円</b></div>
-      <div class="mpill">残高<b id="mBal">0円</b></div>
-      <button class="mpill" id="bStock"><span id="mRepLine"><span id="mRepLabel">再</span><b id="mRep">0枚</b></span><span id="mStockBalance" class="hide"></span></button>
-      <button class="mpill" id="bCredit"><span>クレ<b id="mCredit">—</b></span><span>差枚<b id="mDiff">—</b></span></button>
+      <div class="mpill"><span>投資</span><b id="mCash">0円</b></div>
+      <div class="mpill"><span>残高</span><b id="mBal">0円</b></div>
+      <button class="mpill" id="bDiffCell"><span>差枚</span><span class="mvalue"><b id="mDiff">—</b></span></button>
+      <button class="mpill" id="bStock"><span>再プレイ</span><span class="mvalue"><b id="mRep">0枚</b></span></button>
+      <button class="mpill" id="bStockCell"><span>貯メダル</span><span class="mvalue"><b id="mStockBalance">—</b></span></button>
+      <button class="mpill" id="bCredit"><span>クレジット</span><span class="mvalue"><b id="mCredit">—</b></span></button>
     </div>
     <div class="r3"><button class="danger" id="bMinus">−1000</button><button id="bDeposit">入金</button><button id="bReplay">再プレイ</button></div>
-    <div class="badges" id="badges"></div>
     <div class="grid">
       <div id="gridRows"></div>
-      <div class="rc" id="rareCounts"></div>
     <div class="r5"><button data-step="1">+1</button><button data-step="3">+3</button><button data-step="5">+5</button><button data-step="10">+10</button><button class="undo" id="bStepUndo">元に戻す</button></div>
     </div>
+    <div class="loghead"><span>実戦履歴</span><button class="wide dim" id="bUndo">直前を取り消す</button></div>
     <div class="log" id="log"></div>
-    <button class="wide dim" id="bUndo">直前を取り消す</button>
     <div class="r2"><button id="bHint">設定判別</button><button id="bUtil">投資・回収・出力</button></div>
   </section>
 
@@ -825,7 +828,7 @@ const MACHINES={
 };
 
 let S={version:2,settings:{lend:DEF_LEND},sessions:[],cur:null};
-let saveOK=true, logOpen=false, rareView="w", pickedMachine=null, pickedMid=null;
+let saveOK=true, logOpen=false, pickedMachine=null, pickedMid=null;
 function masterMachine(r){return window.MachineMaster?.resolve(r.machine,r.kind||"slot",r.mid)||null}
 function machineKey(r){return masterMachine(r)?.name||r.machine}
 function machineMatches(name,q){
@@ -1108,7 +1111,7 @@ function freezeButtons(){
 // 凍結中は、警告バーと「閉じる」以外のクリックを根元で止める（再描画で戻ったボタンも効かない）
 document.addEventListener("click",e=>{
   if(!staleShown)return;
-  const t=e.target.closest("button, a, input, textarea, .badge, .rcv, .lg, .cnt");
+  const t=e.target.closest("button, a, input, textarea, .badge, .lg, .cnt");
   if(!t)return;
   if(t.closest("#staleWarn")||t.id==="shClose"||t.id==="kpX")return;
   e.preventDefault();e.stopPropagation();toast("別のタブで更新されたため、このタブでは操作できません");
@@ -1708,14 +1711,17 @@ function gsHtml(ev,def){const d=def||DEF();const r=ev.realG,l=d.lcdG?ev.lcdG:nul
 
 /* ---------- 描画 ---------- */
 function render(){
-  if(staleShown)queueMicrotask(freezeButtons);renderBadges();renderCounters();renderMoney();renderGrid();renderRare();renderLog()}
+  if(staleShown)queueMicrotask(freezeButtons);renderBadges();renderCounters();renderMoney();renderGrid();renderLog()}
 function renderBadges(){
   const c=S.cur,d=DEF(),b=el("badges");b.innerHTML="";
   const inZen=c.mode==="normal"&&zenIdx()>=0;
   const inMain=inZen&&zenIsStage();
-  const first=mk("div","badge on",c.mode==="normal"?(inMain?zenStages()[zenIdx()]:"通常時"):(c.hit?c.hit.label+"中":c.mode.toUpperCase()+"中"));
+  const firstClass=c.mode==="normal"?(inMain?"zen":"on"):(c.hit?curHitDef()?.kind==="at":c.mode==="at")?"hit":"par";
+  const first=mk("div","badge "+firstClass,c.mode==="normal"?(inMain?zenStages()[zenIdx()]:"通常時"):(c.hit?c.hit.label+"中":c.mode.toUpperCase()+"中"));
   if(inMain)first.addEventListener("click",openZenchou);
   b.append(first);
+  const rvDef=c.mode==="at"?hitProp(curHitDef(),"revive"):null;
+  if(rvDef){const rv=mk("div","badge",rvDef.label+" "+(c.revive||0));rv.style.color="var(--ok)";b.append(rv)}
   if(inZen&&!inMain){const z=mk("div","badge zen",zenStages()[zenIdx()]);z.addEventListener("click",openZenchou);b.append(z)}
   if(zenIdx()>=0&&c.mode!=="normal"){const z=mk("div","badge zen",zenStages()[zenIdx()]);z.addEventListener("click",openZenchou);b.append(z)}
   if(d.vivy&&c.vAc)b.append(mk("div","badge par","AC中"));
@@ -1746,39 +1752,31 @@ function renderCounters(){
   el("c3Lbl").textContent=c3Label(d);
   el("cLcdWrap").classList.toggle("hide",!d.lcdG);
 }
-function fitStockPill(){
-  const pill=el("bStock"),value=el("mRep"),label=el("mRepLabel");
-  if(!pill||!value||!label||!pill.clientWidth)return;
-  value.style.fontSize="";label.style.fontSize="";
-  const style=getComputedStyle(pill),valueStyle=getComputedStyle(value);
-  const available=pill.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
-  const base=parseFloat(valueStyle.fontSize),labelBase=parseFloat(getComputedStyle(label).fontSize);
-  const margin=parseFloat(valueStyle.marginLeft)+parseFloat(valueStyle.marginRight);
-  for(let size=base;size>10&&value.getBoundingClientRect().width+label.getBoundingClientRect().width+margin>available;){
-    size=Math.max(10,size-0.5);
-    value.style.fontSize=size+"px";label.style.fontSize=labelBase*size/base+"px";
-  }
+function fitMoneyValues(){
+  document.querySelectorAll("#scMain .mpill b").forEach(value=>{
+    value.style.fontSize="";
+    if(!value.clientWidth)return;
+    for(let size=parseFloat(getComputedStyle(value).fontSize);size>10&&value.scrollWidth>value.clientWidth;){
+      size=Math.max(10,size-0.5);value.style.fontSize=size+"px";
+    }
+  });
 }
-window.addEventListener("resize",fitStockPill);
+window.addEventListener("resize",fitMoneyValues);
 function renderMoney(){
   const c=S.cur,m=c.money;
   el("mCash").textContent=yen(invested(m))+"円";
   const bal=balance(m);el("mBal").textContent=yen(bal)+"円";el("mBal").style.color=bal<0?"var(--hot)":"";
-  const linked=!!sessCond(c),stock=el("mStockBalance");el("bStock").classList.toggle("acct-stock",linked);
-  stock.classList.toggle("hide",!linked);stock.textContent="";
-  if(linked){
-    const left=acctBalanceA(c);el("mRepLabel").textContent="再";el("mRep").textContent=yen(replayed(m))+"枚";el("mRep").style.color="";
-    stock.textContent="貯 "+(left===null?"未登録":yen(acctStockText(S.cur,left))+"枚");stock.style.color=left<0?"var(--hot)":"";
-  }else{
-    const left=stockLeft(m);el("mRepLabel").textContent=left==null?"再":"貯";
-    el("mRep").textContent=yen(left==null?replayed(m):left)+"枚";el("mRep").style.color=left<0?"var(--hot)":"";
-  }
-  fitStockPill();
+  const linked=!!sessCond(c),stock=el("mStockBalance");
+  const left=linked?acctBalanceA(c):stockLeft(m);
+  el("mRep").textContent=yen(replayed(m))+"枚";
+  stock.textContent=left==null?(linked?"未登録":"—"):yen(linked?acctStockText(c,left):left)+"枚";
+  stock.style.color=left<0?"var(--hot)":"";
   el("bReplay").textContent="再 −"+yen(replayUnitOf(c));
   const {diff,stale}=midDiff(c);
   el("mCredit").textContent=m.credit==null?"—":yen(m.credit);
   el("mDiff").textContent=diff==null?"—":sgn(diff)+(stale?"※":"");
   el("mDiff").style.color=diff<0?"var(--hot)":"";
+  fitMoneyValues();
 }
 function renderGrid(){
   const c=S.cur,d=DEF();
@@ -1836,29 +1834,6 @@ function editRareCount(r){
   }else{
     askNum(r.label+" 回数",cell.n||0,n=>{mark();const b=cell.n||0;cell.n=Math.max(0,n);fin(b+" → "+cell.n);if(r.key==="melon"&&c.melonLeft!=null)setTimeout(()=>toast("🍉残りもずれていればバッジをタップして直してください"),900)});
   }
-}
-function renderRare(){
-  const c=S.cur,d=DEF(),w=el("rareCounts");w.innerHTML="";
-  w.classList.toggle("hide",d.rareCounts==="never"||(d.rareCounts===false&&c.mode!=="at"));
-  const rvDef=c.mode==="at"?hitProp(curHitDef(),"revive"):null;
-  if(rvDef){
-    const x=mk("div","rcv");x.append(mk("span","",rvDef.label),mk("b","",String(c.revive||0)));
-    x.style.flex="1 0 100%";w.append(x);
-    return;
-  }
-  const hasStrong=d.rares.some(r=>r.strong);
-  if(hasStrong){const tg=mk("button","rcv sw");tg.append(mk("span","","表示"),mk("b","",rareView==="s"?"強":"弱"));tg.addEventListener("click",()=>{rareView=rareView==="s"?"w":"s";renderRare()});w.append(tg)}
-  d.rares.forEach(r=>{
-    if(r.count===false)return;
-    const x=mk("div","rcv"),v=c.rare[r.key]||{};
-    x.style.cursor="pointer";x.addEventListener("click",()=>editRareCount(r));
-    x.append(mk("span","",r.label));
-    if(r.strong)x.append(mk("b","",String(v[rareView]||0)));
-    else{x.append(mk("b","",String(v.n||0)));if(r.track)x.append(mk("small","","当"+(v.hit||0)));
-      if(r.key==="melon"&&c.melonPhase==="mission")x.append(mk("small","","ミッション中 "+(v.nMission||0)));
-      if(r.key==="melon"&&c.melonPhase==="pending")x.append(mk("small","","待ち中 "+(v.nPending||0)))}
-    w.append(x);
-  });
 }
 // ログの分類（絞り込み用）。type と内容から自動で決める
 const LOG_KIND={
@@ -1963,7 +1938,6 @@ function openRare(){
       const btn=mk("button",cols+(r.tone?" tone-"+r.tone:""),lab);btn.addEventListener("click",()=>{closeSheet();editRareCount(r)});rw.append(btn);
     });
     b.append(rw);
-    if(DEF().rareCounts!=="never")b.append(mk("div","hint","上のカウンターの数字を直接タップしても直せます。"));
   });
 }
 function recordRare(r,strong,extra){
@@ -1979,7 +1953,7 @@ function recordRare(r,strong,extra){
     {
       mark();const cell=c.rare[r.key];let lab=r.label,cnt="";
       if(extra)lab+="（"+r.ask.label+"："+extra+"）";
-      if(r.strong){const slot=strong?"s":"w";cell[slot]=(cell[slot]||0)+1;rareView=slot;lab=(strong?"強":"")+r.label;cnt="（"+cell[slot]+"回目）";push("rare",lab+cnt,{rareKey:r.key,slot})}
+      if(r.strong){const slot=strong?"s":"w";cell[slot]=(cell[slot]||0)+1;lab=(strong?"強":"")+r.label;cnt="（"+cell[slot]+"回目）";push("rare",lab+cnt,{rareKey:r.key,slot})}
       else if(r.count===false){push("rare",lab,{rareKey:r.key,nocount:true})}
       else if(r.key==="melon"&&c.melonPhase&&c.melonPhase!=="normal"){
         const k=c.melonPhase==="mission"?"nMission":"nPending";cell[k]=(cell[k]||0)+1;
@@ -2745,7 +2719,7 @@ function recordReplay(n){
   toast("再プレイ −"+yen(n));
 }
 el("bReplay").addEventListener("click",()=>recordReplay(replayUnitOf(S.cur)));
-el("bStock").addEventListener("click",()=>{
+function openStockReplay(){
   if(sessCond(S.cur)){acctReplaySheet();return}
   sheet("再プレイ（貯メダルから入れる）",b=>{
     const m=S.cur.money,summary=mk("div","hint"),leftLabel=mk("div","hint");b.append(summary,leftLabel);
@@ -2769,7 +2743,9 @@ el("bStock").addEventListener("click",()=>{
     b.append(optRow([50,100,200,460,500,1000].map(n=>({l:"+"+n,v:n})),it=>{recordReplay(it.v);refresh()},"q4"));
     const free=mk("button","sub","枚数を入れる");free.addEventListener("click",()=>askNum("再プレイ枚数",0,v=>{recordReplay(v);refresh()}));b.append(free);refresh();
   });
-});
+}
+el("bStock").addEventListener("click",openStockReplay);
+el("bStockCell").addEventListener("click",openStockReplay);
 // 更新と取り消しを同じ入口にまとめる。
 function setCredit(value,at){
   const m=S.cur.money,prev={prevCredit:m.credit??null,prevCreditAt:m.creditAt??null};
@@ -2827,6 +2803,7 @@ el("calc").addEventListener("click",e=>{if(e.target===el("calc"))closeCalc()});
 el("calcOk").addEventListener("click",()=>{const r=calcResult(calcExpr);if(r.empty){closeCalc();return}if(r.error){el("calcError").textContent=r.error;return}calcOnOk(r.value)});
 el("calcUnset").addEventListener("click",()=>{if(calcOnUnset)calcOnUnset()});
 el("bCredit").addEventListener("click",()=>openCalc());
+el("bDiffCell").addEventListener("click",()=>openCalc());
 
 /* ---------- ユーティリティ・終了 ---------- */
 el("bHint").addEventListener("click",()=>{
@@ -2850,7 +2827,7 @@ el("bUtil").addEventListener("click",()=>{
     const fo=mk("button","sub","フォローで追加");fo.style.color="var(--accent)";fo.addEventListener("click",()=>{closeSheet();openFollow()});b.append(fo);
     b.append(mk("div","lbl","持ち玉"));const cr=mk("button","sub","クレジットを入れる（途中差枚を出す）");cr.addEventListener("click",()=>{closeSheet();openCalc()});b.append(cr);
     b.append(mk("div","lbl","直す"));
-    const e1=mk("button","sub","打ち始めの情報を直す");e1.addEventListener("click",()=>{closeSheet();editInfo(S.cur,()=>{render();el("hdTitle").textContent=sessTitle(S.cur)})});b.append(e1);
+    const e1=mk("button","sub","打ち始めの情報を直す");e1.addEventListener("click",()=>{closeSheet();editInfo(S.cur,()=>{render();setMainHeader(S.cur)})});b.append(e1);
     const e2=mk("button","sub","お金の履歴を直す");e2.addEventListener("click",()=>{closeSheet();editMoney(S.cur,render)});b.append(e2);
     if((DEF()).yuuri){b.append(mk("div","lbl","有利区間"));const yb=mk("button","sub","有利区間切れ（引き継ぎ情報を消す）");yb.style.color="var(--hot)";yb.addEventListener("click",()=>{if(!confirm("次回報酬・報酬待ち・🍉残り・モード示唆・運命盤の回数を消します。よろしいですか？"))return;closeSheet();yuuriReset("手動")});b.append(yb)}
     b.append(mk("div","lbl","記録を見る・書き出す"));const nt=mk("button","sub","ノートを開く");nt.addEventListener("click",()=>{closeSheet();showNote()});b.append(nt);
@@ -3193,7 +3170,7 @@ function pachiSheet(a){sheet("貯玉",b=>{
     acctButton(b,"取り消す",()=>{acctEdit(e,"status","void");save();pachiSheet(a)});
   });
 })}
-function showStock(from){stockFrom=from;["scSetup","scMain","scNote"].forEach(id=>el(id).classList.add("hide"));el("scStock").classList.remove("hide");el("hdTitle").textContent="店舗・貯玉管理";renderStock()}
+function showStock(from){stockFrom=from;["scSetup","scMain","scNote"].forEach(id=>el(id).classList.add("hide"));el("scStock").classList.remove("hide");el("hdTitle").textContent="店舗・貯玉管理";el("hdSub").classList.add("hide");renderStock()}
 function renderStock(){
   const root=el("scStock");root.replaceChildren();
   const nav=mk("div","stock-nav");
@@ -3769,7 +3746,7 @@ function showSetup(){el("scStock").classList.add("hide");
   vivySetupUI(false);
   acctStartWithoutStore=false;
   el("scSetup").classList.remove("hide");el("scMain").classList.add("hide");el("scNote").classList.add("hide");
-  el("hdTitle").textContent="実戦記録";el("stLend").value=S.settings.lend;el("stShop").value=S.settings.lastShop||"";
+  el("hdTitle").textContent="実戦記録";el("hdSub").classList.add("hide");el("stLend").value=S.settings.lend;el("stShop").value=S.settings.lastShop||"";
   const w=el("stMachines");w.innerHTML="";pickedMachine=null;pickedMid=null;el("stCandidates").replaceChildren();
   Object.keys(MACHINES).filter(k=>k!=="generic").forEach(k=>{const b=mk("button","",MACHINES[k].name);b.addEventListener("click",()=>{vivySetupUI(false);pickedMachine=k;const m=masterMachine({machine:MACHINES[k].name});pickedMid=m?.mid||null;el("stMachine").value=m?.name||MACHINES[k].name;el("stCandidates").replaceChildren();w.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderSetupFields()});w.append(b)});
   const names=Object.keys(MACHINES).filter(k=>k!=="generic").map(k=>machineKey({machine:MACHINES[k].name}));
@@ -3784,10 +3761,10 @@ const stCandidates=machineCandidates(el("stMachine"),"slot",m=>{
   renderSetupFields();
 });
 stCandidates.id="stCandidates";el("stMachine").after(stCandidates);
-// 台の見出し：機種 ／ 店名 台番号 ／ 開始時刻〜
-function sessTitle(s){const w=[s.machine];const sd=[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" ");if(sd)w.push(sd);w.push(hm(s.startAt)+"〜");return w.join(" ／ ")}
-function showMain(){el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.remove("hide");el("scNote").classList.add("hide");el("hdTitle").textContent=sessTitle(S.cur);render()}
-function showNote(){el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.add("hide");el("scNote").classList.remove("hide");el("hdTitle").textContent="ノート（"+S.sessions.length+"件）";renderNote()}
+// 台の見出し：機種名と、店名・台番号・開始時刻の2行
+function setMainHeader(s){const sd=[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" ");el("hdTitle").textContent=s.machine;el("hdSub").textContent=(sd?sd+" ・ ":"")+hm(s.startAt)+"〜";el("hdSub").classList.remove("hide")}
+function showMain(){el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.remove("hide");el("scNote").classList.add("hide");setMainHeader(S.cur);render()}
+function showNote(){el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.add("hide");el("scNote").classList.remove("hide");el("hdTitle").textContent="ノート（"+S.sessions.length+"件）";el("hdSub").classList.add("hide");renderNote()}
 el("hdMenu").addEventListener("click",()=>{sheet("メニュー",b=>{const tags=mk("button","sub","タグの管理");tags.addEventListener("click",manageTags);b.append(tags);if(S.cur){const a=mk("button","sub","記録に戻る");a.addEventListener("click",()=>{closeSheet();showMain()});b.append(a)}const n=mk("button","sub","ノートを開く");n.addEventListener("click",()=>{closeSheet();showNote()});b.append(n);const stock=mk("button","sub","店舗・貯玉管理");stock.addEventListener("click",()=>{const from=!el("scNote").classList.contains("hide")?"note":!el("scMain").classList.contains("hide")?"main":!el("scSetup").classList.contains("hide")?"setup":stockFrom;closeSheet();showStock(from)});b.append(stock);if(!S.cur){const s=mk("button","sub","新しく打ち始める");s.addEventListener("click",()=>{closeSheet();showSetup()});b.append(s)}})});
 
 /* ---------- 開始 ---------- */
