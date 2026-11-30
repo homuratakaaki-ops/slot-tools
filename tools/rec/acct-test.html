@@ -190,6 +190,22 @@ textarea{min-height:80px;resize:vertical}
 #nSum .machs button.on{background:var(--accent);border-color:var(--accent);color:#1a1200}
 .warn{background:#3A2A16;color:#F0D9A8;font-size:12px;padding:8px 12px;text-align:center;border-radius:8px;margin-top:8px}
 .sheet.ed-sheet{padding-bottom:0}.ed-sheet .pane{height:100%;max-height:100%;width:100%;transform:none!important}.ed-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 24px 44px 50px;align-items:center;gap:6px}.ed-row small{display:block}.ed-row button{min-height:44px;margin:0;padding:0}.ed-card{padding:8px 0}.ed-card summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.ed-tile{border:1px solid var(--ed-border);border-radius:10px;background:var(--ed-bg);padding:8px;margin-bottom:8px}
+.ed-tile-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 24px 44px 44px;gap:6px;align-items:center}
+.ed-tile-label{min-width:0;overflow-wrap:anywhere}
+.ed-tile-title{font-size:20px;font-weight:700;color:var(--ed-title);line-height:1.2}
+.ed-tile-label .hint{display:block;font-size:13px;margin-top:2px}
+.ed-tile-row button{width:44px;height:44px;min-height:44px;margin:0;padding:0}
+.ed-tile-count{font-size:18px;text-align:center}
+.ed-tile-total{text-align:right;margin-top:0;overflow-wrap:anywhere}
+.ed-tile-names{color:#e8e8e8;font-size:15px;line-height:1.5;margin-top:4px;overflow-wrap:anywhere}
+.ed-tile-white{--ed-bg:#2a2a2a;--ed-border:#5a5a5a;--ed-title:#ffffff}
+.ed-tile-blue{--ed-bg:#16243a;--ed-border:#34507a;--ed-title:#8BBAF3}
+.ed-tile-red{--ed-bg:#3a1a1a;--ed-border:#7a3434;--ed-title:#F08E8E}
+.ed-tile-bronze{--ed-bg:#33251a;--ed-border:#7a5432;--ed-title:#E0A872}
+.ed-tile-silver{--ed-bg:#2b2f33;--ed-border:#6a737c;--ed-title:#D6DCE2}
+.ed-tile-gold{--ed-bg:#332b14;--ed-border:#8a7330;--ed-title:#F0CE5C}
+.ed-tile-rainbow{--ed-bg:#2a1f33;--ed-border:#8a6aa8;--ed-title:#F2A4CB}
 .sheet .sub.store-top{min-height:56px;font-size:1.15em;font-weight:700;background:var(--accent);border-color:var(--accent);color:#1A1509;white-space:normal;overflow-wrap:anywhere;max-width:100%}
 #bCredit{flex-direction:column;min-width:0;padding:4px 2px}
 #bCredit span{white-space:nowrap}
@@ -658,7 +674,7 @@ const MACHINES={
   nums:[{key:"bites",label:"獲得枚数"}],
   memo:true}],
   extras:[{"type":"menu","label":"示唆","title":"示唆","memo":false,"items":[{"kind":"eyecatch","label":"アイキャッチ","groups":[{"key":"v","label":"アイキャッチ","required":true,"options":[{"k":"ec_kaneki","l":"金木研","h":"デフォルト"},{"k":"ec_touka","l":"霧嶋董香","h":"通常B以上期待度UP"},{"k":"ec_hinami","l":"笛口雛実","h":"通常C以上期待度UP"},{"k":"ec_tsukiyama","l":"月山習","h":"本前兆期待度UP"},{"k":"ec_rize","l":"神代利世","h":"本前兆期待度大幅UP"},{"k":"ec_kaneki_g","l":"金木研（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_touka_g","l":"霧嶋董香（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_hinami_g","l":"笛口雛実（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_tsukiyama_g","l":"月山習（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_rize_g","l":"神代利世（喰種化）","h":"連続演出復活濃厚"}]}]},{"kind":"inviteG","label":"招待状（規定G数示唆）","groups":[{"key":"v","label":"招待状（規定G数示唆）","required":true,"options":[{"k":"ivg_dinner","l":"今夜のディナーを楽しもう","h":"デフォルト"},{"k":"ivg_party","l":"パーティーの時間は未定だ","h":"デフォルト"},{"k":"ivg_no600","hl":[["最悪の事態にはならないだろう","#8BBAF3"]],"l":"最悪の事態にはならないだろう","h":"600G否定"},{"k":"ivg_eat","hl":[["喰うか喰われるかは君次第だ","#8BBAF3"]],"l":"喰うか喰われるかは君次第だ","h":"残り200G以内 or 500G以上"},{"k":"ivg_135","hl":[["1時35分","#8BBAF3"]],"l":"1時35分に…","h":"規定100・300・500G示唆"},{"k":"ivg_246","hl":[["2時46分","#8BBAF3"]],"l":"2時46分に…","h":"規定200・400・600G示唆"},{"k":"ivg_3ji","hl":[["3時まで","var(--ok)"]],"l":"3時までに…","h":"残り300G以内濃厚"},{"k":"ivg_2ji","hl":[["2時まで","#F08E8E"]],"l":"2時までに…","h":"残り200G以内濃厚"},{"k":"ivg_now","hl":[["今すぐ","#C5A2EA"]],"l":"今すぐ…","h":"残り100G以内濃厚"}]}]},{"kind":"inviteSet","label":"招待状（設定示唆）","groups":[{"key":"v","label":"招待状（設定示唆）","required":true,"options":[{"k":"evenDinner","l":"偶にはディナーでもどうだい","h":"偶数設定期待度UP"},{"k":"strangeScent","l":"不思議な香りだ","h":"設定1否定"},{"k":"bookworm","l":"君はなかなかの活字中毒らしいね","h":"設定2否定"},{"k":"booksGood","l":"本は良いよね…","h":"設定3否定"},{"k":"sorry","l":"僕としたことがすまない","h":"設定4否定"},{"k":"enjoy","hc":"#8BBAF3","l":"存分に楽しもうじゃないか","h":"設定4以上濃厚"},{"k":"specialNight","hc":"#F2A4CB","l":"特別な夜を楽しもうじゃないか","h":"設定6濃厚"}]}]},{"kind":"zenchouG","label":"ゲーム数前兆","groups":[{"key":"v","label":"ゲーム数前兆","required":true,"options":[{"k":"zg50_up","l":"50G 前兆→東京上空","h":"CZ以上のチャンス（ハズレても天国濃厚）"},{"k":"zg50_noUp","l":"50G 前兆・移行なし","h":"チャンス以上濃厚"},{"k":"zg100_noUp","l":"100G 前兆・移行なし","h":"天国準備濃厚"},{"k":"zg150_up","l":"150G 前兆→東京上空","h":"本前兆濃厚"},{"k":"zg150_noUp","l":"150G 前兆・移行なし","h":"通常B以上濃厚"},{"k":"zg200_none","l":"200G 前兆なし","h":"天国準備濃厚"},{"k":"zg200_noUp","l":"200G 前兆・移行なし","h":"通常B以上期待度UP"},{"k":"zg250_up","l":"250G 前兆→東京上空","h":"本前兆濃厚"},{"k":"zg250_noUp","l":"250G 前兆・移行なし","h":"通常C以上濃厚"},{"k":"zg300_noUp","l":"300G 前兆・移行なし","h":"チャンス濃厚"},{"k":"zg400_none","l":"400G 前兆なし","h":"通常C濃厚"},{"k":"zg500_noUp","l":"500G 前兆・移行なし","h":"チャンス濃厚"},{"k":"zg600_up","l":"600G 前兆→東京上空","h":"本前兆濃厚"},{"k":"zg600_noUp","l":"600G 前兆・移行なし","h":"本前兆濃厚"}]}]}]}],
-  edCards:{"cats":[{"k":"edWhiteW","l":"白・弱","h":"奇数設定示唆(弱)","names":"金木・霧嶋・笛口・永近・西尾・月山"},{"k":"edWhiteS","l":"白・強","h":"奇数設定示唆(強)","names":"芳村・四方・ウタ・イトリ・古間・入見"},{"k":"edBlueW","l":"青・弱","h":"偶数設定示唆(弱)","names":"金木・霧嶋・笛口・ナキ・西尾・月山"},{"k":"edBlueS","l":"青・強","h":"偶数設定示唆(強)","names":"亜門・篠原・滝澤・真戸（暁）・真戸（呉緒）・丸手"},{"k":"edRedW","l":"赤・弱","h":"高設定示唆(弱)","names":"金木・霧嶋（董香）・ヤモリ・霧嶋（絢都）"},{"k":"edRedS","l":"赤・強","h":"高設定示唆(強)","names":"鯱・亜門・篠原・鈴屋"},{"k":"edBrz1","l":"銅・鈴屋什造","h":"設定1否定"},{"k":"edBrz2","l":"銅・高槻泉","h":"設定2否定"},{"k":"edBrz3","l":"銅・梟","h":"設定3否定"},{"k":"edBrz4","l":"銅・エト","h":"設定4否定"},{"k":"edSilver","l":"銀・金木研","h":"設定3以上濃厚"},{"k":"edGold4","l":"金・神代利世","h":"設定4以上濃厚"},{"k":"edGold5","l":"金・隻眼の梟","h":"設定5以上濃厚"},{"k":"edRainbow","l":"虹・有馬貴将","h":"設定6濃厚"}]},       // E10
+  edCards:{"style":"cards","cats":[{"k":"edWhiteW","l":"白・弱","h":"奇数設定示唆(弱)","names":"金木・霧嶋・笛口・永近・西尾・月山","tone":"white"},{"k":"edWhiteS","l":"白・強","h":"奇数設定示唆(強)","names":"芳村・四方・ウタ・イトリ・古間・入見","tone":"white"},{"k":"edBlueW","l":"青・弱","h":"偶数設定示唆(弱)","names":"金木・霧嶋・笛口・ナキ・西尾・月山","tone":"blue"},{"k":"edBlueS","l":"青・強","h":"偶数設定示唆(強)","names":"亜門・篠原・滝澤・真戸（暁）・真戸（呉緒）・丸手","tone":"blue"},{"k":"edRedW","l":"赤・弱","h":"高設定示唆(弱)","names":"金木・霧嶋（董香）・ヤモリ・霧嶋（絢都）","tone":"red"},{"k":"edRedS","l":"赤・強","h":"高設定示唆(強)","names":"鯱・亜門・篠原・鈴屋","tone":"red"},{"k":"edBrz1","l":"銅・鈴屋什造","h":"設定1否定","tone":"bronze"},{"k":"edBrz2","l":"銅・高槻泉","h":"設定2否定","tone":"bronze"},{"k":"edBrz3","l":"銅・梟","h":"設定3否定","tone":"bronze"},{"k":"edBrz4","l":"銅・エト","h":"設定4否定","tone":"bronze"},{"k":"edSilver","l":"銀・金木研","h":"設定3以上濃厚","tone":"silver"},{"k":"edGold4","l":"金・神代利世","h":"設定4以上濃厚","tone":"gold"},{"k":"edGold5","l":"金・隻眼の梟","h":"設定5以上濃厚","tone":"gold"},{"k":"edRainbow","l":"虹・有馬貴将","h":"設定6濃厚","tone":"rainbow"}]},       // E10
   parallel:[],
   czEndStd:{groups:[]},
   rareCounts:"never",
@@ -2598,14 +2614,15 @@ function edTotals(c){
 function edRunText(run,d){return "EDカード 計"+edCountTotal(run.counts)+"枚（"+d.edCards.cats.filter(o=>run.counts[o.k]).map(o=>o.l+run.counts[o.k]).join("、")+"）"}
 function openEdCards(runId,before){
   const c=S.cur,d=DEF();if(!d.edCards)return;const runs=c.edRuns||[],run=runId?runs.find(r=>r.id===runId):runs.at(-1);if(!run)return;
-  const fixing=!!before,counts=fixing?{...run.counts}:run.counts;
+  const fixing=!!before,counts=fixing?{...run.counts}:run.counts,cards=d.edCards.style==="cards";
   sheet((runs.indexOf(run)+1)+"回目のED"+(fixing?"を訂正":""),b=>{
     const totals=edTotals(c);
-    d.edCards.cats.forEach(o=>{const box=mk("div","ed-card"),row=mk("div","ed-row"),label=mk("div","",o.l);label.append(mk("small","hint",o.h));
-      const count=mk("span","",String(counts[o.k]||0)),total=mk("span","hint","累計 "+(totals[o.k]||0));count.dataset.count=o.k;total.dataset.total=o.k;
+    d.edCards.cats.forEach(o=>{const box=mk("div",cards?"ed-tile ed-tile-"+o.tone:"ed-card"),row=mk("div",cards?"ed-tile-row":"ed-row"),label=mk("div",cards?"ed-tile-label":"",cards?"":o.l);if(cards)label.append(mk("div","ed-tile-title",o.l));label.append(mk("small","hint",o.h));
+      const count=mk("span",cards?"ed-tile-count":"",String(counts[o.k]||0)),total=mk("span",cards?"hint ed-tile-total":"hint","累計 "+(totals[o.k]||0));count.dataset.count=o.k;total.dataset.total=o.k;
       const bump=delta=>{const old=counts[o.k]||0,next=Math.max(0,old+delta);if(next===old)return;if(next)counts[o.k]=next;else delete counts[o.k];totals[o.k]=(totals[o.k]||0)+next-old;count.textContent=next;total.textContent="累計 "+totals[o.k];if(!fixing)save()};
       const minus=mk("button","sub","−"),plus=mk("button","sub","＋");minus.dataset.edMinus=o.k;plus.dataset.edPlus=o.k;minus.setAttribute("aria-label",o.l+"を減らす");plus.setAttribute("aria-label",o.l+"を増やす");minus.addEventListener("click",()=>bump(-1));plus.addEventListener("click",()=>bump(1));row.append(label,minus,count,plus,total);box.append(row);
-      if(o.names){const details=mk("details"),summary=mk("summary","hint","キャラ名");details.append(summary,mk("div","hint",o.names));box.append(details)}b.append(box);
+      if(o.names&&cards)box.append(mk("div","ed-tile-names",o.names));
+      else if(o.names){const details=mk("details"),summary=mk("summary","hint","キャラ名");details.append(summary,mk("div","hint",o.names));box.append(details)}b.append(box);
     });
     const ta=memoInput(b);ta.value=run.note||"";ta.addEventListener("change",()=>{run.note=ta.value.trim();save()});
     if(fixing){const done=mk("button","go","直した内容を記録");done.addEventListener("click",()=>{if([...new Set([...Object.keys(before),...Object.keys(counts)])].every(k=>(before[k]||0)===(counts[k]||0))){toast("変更はありません");return}mark();run.counts={...counts};push("edFix","EDカード 訂正",{edId:run.id,before:{...before},after:{...run.counts}});(run.fixes||=[]).push(c.events.at(-1).id);save();closeSheet()});el("shFoot").append(done)}
