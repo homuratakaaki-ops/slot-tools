@@ -125,6 +125,7 @@ textarea{min-height:80px;resize:vertical}
 .opts button.q4{flex:1 0 calc(25% - 5px)}
 .opts button.q2{flex:1 0 calc(50% - 3px)}
 .opts button.on{background:var(--accent);border-color:var(--accent);color:#1A1509}
+.opts button.on .option-color{color:inherit!important}
 .opts button.hot.on{background:var(--hot);border-color:var(--hot);color:#fff}
 .opts button small{display:block;font-weight:400;font-size:10px;opacity:.75}
 .sheet .go{width:100%;padding:14px;margin-top:14px;background:var(--accent);border-color:var(--accent);color:#1A1509;font-weight:700;font-size:15px}
@@ -643,9 +644,18 @@ const MACHINES={
       {k:"amon",l:"亜門"},{k:"arima",l:"有馬貴将"},{k:"unknown",l:"不明"}]},
     {key:"result",label:"勝敗",required:true,options:[{k:"win",l:"勝利"},{k:"lose",l:"敗北"}]}
   ],
-  nums:[{key:"bites",label:"BITES獲得枚数",showWhen:{key:"result",in:["勝利"]}}],
+  rewardSelect:{key:"bites",tableKey:"bitesTable",stageKey:"bitesStage",label:"BITES",stageLabel:"何個目まで",missing:"何個目まで取れたかを選んでください",showWhen:{key:"result",in:["勝利"]},options:[
+    {k:"A",l:"A",log:"BITES A表",values:[50,100,200,300,500]},
+    {k:"B",l:"B",log:"BITES B表",values:[50,50,500,500,1000]},
+    {k:"C",l:"C",log:"BITES C表",values:[100,200,300,500,1000]},
+    {k:"D",l:"D",log:"BITES D表",values:[100,100,500,1000,2000]},
+    {k:"E",l:"E",log:"BITES E表",values:[200,300,500,1000,2000]},
+    {k:"超",l:"超BITES",log:"BITES 超BITES",values:[300,500,1000,2000,3000]},
+    {k:"極",l:"極BITES",log:"BITES 極BITES",values:[2000]},
+    {k:"百足覚醒",l:"百足覚醒（隻眼の梟）",log:"百足覚醒（隻眼の梟）"}]},
+  nums:[{key:"bites",label:"獲得枚数"}],
   memo:true}],
-  extras:[{"type":"menu","label":"示唆","title":"示唆","memo":true,"items":[{"kind":"eyecatch","label":"アイキャッチ","groups":[{"key":"v","label":"アイキャッチ","required":true,"options":[{"k":"ec_kaneki","l":"金木研","h":"デフォルト"},{"k":"ec_touka","l":"霧嶋董香","h":"通常B以上期待度UP"},{"k":"ec_hinami","l":"笛口雛実","h":"通常C以上期待度UP"},{"k":"ec_tsukiyama","l":"月山習","h":"本前兆期待度UP"},{"k":"ec_rize","l":"神代利世","h":"本前兆期待度大幅UP"},{"k":"ec_kaneki_g","l":"金木研（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_touka_g","l":"霧嶋董香（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_hinami_g","l":"笛口雛実（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_tsukiyama_g","l":"月山習（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_rize_g","l":"神代利世（喰種化）","h":"連続演出復活濃厚"}]}]},{"kind":"inviteG","label":"招待状（規定G数示唆）","groups":[{"key":"v","label":"招待状（規定G数示唆）","required":true,"options":[{"k":"ivg_dinner","l":"今夜のディナーを楽しもう","h":"デフォルト"},{"k":"ivg_party","l":"パーティーの時間は未定だ","h":"デフォルト"},{"k":"ivg_no600","l":"最悪の事態にはならないだろう","h":"600G否定"},{"k":"ivg_eat","l":"喰うか喰われるかは君次第だ","h":"残り200G以内 or 500G以上"},{"k":"ivg_135","l":"1時35分に…","h":"規定100・300・500G示唆"},{"k":"ivg_246","l":"2時46分に…","h":"規定200・400・600G示唆"},{"k":"ivg_3ji","l":"3時までに…","h":"残り300G以内濃厚"},{"k":"ivg_2ji","l":"2時までに…","h":"残り200G以内濃厚"},{"k":"ivg_now","l":"今すぐ…","h":"残り100G以内濃厚"}]}]},{"kind":"inviteSet","label":"招待状（設定示唆）","groups":[{"key":"v","label":"招待状（設定示唆）","required":true,"options":[{"k":"evenDinner","l":"偶にはディナーでもどうだい","h":"偶数設定期待度UP"},{"k":"strangeScent","l":"不思議な香りだ","h":"設定1否定"},{"k":"bookworm","l":"君はなかなかの活字中毒らしいね","h":"設定2否定"},{"k":"booksGood","l":"本は良いよね…","h":"設定3否定"},{"k":"sorry","l":"僕としたことがすまない","h":"設定4否定"},{"k":"enjoy","l":"存分に楽しもうじゃないか","h":"設定4以上濃厚"},{"k":"specialNight","l":"特別な夜を楽しもうじゃないか","h":"設定6濃厚"}]}]},{"kind":"zenchouG","label":"ゲーム数前兆","groups":[{"key":"v","label":"ゲーム数前兆","required":true,"options":[{"k":"zg50_up","l":"50G 前兆→東京上空","h":"CZ以上のチャンス（ハズレても天国濃厚）"},{"k":"zg50_noUp","l":"50G 前兆・移行なし","h":"チャンス以上濃厚"},{"k":"zg100_noUp","l":"100G 前兆・移行なし","h":"天国準備濃厚"},{"k":"zg150_up","l":"150G 前兆→東京上空","h":"本前兆濃厚"},{"k":"zg150_noUp","l":"150G 前兆・移行なし","h":"通常B以上濃厚"},{"k":"zg200_none","l":"200G 前兆なし","h":"天国準備濃厚"},{"k":"zg200_noUp","l":"200G 前兆・移行なし","h":"通常B以上期待度UP"},{"k":"zg250_up","l":"250G 前兆→東京上空","h":"本前兆濃厚"},{"k":"zg250_noUp","l":"250G 前兆・移行なし","h":"通常C以上濃厚"},{"k":"zg300_noUp","l":"300G 前兆・移行なし","h":"チャンス濃厚"},{"k":"zg400_none","l":"400G 前兆なし","h":"通常C濃厚"},{"k":"zg500_noUp","l":"500G 前兆・移行なし","h":"チャンス濃厚"},{"k":"zg600_up","l":"600G 前兆→東京上空","h":"本前兆濃厚"},{"k":"zg600_noUp","l":"600G 前兆・移行なし","h":"本前兆濃厚"}]}]}]}],
+  extras:[{"type":"menu","label":"示唆","title":"示唆","memo":false,"items":[{"kind":"eyecatch","label":"アイキャッチ","groups":[{"key":"v","label":"アイキャッチ","required":true,"options":[{"k":"ec_kaneki","l":"金木研","h":"デフォルト"},{"k":"ec_touka","l":"霧嶋董香","h":"通常B以上期待度UP"},{"k":"ec_hinami","l":"笛口雛実","h":"通常C以上期待度UP"},{"k":"ec_tsukiyama","l":"月山習","h":"本前兆期待度UP"},{"k":"ec_rize","l":"神代利世","h":"本前兆期待度大幅UP"},{"k":"ec_kaneki_g","l":"金木研（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_touka_g","l":"霧嶋董香（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_hinami_g","l":"笛口雛実（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_tsukiyama_g","l":"月山習（喰種化）","h":"規定G数まで残り100G以内濃厚"},{"k":"ec_rize_g","l":"神代利世（喰種化）","h":"連続演出復活濃厚"}]}]},{"kind":"inviteG","label":"招待状（規定G数示唆）","groups":[{"key":"v","label":"招待状（規定G数示唆）","required":true,"options":[{"k":"ivg_dinner","l":"今夜のディナーを楽しもう","h":"デフォルト"},{"k":"ivg_party","l":"パーティーの時間は未定だ","h":"デフォルト"},{"k":"ivg_no600","hl":[["最悪の事態にはならないだろう","#8BBAF3"]],"l":"最悪の事態にはならないだろう","h":"600G否定"},{"k":"ivg_eat","hl":[["喰うか喰われるかは君次第だ","#8BBAF3"]],"l":"喰うか喰われるかは君次第だ","h":"残り200G以内 or 500G以上"},{"k":"ivg_135","hl":[["1時35分","#8BBAF3"]],"l":"1時35分に…","h":"規定100・300・500G示唆"},{"k":"ivg_246","hl":[["2時46分","#8BBAF3"]],"l":"2時46分に…","h":"規定200・400・600G示唆"},{"k":"ivg_3ji","hl":[["3時まで","var(--ok)"]],"l":"3時までに…","h":"残り300G以内濃厚"},{"k":"ivg_2ji","hl":[["2時まで","#F08E8E"]],"l":"2時までに…","h":"残り200G以内濃厚"},{"k":"ivg_now","hl":[["今すぐ","#C5A2EA"]],"l":"今すぐ…","h":"残り100G以内濃厚"}]}]},{"kind":"inviteSet","label":"招待状（設定示唆）","groups":[{"key":"v","label":"招待状（設定示唆）","required":true,"options":[{"k":"evenDinner","l":"偶にはディナーでもどうだい","h":"偶数設定期待度UP"},{"k":"strangeScent","l":"不思議な香りだ","h":"設定1否定"},{"k":"bookworm","l":"君はなかなかの活字中毒らしいね","h":"設定2否定"},{"k":"booksGood","l":"本は良いよね…","h":"設定3否定"},{"k":"sorry","l":"僕としたことがすまない","h":"設定4否定"},{"k":"enjoy","hc":"#8BBAF3","l":"存分に楽しもうじゃないか","h":"設定4以上濃厚"},{"k":"specialNight","hc":"#F2A4CB","l":"特別な夜を楽しもうじゃないか","h":"設定6濃厚"}]}]},{"kind":"zenchouG","label":"ゲーム数前兆","groups":[{"key":"v","label":"ゲーム数前兆","required":true,"options":[{"k":"zg50_up","l":"50G 前兆→東京上空","h":"CZ以上のチャンス（ハズレても天国濃厚）"},{"k":"zg50_noUp","l":"50G 前兆・移行なし","h":"チャンス以上濃厚"},{"k":"zg100_noUp","l":"100G 前兆・移行なし","h":"天国準備濃厚"},{"k":"zg150_up","l":"150G 前兆→東京上空","h":"本前兆濃厚"},{"k":"zg150_noUp","l":"150G 前兆・移行なし","h":"通常B以上濃厚"},{"k":"zg200_none","l":"200G 前兆なし","h":"天国準備濃厚"},{"k":"zg200_noUp","l":"200G 前兆・移行なし","h":"通常B以上期待度UP"},{"k":"zg250_up","l":"250G 前兆→東京上空","h":"本前兆濃厚"},{"k":"zg250_noUp","l":"250G 前兆・移行なし","h":"通常C以上濃厚"},{"k":"zg300_noUp","l":"300G 前兆・移行なし","h":"チャンス濃厚"},{"k":"zg400_none","l":"400G 前兆なし","h":"通常C濃厚"},{"k":"zg500_noUp","l":"500G 前兆・移行なし","h":"チャンス濃厚"},{"k":"zg600_up","l":"600G 前兆→東京上空","h":"本前兆濃厚"},{"k":"zg600_noUp","l":"600G 前兆・移行なし","h":"本前兆濃厚"}]}]}]}],
   edCards:{"cats":[{"k":"edWhiteW","l":"白・弱","h":"奇数設定示唆(弱)","names":"金木・霧嶋・笛口・永近・西尾・月山"},{"k":"edWhiteS","l":"白・強","h":"奇数設定示唆(強)","names":"芳村・四方・ウタ・イトリ・古間・入見"},{"k":"edBlueW","l":"青・弱","h":"偶数設定示唆(弱)","names":"金木・霧嶋・笛口・ナキ・西尾・月山"},{"k":"edBlueS","l":"青・強","h":"偶数設定示唆(強)","names":"亜門・篠原・滝澤・真戸（暁）・真戸（呉緒）・丸手"},{"k":"edRedW","l":"赤・弱","h":"高設定示唆(弱)","names":"金木・霧嶋（董香）・ヤモリ・霧嶋（絢都）"},{"k":"edRedS","l":"赤・強","h":"高設定示唆(強)","names":"鯱・亜門・篠原・鈴屋"},{"k":"edBrz1","l":"銅・鈴屋什造","h":"設定1否定"},{"k":"edBrz2","l":"銅・高槻泉","h":"設定2否定"},{"k":"edBrz3","l":"銅・梟","h":"設定3否定"},{"k":"edBrz4","l":"銅・エト","h":"設定4否定"},{"k":"edSilver","l":"銀・金木研","h":"設定3以上濃厚"},{"k":"edGold4","l":"金・神代利世","h":"設定4以上濃厚"},{"k":"edGold5","l":"金・隻眼の梟","h":"設定5以上濃厚"},{"k":"edRainbow","l":"虹・有馬貴将","h":"設定6濃厚"}]},       // E10
   parallel:[],
   czEndStd:{groups:[]},
@@ -891,7 +901,7 @@ function validSession(c){
   const countsOk=x=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.values(x).every(v=>Number.isSafeInteger(v)&&v>=0);
   if(c.nextMark!=null&&typeof c.nextMark!=="string")return false;
   if(c.edRuns!==undefined&&(!Array.isArray(c.edRuns)||!c.edRuns.every(r=>r&&typeof r.id==="string"&&countsOk(r.counts))))return false;
-  if(!c.events.every(e=>["cr","bites","shownGain","totalG"].every(k=>e[k]==null||(Number.isSafeInteger(e[k])&&e[k]>=0))&&["note","afterMark","edId"].every(k=>e[k]==null||typeof e[k]==="string")&&(e.keys==null||(typeof e.keys==="object"&&!Array.isArray(e.keys)&&Object.values(e.keys).every(v=>typeof v==="string")))&&(e.type!=="edFix"||(countsOk(e.before)&&countsOk(e.after)))))return false;
+  if(!c.events.every(e=>["cr","bites","shownGain","totalG"].every(k=>e[k]==null||(Number.isSafeInteger(e[k])&&e[k]>=0))&&["note","afterMark","edId","bitesTable"].every(k=>e[k]==null||typeof e[k]==="string")&&(e.bitesStage==null||(Number.isInteger(e.bitesStage)&&e.bitesStage>=1&&e.bitesStage<=5))&&(e.keys==null||(typeof e.keys==="object"&&!Array.isArray(e.keys)&&Object.values(e.keys).every(v=>typeof v==="string")))&&(e.type!=="edFix"||(countsOk(e.before)&&countsOk(e.after)))))return false;
   if(!c.events.every(ev=>ev&&typeof ev==="object"&&dateOk(ev.at)&&typeof ev.type==="string"&&typeof ev.text==="string"&&numOrNull(ev.realG)&&numOrNull(ev.lcdG)&&numOrNull(ev.c3)&&(ev.tags==null||(Array.isArray(ev.tags)&&ev.tags.every(t=>typeof t==="string")))))return false;
   if(c.money!=null){
     const m=c.money;if(typeof m!=="object")return false;
@@ -1531,7 +1541,15 @@ function groupSheet(title,groups,onDone,opts){
         const label=Array.isArray(o)?o[0]:(o&&o.l!=null?o.l:o), hint=Array.isArray(o)?o[1]:(o&&o.h!=null?o.h:null), setv=(o&&o.set)||null;
         const btn=mk("button",g.options.length>6?"q4":(g.options.length<=2?"q2":""),o&&o.s!=null?o.s:label);
         if(o&&o.tone)btn.classList.add("tone-"+o.tone);
-        if(hint)btn.append(mk("small","",hint));
+        if(o&&o.hl){
+          const text=btn.textContent,wrap=mk("span");let pos=0;
+          while(pos<text.length){const m=o.hl.map(([part,color])=>({part,color,at:part?text.indexOf(part,pos):-1})).filter(m=>m.at>=0).sort((a,b)=>a.at-b.at)[0];
+            if(!m){wrap.append(document.createTextNode(text.slice(pos)));break}
+            wrap.append(document.createTextNode(text.slice(pos,m.at)));const span=mk("span","option-color",m.part);span.style.color=m.color;wrap.append(span);pos=m.at+m.part.length;
+          }
+          btn.textContent="";btn.append(wrap);
+        }
+        if(hint){const small=mk("small","",hint);if(o&&o.hc){small.classList.add("option-color");small.style.color=o.hc}btn.append(small);}
         if(sel[g.key]===label){btn.classList.add("on");if(o.k!=null)sel["_key_"+g.key]=o.k;selectHintTag(sel,g,o);if(setv)sel["_set_"+g.key]=setv}
         if(o&&o.showWhen)wraps.push({showWhen:o.showWhen,els:[btn],key:null,optOf:g.key,optLabel:label});
         btn.addEventListener("click",()=>{
@@ -2503,7 +2521,7 @@ function findExtraInHit(label){
   return found;
 }
 function openExtra(x){
-  if(x.type==="menu"){sheet(x.title||x.label,b=>{b.append(optRow(x.items.map(it=>({...it,l:it.label})),it=>{let ta;groupSheet(it.label,it.groups,sel=>{const label=sel[it.groups[0].key],key=sel["_key_"+it.groups[0].key];if(!label)return;mark();push("extra",x.label+"："+it.label+"　"+label,{extra:x.label,sel:{kind:it.kind,key,label},...(DEF().noteSeparate&&ta.value.trim()?{note:ta.value.trim()}: {})});closeSheet()},{instant:false,after:bb=>{ta=memoInput(bb)}})}))});return}
+  if(x.type==="menu"){sheet(x.title||x.label,b=>{b.append(optRow(x.items.map(it=>({...it,l:it.label})),it=>{let ta;groupSheet(it.label,it.groups,sel=>{const label=sel[it.groups[0].key],key=sel["_key_"+it.groups[0].key];if(!label)return;mark();push("extra",x.label+"："+it.label+"　"+label,{extra:x.label,sel:{kind:it.kind,key,label},...(DEF().noteSeparate&&ta?.value.trim()?{note:ta.value.trim()}: {})});closeSheet()},{instant:x.memo===false,after:x.memo===false?undefined:bb=>{ta=memoInput(bb)}})}))});return}
   if(x.type==="melonLeft"){openMelonLeft();return}
   if(x.once&&S.cur.hit){
     const cur=findExtraInHit(x.label);
@@ -2540,9 +2558,9 @@ function openExtra(x){
     askNum(x.title||x.label,0,v=>{push("extra",(x.logAs||x.label)+" "+v+(x.unit||""),{extra:x.label,n:v});toast((x.logAs||x.label)+" "+v+(x.unit||""))});
     return;
   }
-  let NF=[],ta;
+  let NF=[],ta,reward;
   groupSheet(x.title||x.label,x.groups,sel=>{tagSheetDefs.set(sel,x);
-    const fields=readNumFields(NF);if(fields===false)return;if(DEF().noteSeparate&&ta?.value.trim())fields.note=ta.value.trim();
+    const fields=readNumFields(NF);if(fields===false)return;const chosen=reward?reward.read():{};if(chosen===false)return;Object.assign(fields,chosen.fields);if(DEF().noteSeparate&&ta?.value.trim())fields.note=ta.value.trim();
     const t=selText(x.groups,sel);if(!t){toast("何も選ばれていません");return}
     mark();const hint=applyHints(sel);
     let extraTxt="";
@@ -2551,9 +2569,20 @@ function openExtra(x){
       S.cur.judgeWins=(S.cur.judgeWins||0)+1;extraTxt="　成功"+S.cur.judgeWins+"回目";
       if(S.cur.judgeWins===tk.autoBy.count&&!S.cur.ticket){S.cur.ticket=true;extraTxt+="　→ "+tk.label+"獲得";}
     }
-    push("extra",x.label+"："+t+extraTxt+(hint?"　→ "+hint:"")+fieldsText(fields)+(!DEF().noteSeparate&&ta?.value.trim()?"　"+ta.value.trim():""),{sel,extra:x.label,...fields});closeSheet();
+    push("extra",x.label+"："+t+extraTxt+(hint?"　→ "+hint:"")+(reward?chosen.text:fieldsText(fields))+(!DEF().noteSeparate&&ta?.value.trim()?"　"+ta.value.trim():""),{sel,extra:x.label,...fields});closeSheet();
     if(extraTxt.includes("獲得"))toast(tk.label+"を獲得");
-  },x.nums||x.memo?{instant:false,after:(b,sel)=>{NF=numFields(b,x.nums,sel);if(x.memo)ta=memoInput(b)}}:undefined);
+  },x.nums||x.memo?{instant:false,after:(b,sel)=>{if(x.rewardSelect){
+      const r=x.rewardSelect,w=mk("div"),tables=mk("div","opts"),stages=mk("div","opts"),stageLabel=mk("div","lbl",r.stageLabel),gain=mk("div","hint");let selected=null,stage=null;
+      w.dataset.numField=r.key;w.append(mk("div","lbl",r.label+"（任意）"),tables,stageLabel,stages);b.append(w);
+      const manual=numFields(w,x.nums,{})[0];
+      const amount=()=>selected?.values?selected.values[(selected.values.length===1?1:stage)-1]:int(manual.input.value);
+      const update=()=>{const many=selected?.values?.length>1;stageLabel.classList.toggle("hide",!many);stages.classList.toggle("hide",!many);manual.w.classList.toggle("hide",!selected||!!selected.values);tables.querySelectorAll("button").forEach((btn,i)=>btn.classList.toggle("on",r.options[i]===selected));stages.querySelectorAll("button").forEach((btn,i)=>btn.classList.toggle("on",i+1===stage));const n=amount();gain.textContent=selected&&Number.isSafeInteger(n)&&n>=0?"獲得 "+n+"枚":""};
+      r.options.forEach(o=>{const btn=mk("button","",o.l);btn.addEventListener("click",()=>{selected=selected===o?null:o;stage=null;manual.input.value="";update()});tables.append(btn)});
+      for(let n=1;n<=5;n++){const btn=mk("button","",String(n));btn.addEventListener("click",()=>{stage=stage===n?null:n;update()});stages.append(btn)}
+      manual.input.addEventListener("input",update);w.append(gain);manual.w._reeval=()=>{};
+      w._reeval=()=>{const visible=r.showWhen.in.includes(sel[r.showWhen.key]);w.classList.toggle("hide",!visible);if(!visible){selected=null;stage=null;manual.input.value=""}update()};
+      reward={read:()=>{if(!selected)return {fields:{},text:""};if(selected.values?.length>1&&!stage){toast(r.missing);return false}const fields=selected.values?{}:readNumFields([manual]);if(fields===false)return false;fields[r.tableKey]=selected.k;if(selected.values?.length>1)fields[r.stageKey]=stage;const n=amount();if(n!=null)fields[r.key]=n;else delete fields[r.key];return {fields,text:"　"+selected.log+(selected.values?.length>1?"・"+stage+"つ目まで":"")+(n!=null?" "+n+"枚":"")}}};
+    }else NF=numFields(b,x.nums,sel);if(x.memo)ta=memoInput(b)}}:undefined);
 }
 
 /* ED counts live outside snapshots: later state undo must not undo card corrections. */
