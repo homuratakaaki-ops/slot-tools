@@ -286,6 +286,8 @@ textarea{min-height:80px;resize:vertical}
 #scSetup .st-two>.hide{display:none}
 #scSetup .st-two .lbl{margin-top:0!important;white-space:nowrap}
 #scSetup .st-two .lbl>.hint{display:block;white-space:normal}
+#scSetup #stNumbers .lbl>.hint{display:inline;line-height:1}
+#scSetup #stTotalHint{margin-top:4px;font-size:11px}
 #scSetup #stStockRow{align-items:center;margin-top:12px}
 #scSetup #stStockRow .hint{display:inline}
 #stSelected{display:flex;align-items:center;gap:8px;margin-top:8px}
@@ -334,7 +336,7 @@ textarea{min-height:80px;resize:vertical}
       <div id="stNumbers" class="st-two">
         <div><div class="lbl">開始 実G</div><input id="stRealG" class="num" inputmode="numeric" placeholder="未入力"></div>
         <div id="stLcdWrap"><div class="lbl">開始 液晶G</div><input id="stLcdG" class="num" inputmode="numeric" placeholder="未入力"></div>
-        <div><div class="lbl">台の総回転数</div><div class="hint" id="stTotalHint">任意</div><input id="stTotal" class="num" inputmode="numeric" placeholder="未入力"></div>
+        <div><div class="lbl">台の総回転数<span class="hint"> 任意</span></div><input id="stTotal" class="num" inputmode="numeric" placeholder="未入力"><div class="hint hide" id="stTotalHint"></div></div>
       </div>
       <div id="stCycleOptions"></div><div id="stFields"></div>
     </div>
@@ -3745,8 +3747,8 @@ function editableSetupFields(w,d,values){
 function renderSetupFields(){
   const d=MACHINES[pickedMachine||"generic"],w=el("stFields");w.innerHTML="";el("stNumbers").querySelector("[data-setup-field]")?.remove();el("stCycleOptions").replaceChildren();setupVals={};
   el("stLcdWrap").classList.toggle("hide",d.lcdG===false);
-  el("stTotalHint").textContent=d.checker?"任意・チェッカーに送るなら開始時も必要（AT込みの累計）":"任意";
-  if(d.vivy){setupVals.c3=1;el("stTotalHint").textContent="任意";vivySetupUI(true)}
+  const totalNote=d.checker&&!d.vivy?"チェッカーに送るなら開始時も必要（AT込みの累計）":"";el("stTotalHint").textContent=totalNote;el("stTotalHint").classList.toggle("hide",!totalNote);
+  if(d.vivy){setupVals.c3=1;vivySetupUI(true)}
   if(d.setupEditable){editableSetupFields(w,d,setupVals);layoutSetupFields(d);return}
   d.setup.forEach(f=>{
     const cycleField=d===MACHINES.generic&&f.key==="c3";
@@ -3787,7 +3789,7 @@ function layoutSetupFields(d){
   el("scSetup").querySelectorAll(".num").forEach(i=>i.placeholder="未入力");
 }
 function setupMachineSelected(selected){el("stMachine").classList.toggle("hide",selected);el("stSelected").classList.toggle("hide",!selected);el("stSelectedName").textContent="選択中："+el("stMachine").value}
-function updateSetupRate(){el("stRateValue").textContent=(el("stLend").value||S.settings.lend)+"枚／1000円"}
+function updateSetupRate(){const v=el("stLend").value.trim();el("stRateValue").textContent=v?v+"枚／1000円":"未入力"}
 el("stMachineChange").addEventListener("click",()=>{setupMachineSelected(false);el("stMachine").focus()});
 el("stRateChange").addEventListener("click",()=>{const open=!el("stRateFields").classList.toggle("hide");el("stRateChange").setAttribute("aria-expanded",String(open))});
 el("stLend").addEventListener("input",updateSetupRate);
@@ -3849,9 +3851,9 @@ el("stStart").addEventListener("click",()=>{
   if(acctStartChoice&&!acctStartReviewed){const days=acctPendingDays(acctStartChoice);if(days.length){acctSettleSheet(acctStartChoice,days[0],()=>{acctStartReviewed=true;el("stStart").click()});return}}
   const m=el("stMachine").value.trim(),lend=int(el("stLend").value),e=el("stErr");
   if(!m){e.textContent="機種名を入れてください";e.classList.remove("hide");return}
-  if(badNum(lend)||!lend||lend<=0){e.textContent="レートは整数で入れてください（例：46、52）";e.classList.remove("hide");return}
+  if(badNum(lend)||!lend||lend<=0){e.textContent="レートは整数で入れてください（例：46、52）";e.classList.remove("hide");el("stRateFields").classList.remove("hide");el("stRateChange").setAttribute("aria-expanded","true");el("stLend").focus();return}
   {const bad=["stRealG","stLcdG","stMedal","stStock","stTotal","stExp"].map(id=>{const v=int(el(id).value);return {id,v}}).find(x=>badNum(x.v)||(x.v!=null&&x.v<0&&x.id!=="stExp"));
-   if(bad){const lb=el(bad.id).previousElementSibling;e.textContent="数字は整数で、0以上にしてください（"+((lb&&lb.textContent)||bad.id).replace(/任意|チェッカーに.*$/,"").trim()+"）";e.classList.remove("hide");return}}
+   if(bad){const lb=el(bad.id).parentElement.querySelector(".lbl");e.textContent="数字は整数で、0以上にしてください（"+((lb&&lb.textContent)||bad.id).replace(/任意|チェッカーに.*$/,"").trim()+"）";e.classList.remove("hide");return}}
   {const sd=MACHINES[pickedMachine||"generic"];if(sd.setupEditable)setupVals=visibleSetup(sd,setupVals)}
   {const bad=Object.keys(setupVals).find(k=>badNum(setupVals[k])||(typeof setupVals[k]==="number"&&setupVals[k]<0));if(bad){e.textContent="打ち始めの項目は整数で、0以上にしてください";e.classList.remove("hide");return}}
   if(pickedMachine==="vivy"&&setupVals.c3!=null&&setupVals.c3<1){e.textContent="周期は1以上で入れてください";e.classList.remove("hide");return}
