@@ -502,7 +502,7 @@ RB中のキャラ紹介が全15パターン判明し、エンディング中の�
 - [x] tools/rec Vivy専用記録（MACHINES.vivy）：通常時（AC・レア役・AT当選／前兆2段・ステージ・メモ）、AC（開始ランプ・セット数・EX位置）、前兆ステージ失敗（周期+1・プレート・pt）、AT（バトル・特化ゾーン・EDキャラ・リブート）、AT終了（獲得枚数・終了画面・トロフィー・枚数表示）。骨格書 v0.2 裁可（11/29）。正本 docs/specs/vivy-rec-spec-v1.md。本番反映（11/29、マージコミット 994fa3a）
 - [x] tools/rec 小改修：実G補正シートの真ん中を「液晶Gも入力する」に（テンキーで液晶Gを入れ、実G・液晶Gを1操作で直す）、やめる画面の持ちメダル欄をクレジットと同じ電卓に（openCalc を用途別に一般化、保存は「終了する」まで行わない）。指示書 v0.1（シオン 11/29）。本番反映（11/29、マージコミット ce45160）
 - [x] tools/rec「店舗・貯メダル」画面（ノートから店舗設定・口座・稼働終了を移動、地域別に預入済み貯メダルの円を総数で集計、店舗に地域 store.area・地域の並び settings.areaOrder）：befa613 で本番反映（2026-11-30）。正本 docs/specs/rec-stock-screen-spec-v02.md
-- [~] tools/rec パチンコの条件では再プレイ・貯メダルの欄を隠す（保存済みの値は触らない）：feature/rec-pachinko-cond。指示書 docs/specs/rec-pachinko-cond-instructions-v01.md
+- [x] tools/rec パチンコの条件では再プレイ・貯メダルの欄を隠す（保存済みの値は触らない）：55b64d0 で本番反映（2026-11-30）。指示書 docs/specs/rec-pachinko-cond-instructions-v01.md
 
 ---
 
