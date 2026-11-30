@@ -21,6 +21,8 @@ tgCurrent.extras[0].items.forEach(it=>it.groups.forEach(g=>g.options.forEach(o=>
 assert.equal(tgCurrent.edCards.style,'cards');
 delete tgCurrent.edCards.style;
 tgCurrent.edCards.cats.forEach(o=>{delete o.tone});
+assert.equal(tgCurrent.edCards.cats.find(o=>o.k==='edBlueS').names,'亜門・篠原・滝澤・真戸（暁・呉緒）・丸手');
+tgCurrent.edCards.cats.find(o=>o.k==='edBlueS').names=tgBase.edCards.cats.find(o=>o.k==='edBlueS').names;
 assert.deepEqual(tgCurrent,tgBase,'Tokyo Ghoul definition is unchanged outside the v0.6 reward/menu and v0.7 ED presentation fields');
 
 const expose=s=>s.replace('\n})();\n</script>','\nwindow.__v={doImport,toChecker,sendToChecker};\n})();\n</script>');
