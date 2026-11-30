@@ -109,7 +109,7 @@ try{
       const savedPage=page,savedKey=key;
       try{for(const stock of [null,2000]){
         const cur=structuredClone(fixture);cur.money.stockStart=stock;cur.money.replays=[{at:iso(23),amount:50}];const outputs=[];
-        for(const target of [savedPage,'/old/tools/rec/index.html']){page=target;key=target.startsWith('/old')?'slot-tools-rec':savedKey;await seed(state([],[],cur));outputs.push(await ev('return document.querySelector('+JSON.stringify(target===savedPage&&target==='/tools/rec/index.html'&&stock!==null?'#mStockBalance':'#mRep')+').textContent'))}
+        for(const target of [savedPage,'/old/tools/rec/index.html']){page=target;key=target.startsWith('/old')?'slot-tools-rec':savedKey;await seed(state([],[],cur));outputs.push(await ev('return document.querySelector('+JSON.stringify(target===savedPage&&stock!==null?'#mStockBalance':'#mRep')+').textContent'))}
         assert.deepEqual(outputs[0],outputs[1]);
       }}finally{page=savedPage;key=savedKey;await open(page)}
     });
