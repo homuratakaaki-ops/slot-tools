@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#0F0E0C; --panel:#191713; --panel2:#221F19; --line:#332E25;
-  --ink:#F2ECE1; --dim:#948A7C; --accent:#D9A441; --accent2:#8B6C22;
+  --ink:#F2ECE1; --dim:#948A7C; --accent:#D9A441; --accent2:#8B6C22; --pachi:#8FB8DE;
   --hot:#E0574A; --cool:#4FA3D9; --ok:#69C08A; --lcd:#C9A96E; --pur:#B48CE0;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --sans:-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;
@@ -236,6 +236,30 @@ textarea{min-height:80px;resize:vertical}
 .stock-card button{flex:none;padding:8px 12px}.stock-value{color:var(--ok);font-variant-numeric:tabular-nums}.stock-warning{color:var(--hot)}
 .stock-order-list button{flex:none;min-width:44px;min-height:44px;padding:8px 12px}
 .stock-row + .stock-row{margin-top:8px}.stock-row>span{min-width:0;overflow-wrap:anywhere}.stock-area .dim{flex:none;font-size:12px}
+.stock-breakdown,.stock-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stock-breakdown{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;color:var(--accent)}
+.stock-breakdown.single{grid-template-columns:1fr}.stock-breakdown>div{min-width:0}
+.stock-kind-title{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.stock-kind-value{font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stock-pachi{color:var(--pachi)}
+.stock-bar{height:8px;border-radius:4px;background:var(--pachi);overflow:hidden;margin:12px 0}
+.stock-bar.zero{background:var(--line)}.stock-bar-slot{height:100%;background:var(--accent)}
+.stock-summary .dim{color:var(--dim)}.stock-note{font-size:12px;margin-top:8px}
+.stock-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px}
+.stock-heading button{min-height:44px}
+.stock-region{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
+.stock-region-title{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700}
+.stock-region-total{flex:none;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stock-columns{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;gap:0}
+.stock-columns>:last-child{border-left:1px solid var(--line)}
+.stock-columns .stock-area{display:block;margin:0;padding:6px 8px;min-height:44px;border:0;border-radius:0;background:transparent;color:var(--accent)}
+.stock-columns .stock-pachi{color:var(--pachi)}
+.stock-column-row{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.stock-column-row+.stock-column-row{margin-top:6px}.stock-columns .stock-subtotal{color:inherit}
+.stock-empty{padding:6px 8px;display:flex;align-items:center;justify-content:center;color:var(--dim)}
+.stock-cards-title{font-size:12px;margin-top:8px;color:var(--dim)}.stock-cards-title.stock-pachi{color:var(--pachi)}
+.stock-actions{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
+.stock-actions .stock-finish{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
 </style>
 </head>
 <body>
@@ -302,7 +326,7 @@ textarea{min-height:80px;resize:vertical}
   </section>
 
   <section id="scNote" class="hide">
-    <div style="display:flex;gap:6px;margin-top:4px"><button class="wide" id="nEntryAdd" style="margin:0;background:var(--accent);border-color:var(--accent);color:#1A1509;font-weight:700">＋収支を登録</button><button class="wide dim" id="nStock" style="margin:0;flex:0 0 132px">店舗・貯メダル</button></div>
+    <div style="display:flex;gap:6px;margin-top:4px"><button class="wide" id="nEntryAdd" style="margin:0;background:var(--accent);border-color:var(--accent);color:#1A1509;font-weight:700">＋収支を登録</button><button class="wide dim" id="nStock" style="margin:0;flex:0 0 132px">店舗・貯玉管理</button></div>
     <div id="nSum"></div>
     <div style="display:flex;gap:6px;margin-top:12px"><button class="wide" id="nExpText" style="margin:0">テキスト</button><button class="wide" id="nExpJson" style="margin:0">JSON</button><button class="wide" id="nDl" style="margin:0">保存</button></div>
     <div style="display:flex;gap:6px;margin-top:6px"><button class="wide" id="nExpNote" style="margin:0">振り返りノート用</button><button class="wide" id="nDlNote" style="margin:0">同・保存</button></div>
@@ -3114,9 +3138,9 @@ function sessDate(s){const d=new Date(s.startAt);return isoDate(d)}
 function linkedEntryOf(sessionId){return S.entries.find(e=>e.linkedSessionId===sessionId)||null}
 function entryOfSession(s){return linkedEntryOf(s.id)}
 // 店舗の一覧。after は閉じたあとに呼ぶ処理（省略可）
-/* ---------- 店舗・貯メダル（表示専用） ---------- */
+/* ---------- 店舗・貯玉管理（表示専用） ---------- */
 let stockFrom="note";
-const stockCollapsed=new Set();
+const stockExpanded=new Set();
 function normalizeAreaOrder(names){
   const seen=new Set();return names.filter(n=>typeof n==="string").map(n=>n.trim()).filter(n=>{const key=normalizeStoreName(n);if(!key||key===normalizeStoreName("未分類")||seen.has(key))return false;seen.add(key);return true});
 }
@@ -3158,7 +3182,7 @@ function pachiSheet(a){sheet("貯玉",b=>{
     acctButton(b,"取り消す",()=>{acctEdit(e,"status","void");save();pachiSheet(a)});
   });
 })}
-function showStock(from){stockFrom=from;["scSetup","scMain","scNote"].forEach(id=>el(id).classList.add("hide"));el("scStock").classList.remove("hide");el("hdTitle").textContent="店舗・貯メダル";renderStock()}
+function showStock(from){stockFrom=from;["scSetup","scMain","scNote"].forEach(id=>el(id).classList.add("hide"));el("scStock").classList.remove("hide");el("hdTitle").textContent="店舗・貯玉管理";renderStock()}
 function renderStock(){
   const root=el("scStock");root.replaceChildren();
   const nav=mk("div","stock-nav");
@@ -3173,31 +3197,46 @@ function renderStock(){
     if(value===null)excluded++;else{g.total+=value;g.count++;total+=value;if(kind==="pachinko")pachiTotal+=value;else slotTotal+=value}
   });
   const areaNames=[...new Set(S.stores.filter(s=>accounts.some(a=>a.storeId===s.id)).map(s=>s.area||"未分類"))];
-  const summary=mk("div","stock-summary");summary.append(mk("div","","貯メダル・貯玉資産（換金した場合）"),mk("div","stock-total",yen(total)+"円"));
-  if(pachi.length)summary.append(mk("div","dim","スロット "+yen(slotTotal)+"円／パチンコ "+yen(pachiTotal)+"円"));
+  const summary=mk("div","stock-summary");summary.append(mk("div","","貯メダル・貯玉 総資産"),mk("div","stock-total",yen(total)+"円"));
   summary.append(mk("div","dim",areaNames.length+"地域・"+new Set(accounts.map(a=>a.storeId)).size+"店舗"));
-  if(excluded)summary.append(mk("div","dim","合計に入れていない口座 "+excluded));root.append(summary);
-  root.append(mk("div","hint","円は概算です（特殊景品の端数は含みません）"));
-  acctButton(root,"今日の稼働を終える（貯メダルへ預ける）",()=>acctListSheet(true)).className="wide dim";
-  const areas=orderedStockAreas(areaNames);
-  areas.forEach(area=>["slot","pachinko"].forEach(kind=>{
-    const g=groups.get(JSON.stringify([area,kind]));if(!g)return;
-    const section=mk("div","stock-group"),head=mk("button","stock-area"),cards=mk("div","stock-cards"),arrow=mk("span");
-    head.append(arrow,mk("span","stock-name",g.area+(kind==="pachinko"?" パチンコ":" スロット")),mk("span","dim",g.stores.size+"店舗"),mk("span","stock-subtotal",g.count?yen(g.total)+"円":"—"));
-    const toggle=()=>{const open=!stockCollapsed.has(g.key);head.setAttribute("aria-expanded",String(open));arrow.textContent=open?"▾":"▸";cards.classList.toggle("hide",!open)};
-    head.addEventListener("click",()=>{stockCollapsed.has(g.key)?stockCollapsed.delete(g.key):stockCollapsed.add(g.key);toggle()});toggle();
+  const breakdown=mk("div","stock-breakdown"+(pachi.length?"":" single"));
+  [["スロット",slotTotal,""],["パチンコ",pachiTotal,"stock-pachi"]].slice(0,pachi.length?2:1).forEach(([label,value,cls])=>{
+    const col=mk("div",cls),title=mk("div","stock-kind-title");title.append(mk("span","",label));
+    if(pachi.length)title.append(mk("span","stock-percent",total?Math.round(value/total*100)+"%":"—"));
+    col.append(title,mk("div","stock-kind-value",yen(value)+"円"));breakdown.append(col);
+  });summary.append(breakdown);
+  if(pachi.length){const bar=mk("div","stock-bar"+(total?"":" zero")),slotBar=mk("div","stock-bar-slot");slotBar.style.width=(total?slotTotal/total*100:0)+"%";bar.append(slotBar);summary.append(bar)}
+  summary.append(mk("div","dim stock-note","換金時の概算です（特殊景品の端数は含みません）"));
+  if(excluded)summary.append(mk("div","dim stock-note","合計に入れていない口座 "+excluded));root.append(summary);
+  const areas=orderedStockAreas(areaNames),namedAreas=areas.filter(area=>area!=="未分類");
+  if(accounts.length){const heading=mk("div","stock-heading");heading.append(mk("strong","","地域別資産"));
+    if(namedAreas.length>=2)acctButton(heading,"⇅ 並び替え",()=>stockAreaOrderSheet(namedAreas));root.append(heading)}
+  areas.forEach(area=>{
+    const section=mk("div","stock-group"),region=mk("div","stock-region"),title=mk("div","stock-region-title"),columns=mk("div","stock-columns");
+    const areaTotal=["slot","pachinko"].reduce((sum,kind)=>sum+(groups.get(JSON.stringify([area,kind]))?.total||0),0);
+    title.append(mk("span","stock-name",area),mk("span","stock-region-total",yen(areaTotal)+"円"));region.append(title,columns);section.append(region);
+    ["slot","pachinko"].forEach(kind=>{
+    const g=groups.get(JSON.stringify([area,kind]));if(!g){columns.append(mk("div","stock-empty","—"));return}
+    const head=mk("button","stock-area"+(kind==="pachinko"?" stock-pachi":"")),cards=mk("div","stock-cards"),arrow=mk("span"),label=kind==="pachinko"?"パチンコ":"スロット";
+    head.dataset.stockArea=area;head.dataset.stockKind=kind;
+    const first=mk("div","stock-column-row"),second=mk("div","stock-column-row");
+    first.append(mk("span","",label),mk("span","dim",g.stores.size+"店舗"));second.append(mk("span","stock-subtotal",g.count?yen(g.total)+"円":"—"),arrow);head.append(first,second);
+    cards.append(mk("div","dim stock-cards-title"+(kind==="pachinko"?" stock-pachi":""),area+" "+label));
+    const toggle=()=>{const open=stockExpanded.has(g.key);head.setAttribute("aria-expanded",String(open));arrow.textContent=open?"▾":"▸";cards.classList.toggle("hide",!open)};
+    head.addEventListener("click",()=>{stockExpanded.has(g.key)?stockExpanded.delete(g.key):stockExpanded.add(g.key);toggle()});toggle();
     g.rows.sort((a,b)=>(a.value===null)-(b.value===null)||(b.value??0)-(a.value??0)||a.order-b.order).forEach(({a,value})=>{
       const card=mk("div","stock-card"),top=mk("div","stock-row"),bottom=mk("div","stock-row"),name=mk("div","stock-name");
       card.dataset.storeId=a.storeId;card.dataset.condId=a.condId;name.append(mk("span","",a.shop),mk("span","dim",a.cond.label));top.append(name);acctButton(top,kind==="pachinko"?"貯玉":"口座",()=>kind==="pachinko"?pachiSheet(a):acctSheet(a));
       if(kind==="pachinko"){const n=pachiBalance(a);bottom.append(mk("span","",n===null?"未登録":yen(n)+"玉"),mk("span","stock-value",value===null?"—":yen(value)+"円"));card.append(top,bottom);cards.append(card);return}
       const bal=acctBalanceA(a),n=assetCountOf(a),negative=bal!==null&&bal<0;
       bottom.append(mk("span",negative?"stock-warning":"",bal===null?"未登録":negative?"−"+yen(-bal)+"枚":yen(n)+"枚"),mk("span",negative?"stock-warning":"stock-value",negative?"要確認":value===null?"—":yen(value)+"円"));card.append(top,bottom);cards.append(card);
-    });section.append(head,cards);root.append(section);
-  }));
+    });columns.append(head);section.append(cards);
+    });root.append(section);
+  });
   if(!accounts.length)root.append(mk("div","hint","店舗がありません。店舗設定から登録してください。"));
-  const namedAreas=areas.filter(area=>area!=="未分類");
-  if(namedAreas.length>=2)acctButton(root,"地域の並びを変える",()=>stockAreaOrderSheet(namedAreas)).className="wide dim";
-  acctButton(root,"店舗設定",()=>storeListSheet(null)).className="wide dim";freezeButtons();
+  const actions=mk("div","stock-actions");root.append(actions);
+  acctButton(actions,"今日の稼働を終える（貯メダルへ預ける）",()=>acctListSheet(true)).className="wide stock-finish";
+  acctButton(actions,"店舗設定",()=>storeListSheet(null)).className="wide dim";freezeButtons();
 }
 function storeListSheet(after){
   sheet("店舗設定",b=>{
@@ -3738,7 +3777,7 @@ stCandidates.id="stCandidates";el("stMachine").after(stCandidates);
 function sessTitle(s){const w=[s.machine];const sd=[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" ");if(sd)w.push(sd);w.push(hm(s.startAt)+"〜");return w.join(" ／ ")}
 function showMain(){el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.remove("hide");el("scNote").classList.add("hide");el("hdTitle").textContent=sessTitle(S.cur);render()}
 function showNote(){el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.add("hide");el("scNote").classList.remove("hide");el("hdTitle").textContent="ノート（"+S.sessions.length+"件）";renderNote()}
-el("hdMenu").addEventListener("click",()=>{sheet("メニュー",b=>{const tags=mk("button","sub","タグの管理");tags.addEventListener("click",manageTags);b.append(tags);if(S.cur){const a=mk("button","sub","記録に戻る");a.addEventListener("click",()=>{closeSheet();showMain()});b.append(a)}const n=mk("button","sub","ノートを開く");n.addEventListener("click",()=>{closeSheet();showNote()});b.append(n);const stock=mk("button","sub","店舗・貯メダル");stock.addEventListener("click",()=>{const from=!el("scNote").classList.contains("hide")?"note":!el("scMain").classList.contains("hide")?"main":!el("scSetup").classList.contains("hide")?"setup":stockFrom;closeSheet();showStock(from)});b.append(stock);if(!S.cur){const s=mk("button","sub","新しく打ち始める");s.addEventListener("click",()=>{closeSheet();showSetup()});b.append(s)}})});
+el("hdMenu").addEventListener("click",()=>{sheet("メニュー",b=>{const tags=mk("button","sub","タグの管理");tags.addEventListener("click",manageTags);b.append(tags);if(S.cur){const a=mk("button","sub","記録に戻る");a.addEventListener("click",()=>{closeSheet();showMain()});b.append(a)}const n=mk("button","sub","ノートを開く");n.addEventListener("click",()=>{closeSheet();showNote()});b.append(n);const stock=mk("button","sub","店舗・貯玉管理");stock.addEventListener("click",()=>{const from=!el("scNote").classList.contains("hide")?"note":!el("scMain").classList.contains("hide")?"main":!el("scSetup").classList.contains("hide")?"setup":stockFrom;closeSheet();showStock(from)});b.append(stock);if(!S.cur){const s=mk("button","sub","新しく打ち始める");s.addEventListener("click",()=>{closeSheet();showSetup()});b.append(s)}})});
 
 /* ---------- 開始 ---------- */
 document.querySelectorAll("[data-lend]").forEach(b=>b.addEventListener("click",()=>{el("stLend").value=b.dataset.lend}));
