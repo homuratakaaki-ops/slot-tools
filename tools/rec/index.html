@@ -292,6 +292,9 @@ textarea{min-height:80px;resize:vertical}
 #stMachineChange,#stRateChange{min-height:44px;padding:6px 10px}
 #stSelectedName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 #stAccount{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#stAccount.on{display:flex;align-items:center;justify-content:center;gap:4px}
+#stAccount .st-account-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stAccount.on::after{content:"›";flex:none}
 #stAccountSlot:not(:empty){margin-top:8px}
 #stAccountInfo{margin-top:6px}
 #stRateLine{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}
@@ -1449,7 +1452,7 @@ function acctSheet(a){sheet("口座",b=>{
 let acctStartChoice=null,acctStartReviewed=false,acctStartWithoutStore=false;
 function acctSelectStart(a){
   acctStartChoice=a?{...a,day:jstDay(),autoMedal:acctHandH(a)}:null;acctStartReviewed=false;
-  el("stAccount").textContent=a?a.shop+"／"+a.cond.label:"店舗から選ぶ ›";
+  if(a)el("stAccount").replaceChildren(mk("span","st-account-name",a.shop+"／"+a.cond.label));else el("stAccount").textContent="店舗から選ぶ ›";
   el("stAccount").classList.toggle("on",!!a);el("stAccount").setAttribute("aria-pressed",String(!!a));
   el("stAccountInfo").textContent=a?acctSummary(a)+"／貸出 "+a.cond.lend+"枚／1回 "+(a.cond.replayUnit??a.cond.lend)+"枚／手持ち "+acctMedals(acctHandH(a)):"";
   el("stStockRow").classList.toggle("hide",!!a);el("stStockHint").classList.toggle("hide",!!a);
