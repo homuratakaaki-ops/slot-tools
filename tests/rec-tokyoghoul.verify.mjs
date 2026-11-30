@@ -328,6 +328,30 @@ async function main(){
       assert.match(await ev('return document.querySelector("#shBody .setup + .hint").textContent'),/^ジャッジメント後は実6／液晶0が基本です。/);
     });
     await test('ticket-match',async()=>{await start();await hit();await duel('鯱');assert.equal((await state()).ticket,false);await duel('有馬貴将');assert.equal((await state()).ticket,true);await grid('AT 終了');assert.match(await ev('return document.querySelector("#shFoot").textContent'),/有馬ジャッジメントへ（有馬勝利）/)});
+    await test('ED-cards-presentation-360-390',async()=>{
+      for(const w of [360,390]){
+        await width(w);await start();await hit();await grid('エンディング');await cards();
+        const rows=await ev(`return __rec.MACHINES.tokyoghoul.edCards.cats.map(o=>{
+          const box=document.querySelector('[data-count="'+o.k+'"]').closest('.ed-tile'),title=box.querySelector('.ed-tile-title'),names=box.querySelector('.ed-tile-names'),style=getComputedStyle(title);
+          return {key:o.k,tone:o.tone,classes:box.className,border:getComputedStyle(box).borderTopWidth,label:title.textContent,font:parseFloat(style.fontSize),weight:Number(style.fontWeight),count:box.querySelector('[data-count]').textContent,names:names?.textContent||null,expectedNames:o.names||null,details:box.querySelectorAll('details,summary').length,buttons:[...box.querySelectorAll('button')].map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height,e.getAttribute('aria-label')]}),text:[title,...(names?[names]:[])].map(e=>{const c=getComputedStyle(e);return {overflow:c.textOverflow,overflowY:c.overflowY,whiteSpace:c.whiteSpace,width:e.clientWidth,scroll:e.scrollWidth,height:e.clientHeight,scrollHeight:e.scrollHeight}})}});`);
+
+        assert.equal(rows.length,14);assert.deepEqual(rows.map(r=>r.tone),['white','white','blue','blue','red','red','bronze','bronze','bronze','bronze','silver','gold','gold','rainbow']);
+        for(const r of rows){assert.ok(r.classes.includes('ed-tile-'+r.tone));assert.equal(r.border,'1px');assert.ok(r.font>=20&&r.font<=22&&r.weight>=700);assert.equal(r.names,r.expectedNames);assert.equal(r.count,'0');assert.equal(r.details,0);for(const [bw,bh,label] of r.buttons){assert.equal(bw,44);assert.equal(bh,44);assert.ok(label.startsWith(r.label))}for(const t of r.text){assert.notEqual(t.overflow,'ellipsis');assert.notEqual(t.whiteSpace,'nowrap');assert.equal(t.overflowY,"visible");assert.ok(t.scroll<=t.width,JSON.stringify({label:r.label,...t}))}}
+        assert.equal(rows[0].names,'金木・霧嶋・笛口・永近・西尾・月山');
+        assert.equal(await ev('return document.querySelector("#shBody").textContent.includes("キャラ名")'),false);
+        assert.equal(await ev('return document.querySelector("#shBody").scrollWidth<=document.querySelector("#shBody").clientWidth&&document.documentElement.scrollWidth<=innerWidth'),true);
+        fs.writeFileSync(path.join(h.artifacts,'ed-cards-'+w+'-metrics.json'),JSON.stringify(rows,null,2));
+        await pause(1800);
+        for(const [position,fraction] of [['top',0],['middle',0.5],['bottom',1]]){await ev('const b=document.querySelector("#shBody");b.scrollTop=(b.scrollHeight-b.clientHeight)*'+fraction);await snapshot('ed-cards-'+w+'-'+position)}
+      }
+    });
+    await test('ED-cards-reload-and-correction-style',async()=>{
+      await start();await hit();await grid('エンディング');await cards();for(let i=0;i<3;i++)await realClick('[data-ed-plus="edWhiteW"]');await realClick('[data-ed-minus="edWhiteW"]');
+      const check=async()=>assert.deepEqual(await ev('return [document.querySelector("[data-count=edWhiteW]").textContent,document.querySelector("[data-total=edWhiteW]").textContent]'),['2','累計 2']);
+      await check();await close();await cards();await check();await close();await h.open('/empty');await h.open(page);await cards();await check();await close();
+      await end({next:'有馬ジャッジメントへ（エンディング後）'});await fail();await hit();await grid('エンディング');await cards();assert.equal(await ev('return document.querySelector("[data-count=edWhiteW]").textContent'),'0');await close();
+      await previousEd();assert.equal(await ev('return document.querySelectorAll(".ed-tile").length'),14);assert.equal(await ev('return document.querySelectorAll("#shBody details").length'),0);await close();
+    });
     await test('ED-counts',async()=>{await start();await hit();await grid('エンディング');await snapshot('ed-390');await cards();await minus('edWhiteW');assert.equal((await state()).edRuns[0].counts.edWhiteW||0,0);for(let i=0;i<3;i++)await plus('edWhiteW');await minus('edWhiteW');await input('#shBody textarea','EDメモ');const n=(await state()).events.length;await close();await cards();assert.equal((await state()).edRuns[0].counts.edWhiteW,2);assert.equal((await state()).events.length,n);await snapshot('ed-cards-390');await close();await end({next:'有馬ジャッジメントへ（エンディング後）'});assert.match((await state()).events.find(e=>e.type==='edSum').text,/計2枚/);await fail();await hit();await grid('エンディング');await cards();assert.equal(await ev('return document.querySelector("[data-count=edWhiteW]").textContent'),'0');assert.equal(await ev('return document.querySelector("[data-total=edWhiteW]").textContent'),'累計 2')});
     await test('ED-scope',async()=>{for(const [opts,want] of [[{},2],[{dai:'124'},0],[{shop:'別店'},0],[{dai:''},0]]){await start({sessions:[edSession],...opts});assert.equal(await ev('return __rec.edTotals(__rec.S.cur).edWhiteW||0'),want)}const other=structuredClone(edSession);other.startAt='2020-01-01T00:00:00Z';await start({sessions:[other]});assert.equal(await ev('return __rec.edTotals(__rec.S.cur).edWhiteW||0'),0)});
     await test('undo-table',async()=>{
