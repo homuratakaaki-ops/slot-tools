@@ -18,7 +18,10 @@ tgCurrent.atExtras[0].nums[0].label=tgBase.atExtras[0].nums[0].label;
 tgCurrent.atExtras[0].nums[0].showWhen=tgBase.atExtras[0].nums[0].showWhen;
 assert.equal(tgCurrent.extras[0].memo,false);tgCurrent.extras[0].memo=tgBase.extras[0].memo;
 tgCurrent.extras[0].items.forEach(it=>it.groups.forEach(g=>g.options.forEach(o=>{delete o.hl;delete o.hc})));
-assert.deepEqual(tgCurrent,tgBase,'Tokyo Ghoul definition is unchanged outside the v0.6 reward/menu fields');
+assert.equal(tgCurrent.edCards.style,'cards');
+delete tgCurrent.edCards.style;
+tgCurrent.edCards.cats.forEach(o=>{delete o.tone});
+assert.deepEqual(tgCurrent,tgBase,'Tokyo Ghoul definition is unchanged outside the v0.6 reward/menu and v0.7 ED presentation fields');
 
 const expose=s=>s.replace('\n})();\n</script>','\nwindow.__v={doImport,toChecker,sendToChecker};\n})();\n</script>');
 const h=await harness({[page]:expose(source),[base]:expose(baseline)},'regression');
