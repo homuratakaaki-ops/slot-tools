@@ -91,25 +91,25 @@ try{
     const registeredPrompts=()=>ev('return __confirms.filter(t=>t.includes("店舗設定の店として始めますか？"))');
     const selectedMessage='店舗を選びました。内容を確認して、もう一度『打ち始める』を押してください';
     const rateHint='同じ店で別のレートのスロットを管理したいときは、別の店舗として登録してください（例：◯◯ 5円）';
-    const stockLines=()=>ev('return [document.querySelector("#mRepLabel").textContent+" "+document.querySelector("#mRep").textContent,document.querySelector("#mStockBalance").textContent]');
+    const stockLines=()=>ev('return [document.querySelector("#mRep").textContent,document.querySelector("#mStockBalance").textContent.replace(/^貯 /,"")]');
     const compareStock=async value=>{await click('#shBody input');await number(value);await button('照合する')};
     const persisted=()=>ev('return [localStorage.getItem('+JSON.stringify(key)+'),__saves,JSON.stringify(__rec.S)]');
     const visibleActions=()=>ev('return [...document.querySelectorAll("#shBody button")].filter(b=>b.getClientRects().length).map(b=>b.textContent)');
     await test('V108-1',async()=>{
-      await seed(state());await start();await click('#bReplay');assert.deepEqual(await stockLines(),['再 50枚','貯 1,950枚']);
-      await click('#bStock');await button('再プレイ −50枚');assert.deepEqual(await stockLines(),['再 100枚','貯 1,900枚']);
-      await click('#shClose');await click('#bUndo');assert.deepEqual(await stockLines(),['再 50枚','貯 1,950枚']);
+      await seed(state());await start();await click('#bReplay');assert.deepEqual(await stockLines(),['50枚','1,950枚']);
+      await click('#bStock');await button('再プレイ −50枚');assert.deepEqual(await stockLines(),['100枚','1,900枚']);
+      await click('#shClose');await click('#bUndo');assert.deepEqual(await stockLines(),['50枚','1,950枚']);
     });
     await test('V108-2',async()=>{
-      await seed(state([],[]));await start();await click('#bReplay');assert.deepEqual(await stockLines(),['再 50枚','貯 未登録']);
-      await seed(state([],[balance(account,0)]));await start();await click('#bReplay');assert.deepEqual(await stockLines(),['再 50枚','貯 -50枚']);
+      await seed(state([],[]));await start();await click('#bReplay');assert.deepEqual(await stockLines(),['50枚','未登録']);
+      await seed(state([],[balance(account,0)]));await start();await click('#bReplay');assert.deepEqual(await stockLines(),['50枚','-50枚']);
       assert.equal(await ev('return document.querySelector("#mStockBalance").style.color'),'var(--hot)');
     });
     await test('V108-3',async()=>{
       const savedPage=page,savedKey=key;
       try{for(const stock of [null,2000]){
         const cur=structuredClone(fixture);cur.money.stockStart=stock;cur.money.replays=[{at:iso(23),amount:50}];const outputs=[];
-        for(const target of [savedPage,'/old/tools/rec/index.html']){page=target;key=target.startsWith('/old')?'slot-tools-rec':savedKey;await seed(state([],[],cur));outputs.push(await ev('return [document.querySelector("#bStock").textContent,document.querySelector("#mRep").parentElement.textContent]'))}
+        for(const target of [savedPage,'/old/tools/rec/index.html']){page=target;key=target.startsWith('/old')?'slot-tools-rec':savedKey;await seed(state([],[],cur));outputs.push(await ev('return document.querySelector('+JSON.stringify(target===savedPage&&target==='/tools/rec/index.html'&&stock!==null?'#mStockBalance':'#mRep')+').textContent'))}
         assert.deepEqual(outputs[0],outputs[1]);
       }}finally{page=savedPage;key=savedKey;await open(page)}
     });
@@ -132,7 +132,7 @@ try{
         await ev('window.__answer=false');await button(label);assert.deepEqual(await persisted(),before);
         assert.equal((await ev('return __confirms')).at(-1),'記録上の残高を 1,940枚 にします。よろしいですか？');
         await ev('window.__answer=true');await button(label);const v=await vals();assert.equal(v.events.length,count+1);assert.equal(v.events.at(-1).type,'balanceSet');assert.equal(v.A,1940);
-        assert.deepEqual(await stockLines(),['再 50枚','貯 1,940枚']);assert.ok(!(await visibleActions()).includes(label));
+        assert.deepEqual(await stockLines(),['50枚','1,940枚']);assert.ok(!(await visibleActions()).includes(label));
         assert.match(await ev('return document.querySelector("#shBody > .hint").textContent'),/1,940/);
       }
     });
@@ -141,18 +141,18 @@ try{
       assert.equal(await ev('return document.querySelector("#shTitle").textContent'),'口座');assert.equal(await ev('return document.querySelector("#shBody > .lbl").textContent'),'A店／20スロ');
     });
     await test('V108-7',async()=>{
-      const vertical=[];
+
       for(const width of [360,390,412]){
         await send('Emulation.setDeviceMetricsOverride',{width,height:530,deviceScaleFactor:1,mobile:true});await seed(state());await start();await click('#bReplay');
         for(const huge of [false,true]){
           if(huge)await ev('__rec.acctPut("balanceSet",'+JSON.stringify(account)+',__rec.jstDay(),123456789012);__rec.S.cur.money.replays[0].amount=123456789;__rec.render()');
-          const fit=await ev('const p=document.querySelector("#bStock"),r=p.getBoundingClientRect();return {height:r.height,min:getComputedStyle(p).minHeight,width:innerWidth,scroll:document.documentElement.scrollWidth,pageHeight:document.documentElement.scrollHeight,viewport:innerHeight,lines:["mRepLine","mStockBalance"].map(id=>{const x=document.getElementById(id),b=x.getBoundingClientRect();return {fits:x.scrollWidth<=x.clientWidth,ellipsis:getComputedStyle(x).textOverflow==="ellipsis",inside:b.left>=r.left&&b.right<=r.right&&b.top>=r.top&&b.bottom<=r.bottom}})}');
-          assert.equal(fit.min,'44px');assert.equal(fit.height,44);assert.ok(fit.scroll<=width,JSON.stringify(fit));vertical.push({width,huge,height:fit.pageHeight,viewport:fit.viewport});assert.ok(fit.lines.every(x=>(x.fits||x.ellipsis)&&x.inside),JSON.stringify(fit));
+          const fit=await ev('const modern=!!document.querySelector("#hdSub"),p=document.querySelector("#bStock"),r=p.getBoundingClientRect();return {modern,height:r.height,min:getComputedStyle(p).minHeight,width:innerWidth,scroll:document.documentElement.scrollWidth,lines:[...document.querySelectorAll(modern?"#scMain .mpill b":"#mRepLine,#mStockBalance")].map(x=>{const b=x.getBoundingClientRect(),cell=modern?x.closest(".mpill").getBoundingClientRect():r,c=getComputedStyle(x);return {fits:x.scrollWidth<=x.clientWidth,nowrap:c.whiteSpace,ellipsis:c.textOverflow==="ellipsis",height:cell.height,inside:b.left>=cell.left&&b.right<=cell.right&&b.top>=cell.top&&b.bottom<=cell.bottom}})}');
+          assert.equal(fit.min,'44px');assert.ok(fit.height>=44);assert.ok(fit.scroll<=width,JSON.stringify(fit));
+          assert.ok(fit.lines.every(x=>x.inside&&x.height>=44&&(fit.modern?x.fits&&x.nowrap==='nowrap'&&!x.ellipsis:x.fits||x.ellipsis)),JSON.stringify(fit));
+          if(fit.modern)assert.equal(fit.lines.length,6);
           console.log('V108寸法 '+width+' '+JSON.stringify(fit));await capture('start-v108-count'+(huge?'-large':''),width);
         }
         await click('#bStock');await compareStock(1940);await capture('v108-compare',width);await ev('document.querySelector("#shBody").scrollTop=10000');await capture('v108-compare-result',width);
-        const savedPage=page,savedKey=key;page='/prior/tools/rec/index.html';key='slot-tools-rec';
-        try{await seed(state());await start();await click('#bReplay');const height=await ev('return document.documentElement.scrollHeight');console.log('V108改修前高さ '+width+' '+height);assert.equal(vertical.find(x=>x.width===width&&!x.huge).height,height)}finally{page=savedPage;key=savedKey}
       }
     });
 

@@ -99,11 +99,11 @@ async function main(){
       assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),true);
       assert.equal(await ev('return document.querySelector("#shBody").textContent.includes("上のカウンターの数字を直接タップしても直せます。")'),false);
     });
-    await test('rare-counter-hint-karakuri2-visible',async()=>{
+    await test('rare-counter-hint-karakuri2-hidden',async()=>{
       await seed(page);await button('からくりサーカス2','#scSetup');await click('#stStart');
       assert.equal((await state()).machineId,'karakuri2');await grid('レア役');
       assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),true);
-      assert.equal(await ev('const hint=document.querySelector("#shBody > .hint");return hint?.textContent==="上のカウンターの数字を直接タップしても直せます。"&&hint.getClientRects().length>0&&getComputedStyle(hint).visibility==="visible"'),true);
+      assert.equal(await ev('return document.querySelector("#shBody").textContent.includes("上のカウンターの数字を直接タップしても直せます。")'),false);
     });
     await test('v04-grid-rares-add',async()=>{
       await start();
@@ -119,7 +119,7 @@ async function main(){
       await grid('🍉加算');assert.deepEqual(await ev('return [...document.querySelectorAll("#shBody .opts button")].map(b=>b.textContent)'),['+10','+100','+600（MAX）']);
       const before=(await state()).lcdG;await button('+100');assert.equal((await state()).lcdG,before+100);assert.equal((await state()).events.at(-1).text,'🍉加算 +100');assert.match(await ev('return document.querySelector("#log").textContent'),/🍉加算 \+100/);await undo();assert.equal((await state()).lcdG,before);
       await grid('🍉加算');await button('+600（MAX）');assert.equal((await state()).lcdG,before+600);assert.equal((await state()).events.at(-1).add,600);assert.equal((await state()).events.at(-1).text,'🍉加算 +600');await undo();assert.equal((await state()).lcdG,before);
-      for(const mode of ['normal','cz','at']){if(mode==='cz')await hit('レミニセンス');if(mode==='at')await success();assert.equal(await ev('return document.querySelector("#rareCounts").getClientRects().length'),0)}
+      for(const mode of ['normal','cz','at']){if(mode==='cz')await hit('レミニセンス');if(mode==='at')await success();assert.equal(await ev('return document.querySelector("#rareCounts")?.getClientRects().length??0'),0)}
       for(const w of [390,360]){
         await width(w);await start();const normal=await ev('return {width:innerWidth,scroll:document.documentElement.scrollWidth,buttons:[...document.querySelectorAll("#gridRows button")].map(b=>b.getBoundingClientRect().height)}');assert.equal(normal.width,w);assert.ok(normal.scroll<=w);assert.ok(normal.buttons.every(h=>h>=44));fs.writeFileSync(path.join(h.artifacts,'v04-normal-'+w+'-dimensions.json'),JSON.stringify(normal,null,2));await snapshot('v04-normal-'+w);await grid('レア役');
         const rows=await ev('return [...document.querySelectorAll("#shBody .opts")].map(row=>[...row.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect(),s=getComputedStyle(b);return {text:b.textContent,cls:b.className,x:r.x,y:r.y,h:r.height,color:s.color,bg:s.backgroundColor}}))');
