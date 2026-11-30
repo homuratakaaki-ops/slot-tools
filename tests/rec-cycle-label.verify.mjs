@@ -58,16 +58,16 @@ async function open(page='/tools/rec/index.html',width=390){
 const clearAll=()=>ev(`localStorage.clear();`);
 const shot=async name=>{const s=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(artifacts,name+'.png'),Buffer.from(s.data,'base64'));};
 // 開始画面：汎用の c3 欄（見出し行・2択・入力）
-const setupInfo=()=>ev(`const row=document.querySelector('#stFields .cycle-label-row');
-  const inputs=[...document.querySelectorAll('#stFields input')];
-  if(!row)return {row:null,labels:[...document.querySelectorAll('#stFields .lbl')].map(l=>l.textContent),inputs:inputs.length};
+const setupInfo=()=>ev(`const row=document.querySelector('#stCycleOptions .cycle-label-options');
+  const inputs=[...document.querySelectorAll('#stNumbers [data-setup-field=c3] input')];
+  if(!row)return {row:null,labels:[...document.querySelectorAll('#stNumbers [data-setup-field] .lbl,#stFields .lbl')].map(l=>l.textContent),inputs:inputs.length};
   const r=row.getBoundingClientRect(),btns=[...row.querySelectorAll('button')];
-  const title=row.querySelector('span');const range=document.createRange();range.selectNodeContents(title);
+  const title=document.querySelector('#stNumbers [data-setup-field=c3] .lbl span');const range=document.createRange();range.selectNodeContents(title);
   return {row:true,title:title.textContent,lines:range.getClientRects().length,rowH:Math.round(r.height),rowRight:Math.round(r.right),W:innerWidth,
     buttons:btns.map(b=>{const q=b.getBoundingClientRect();return {t:b.textContent,on:b.classList.contains('on'),pressed:b.getAttribute('aria-pressed'),w:Math.round(q.width),h:Math.round(q.height),top:Math.round(q.top)};}),
     input:inputs[0]?inputs[0].value:null,scroll:document.documentElement.scrollWidth-innerWidth};`);
-const clickSeg=v=>ev(`document.querySelector('#stFields .cycle-label-row button[data-value="${v}"]').click();`);
-const typeC3=v=>ev(`const i=document.querySelector('#stFields input');i.value=${JSON.stringify(v)};i.dispatchEvent(new Event('input',{bubbles:true}));`);
+const clickSeg=v=>ev(`document.querySelector('#stCycleOptions .cycle-label-options button[data-value="${v}"]').click();`);
+const typeC3=v=>ev(`const i=document.querySelector(location.pathname==='/old/tools/rec/index.html'?'#stFields input':'#stNumbers [data-setup-field=c3] input');i.value=${JSON.stringify(v)};i.dispatchEvent(new Event('input',{bubbles:true}));`);
 // 開始には機種名とレートが要る（汎用は一覧にない名前を入れる）
 const start=()=>ev(`const set=(id,v)=>{const i=document.getElementById(id);if(!i.value){i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));}};
   set('stMachine','テスト汎用台');set('stLend','46');document.getElementById('stStart').click();
@@ -89,7 +89,7 @@ try{
   await send('Page.enable');await send('Runtime.enable');
   await send('Page.addScriptToEvaluateOnNewDocument',{source:`window.confirm=()=>true;window.alert=()=>{};window.addEventListener('error',e=>(window.__errs=window.__errs||[]).push(e.message));`});
 
-  // 1. 既定は「周期」。2択が見出し行の右、1行・44px 以上・はみ出しなし（360/390/412）
+  // 1. 既定は「周期」。2択が数字欄の直下、1行・44px 以上・はみ出しなし（360/390/412）
   await send('Page.navigate',{url:origin+'/tools/rec/index.html'});await pause(300);await clearAll();
   for(const width of [360,390,412]){
     await open(undefined,width);
@@ -100,10 +100,10 @@ try{
     assert.ok(s.buttons.every(b=>b.h>=44),'2択の高さ44px以上 '+JSON.stringify(s.buttons));
     assert.equal(new Set(s.buttons.map(b=>b.top)).size,1,'2択が折り返さない');
     assert.ok(s.rowRight<=s.W&&s.scroll<=0,'はみ出しなし '+JSON.stringify(s));
-    await ev(`document.querySelector('#stFields .cycle-label-row').scrollIntoView({block:'center'});`);await shot('setup-cycle-'+width);
+    await ev(`document.querySelector('#stCycleOptions .cycle-label-options').scrollIntoView({block:'center'});`);await shot('setup-cycle-'+width);
     console.log('MEASURE '+JSON.stringify({width,rowH:s.rowH,buttons:s.buttons.map(b=>[b.w,b.h])}));
   }
-  console.log('PASS 1: 既定「周期」、2択は見出し行の右に1行で並ぶ、44px 以上、360/390/412 ではみ出しなし');
+  console.log('PASS 1: 既定「周期」、2択は数字欄の直下に1行で並ぶ、44px 以上、360/390/412 ではみ出しなし');
 
   // 2. 入力 3 → スルー → 周期 → スルー：入力値は 3 のまま（換算しない）、見出しだけ変わる、設定は localStorage
   await open();
@@ -111,7 +111,7 @@ try{
   await clickSeg('through');let s=await setupInfo();
   assert.equal(s.title,'スルー');assert.equal(s.input,'3');assert.deepEqual(s.buttons.map(b=>b.on),[false,true]);
   assert.equal(await ev(`return localStorage.getItem('${PREF}');`),'through');
-  await ev(`document.querySelector('#stFields .cycle-label-row').scrollIntoView({block:'center'});`);await shot('setup-through-390');
+  await ev(`document.querySelector('#stCycleOptions .cycle-label-options').scrollIntoView({block:'center'});`);await shot('setup-through-390');
   await clickSeg('cycle');s=await setupInfo();assert.equal(s.title,'周期');assert.equal(s.input,'3');
   assert.equal(await ev(`return localStorage.getItem('${PREF}');`),'cycle');
   await clickSeg('through');

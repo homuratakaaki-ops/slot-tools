@@ -273,6 +273,32 @@ textarea{min-height:80px;resize:vertical}
 #scStock .stock-card .stock-value-pachi{color:var(--pachi)}
 #scStock .stock-card .stock-count{color:var(--ink)}
 #scStock .stock-card .stock-unset{color:var(--dim)}
+/* 着席画面専用（共通UI 段2） */
+#scSetup{padding-bottom:var(--st-start-height,96px)}
+#scSetup .st-group{margin-bottom:16px}
+#scSetup .st-heading{font-size:13px;font-weight:700;color:var(--label);margin-bottom:8px}
+#scSetup .lbl{color:var(--label)}
+#scSetup .hint{font-weight:400;color:var(--dim)}
+#scSetup .num{font-size:20px;font-weight:800;color:var(--ink)}
+#scSetup .num::placeholder{font-size:14px;font-weight:400;color:var(--dim)}
+#scSetup .st-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+#scSetup .two>div,#scSetup .st-two>div{min-width:0}
+#scSetup .st-two>.hide{display:none}
+#scSetup .st-two .lbl{margin-top:0!important;white-space:nowrap}
+#scSetup .st-two .lbl>.hint{display:block;white-space:normal}
+#scSetup #stStockRow{align-items:center;margin-top:12px}
+#scSetup #stStockRow .hint{display:inline}
+#stSelected{display:flex;align-items:center;gap:8px;margin-top:8px}
+#stMachineChange,#stRateChange{min-height:44px;padding:6px 10px}
+#stSelectedName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#stAccount{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#stAccountSlot:not(:empty){margin-top:8px}
+#stAccountInfo{margin-top:6px}
+#stRateLine{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}
+#stCycleOptions:not(:empty){display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--label);font-size:12px}
+#stStartBox{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 0;z-index:2}
+#scSetup.st-editing #stStartBox{position:static}
+#scSetup #stSelected.hide{display:none}
 </style>
 </head>
 <body>
@@ -283,35 +309,44 @@ textarea{min-height:80px;resize:vertical}
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
 
   <section id="scSetup" class="setup hide">
-    <div class="lbl">機種</div>
-    <div class="recent" id="stMachines"></div>
-    <input id="stMachine" placeholder="一覧にない機種は名前を入力（汎用で記録）" autocomplete="off" style="margin-top:8px">
-    <div class="two" style="margin-top:8px">
-      <div><div class="lbl">店名<span class="hint" style="font-weight:400;opacity:.8;margin-left:6px">任意</span></div><input id="stShop" placeholder="前回の店名が入ります" autocomplete="off"></div>
-      <div><div class="lbl">台番号<span class="hint" style="font-weight:400;opacity:.8;margin-left:6px">任意</span></div><input id="stDai" inputmode="numeric" placeholder="例：1107" autocomplete="off"></div>
+    <div class="st-group"><div class="st-heading">機種</div>
+      <div class="recent" id="stMachines"></div>
+      <input id="stMachine" placeholder="一覧にない機種は名前を入力（汎用で記録）" autocomplete="off" style="margin-top:8px">
+      <div id="stSelected" class="hide"><span id="stSelectedName"></span><button id="stMachineChange">変更</button></div>
     </div>
-    <div class="lbl">レート（1000円で何枚）</div>
-    <div class="opts"><button class="q4" data-lend="46">46</button><button class="q4" data-lend="47">47</button><button class="q4" data-lend="50">50</button><button class="q4" data-lend="52">52</button></div>
-    <input id="stLend" class="num" inputmode="numeric" style="margin-top:6px" placeholder="52">
-    <div class="two" style="margin-top:12px">
-      <div><div class="lbl">開始 実G</div><input id="stRealG" class="num" inputmode="numeric" placeholder="0"></div>
-      <div id="stLcdWrap"><div class="lbl">開始 液晶G</div><input id="stLcdG" class="num" inputmode="numeric" placeholder="0"></div>
+    <div class="st-group"><div class="st-heading">店舗・台</div>
+      <div class="two">
+        <div id="stShopCell"><div class="lbl">店名<span class="hint"> 任意</span></div><input id="stShop" placeholder="前回の店名が入ります" autocomplete="off"></div>
+        <div><div class="lbl">台番号<span class="hint"> 任意</span></div><input id="stDai" inputmode="numeric" placeholder="例：1107" autocomplete="off"></div>
+      </div>
+      <div id="stAccountSlot"></div><div id="stAccountSummary"></div>
+      <div id="stRate"><div id="stRateLine">レート <span id="stRateValue"></span><button id="stRateChange" aria-expanded="false">変える</button></div>
+        <div id="stRateFields" class="hide">
+          <div class="opts"><button class="q4" data-lend="46">46</button><button class="q4" data-lend="47">47</button><button class="q4" data-lend="50">50</button><button class="q4" data-lend="52">52</button></div>
+          <input id="stLend" class="num" inputmode="numeric" style="margin-top:6px" placeholder="未入力">
+        </div>
+      </div>
     </div>
-    <div id="stFields"></div>
-    <div class="lbl" style="margin-top:12px">台の総回転数（開始時・データ画面の値）<span class="hint" id="stTotalHint" style="font-weight:400;opacity:.8;margin-left:6px">任意</span></div>
-    <input id="stTotal" class="num" inputmode="numeric" placeholder="0">
-    <div class="lbl" style="margin-top:12px">想定期待値（円）</div>
-    <input id="stExp" class="num" inputmode="numeric" placeholder="2000">
-    <div style="margin-top:12px">
-      <div><div class="lbl">持ちメダル（元から手元に）</div><input id="stMedal" class="num" inputmode="numeric" placeholder="0"></div>
+    <div class="st-group"><div class="st-heading">打ち始めの状況</div>
+      <div id="stNumbers" class="st-two">
+        <div><div class="lbl">開始 実G</div><input id="stRealG" class="num" inputmode="numeric" placeholder="未入力"></div>
+        <div id="stLcdWrap"><div class="lbl">開始 液晶G</div><input id="stLcdG" class="num" inputmode="numeric" placeholder="未入力"></div>
+        <div><div class="lbl">台の総回転数</div><div class="hint" id="stTotalHint">任意</div><input id="stTotal" class="num" inputmode="numeric" placeholder="未入力"></div>
+      </div>
+      <div id="stCycleOptions"></div><div id="stFields"></div>
     </div>
-    <div class="lbl" style="margin-top:12px">貯メダル残高（おろす前）<span class="hint"> 任意</span></div>
-    <input id="stStock" class="num" inputmode="numeric" placeholder="未入力">
-    <div class="hint">打ち始めに貯メダルからおろす分も、打ち始めてから「再プレイ」ボタンで記録します。</div>
-    <div class="lbl">打ち始めのメモ</div>
-    <textarea id="stNote" placeholder="リセット / 3スルー など" style="min-height:60px"></textarea>
-    <div class="err hide" id="stErr"></div>
+    <div class="st-group"><div class="st-heading">期待値・メダル</div>
+      <div class="st-two">
+        <div><div class="lbl">想定期待値（円）</div><input id="stExp" class="num" inputmode="numeric" placeholder="未入力"></div>
+        <div><div class="lbl">持ちメダル</div><input id="stMedal" class="num" inputmode="numeric" placeholder="未入力"><div class="hint">元から手元に</div></div>
+      </div>
+      <div id="stStockRow" class="st-two"><div class="lbl">貯メダル残高<span class="hint"> 任意</span></div><input id="stStock" class="num" inputmode="numeric" placeholder="未入力"></div>
+      <div id="stStockHint" class="hint">打ち始めに貯メダルからおろす分も、打ち始めてから「再プレイ」ボタンで記録します。</div>
+    </div>
+    <div class="st-group"><button id="stNoteOpen" class="wide">＋ 打ち始めのメモ</button><textarea id="stNote" class="hide" placeholder="リセット / 3スルー など" style="min-height:60px"></textarea></div>
+    <div id="stStartBox"><div class="err hide" id="stErr"></div>
     <button class="go wide" id="stStart" style="background:var(--accent);border-color:var(--accent);color:#1A1509;font-weight:700;padding:15px;margin-top:16px">打ち始める</button>
+    </div>
   </section>
 
   <section id="scMain" class="hide">
@@ -1414,18 +1449,20 @@ function acctSheet(a){sheet("口座",b=>{
 let acctStartChoice=null,acctStartReviewed=false,acctStartWithoutStore=false;
 function acctSelectStart(a){
   acctStartChoice=a?{...a,day:jstDay(),autoMedal:acctHandH(a)}:null;acctStartReviewed=false;
-  el("stAccount").textContent=a?a.shop+"／"+a.cond.label:"店舗を選ぶ";
+  el("stAccount").textContent=a?a.shop+"／"+a.cond.label:"店舗から選ぶ ›";
   el("stAccount").classList.toggle("on",!!a);el("stAccount").setAttribute("aria-pressed",String(!!a));
   el("stAccountInfo").textContent=a?acctSummary(a)+"／貸出 "+a.cond.lend+"枚／1回 "+(a.cond.replayUnit??a.cond.lend)+"枚／手持ち "+acctMedals(acctHandH(a)):"";
-  el("stStock").classList.toggle("hide",!!a);el("stStock").previousElementSibling.classList.toggle("hide",!!a);
+  el("stStockRow").classList.toggle("hide",!!a);el("stStockHint").classList.toggle("hide",!!a);
+  el("stShop").classList.toggle("hide",!!a);el("stRate").classList.toggle("hide",!!a);
+  el(a?"stShopCell":"stAccountSlot").append(el("stAccount"));
   el("stLend").readOnly=!!a;el("stShop").readOnly=!!a;
   document.querySelectorAll("[data-lend]").forEach(x=>x.disabled=!!a);
   if(a){el("stLend").value=a.cond.lend;el("stShop").value=a.shop;el("stMedal").value=acctHandH(a)??"";el("stStock").value=""}
+  updateSetupRate();
 }
 const acctStartButton=mk("button","wide dim","店舗を選ぶ");acctStartButton.id="stAccount";
 const acctStartInfo=mk("div","hint");acctStartInfo.id="stAccountInfo";
-const acctStartOptions=mk("div","opts");acctStartOptions.append(acctStartButton);
-el("stShop").closest(".two").before(acctStartOptions,acctStartInfo);
+el("stAccountSlot").append(acctStartButton);el("stAccountSummary").append(acctStartInfo);
 function acctChooseStartStore(st,after){
   const conds=st.conds.filter(c=>c.kind==="slot");
   if(!conds.length){toast("この店にはスロットの条件がありません。店舗設定で登録してください");return}
@@ -3703,11 +3740,11 @@ function editableSetupFields(w,d,values){
   });update();
 }
 function renderSetupFields(){
-  const d=MACHINES[pickedMachine||"generic"],w=el("stFields");w.innerHTML="";setupVals={};
+  const d=MACHINES[pickedMachine||"generic"],w=el("stFields");w.innerHTML="";el("stNumbers").querySelector("[data-setup-field]")?.remove();el("stCycleOptions").replaceChildren();setupVals={};
   el("stLcdWrap").classList.toggle("hide",d.lcdG===false);
-  el("stTotalHint").textContent=d.checker?"チェッカーに送るなら開始時も必要（AT込みの累計）":"任意";
+  el("stTotalHint").textContent=d.checker?"任意・チェッカーに送るなら開始時も必要（AT込みの累計）":"任意";
   if(d.vivy){setupVals.c3=1;el("stTotalHint").textContent="任意";vivySetupUI(true)}
-  if(d.setupEditable){editableSetupFields(w,d,setupVals);return}
+  if(d.setupEditable){editableSetupFields(w,d,setupVals);layoutSetupFields(d);return}
   d.setup.forEach(f=>{
     const cycleField=d===MACHINES.generic&&f.key==="c3";
     const lbl=mk("div","lbl",cycleField?"":f.label);lbl.style.marginTop="12px";
@@ -3729,14 +3766,32 @@ function renderSetupFields(){
       lbl.append(title,opts);
     }
     if(f.optional)lbl.append(mk("span","hint","任意"));
-    w.append(lbl);
-    if(f.type==="num"){const i=mk("input");i.className="num";i.setAttribute("inputmode","numeric");i.placeholder="0";i.addEventListener("input",()=>setupVals[f.key]=int(i.value));w.append(i)}
+    const box=mk("div");box.dataset.setupField=f.key;w.append(box);box.append(lbl);
+    if(f.type==="num"){const i=mk("input");i.className="num";i.setAttribute("inputmode","numeric");i.placeholder="0";i.addEventListener("input",()=>setupVals[f.key]=int(i.value));box.append(i)}
     else if(f.type==="select"){
       const row=optRow(f.options,(it,btn,wrap)=>{setupVals[f.key]=it;wrap.querySelectorAll("button").forEach(x=>x.classList.remove("on"));btn.classList.add("on")},f.options.length>6?"q4":"",f.optionLabels);
-      w.append(row);
+      box.append(row);
     }
   });
+  layoutSetupFields(d);
 }
+// Move existing controls, retaining their original value listeners.
+function layoutSetupFields(d){
+  const w=el("stFields"),c3=w.querySelector('[data-setup-field="c3"]');
+  if(c3){el("stNumbers").append(c3);const opts=c3.querySelector(".cycle-label-options");if(opts){el("stCycleOptions").append(mk("span","","表記"),opts);c3.querySelector(".lbl").classList.remove("cycle-label-row")}}
+  let pair=null;
+  d.setup.filter(f=>f.key!=="c3").forEach(f=>{const box=w.querySelector('[data-setup-field="'+f.key+'"]');if(!box)return;if(f.type!=="num"){pair=null;return}if(pair){const row=mk("div","st-two");pair.before(row);row.append(pair,box);pair=null}else pair=box});
+  el("scSetup").querySelectorAll(".num").forEach(i=>i.placeholder="未入力");
+}
+function setupMachineSelected(selected){el("stMachine").classList.toggle("hide",selected);el("stSelected").classList.toggle("hide",!selected);el("stSelectedName").textContent="選択中："+el("stMachine").value}
+function updateSetupRate(){el("stRateValue").textContent=(el("stLend").value||S.settings.lend)+"枚／1000円"}
+el("stMachineChange").addEventListener("click",()=>{setupMachineSelected(false);el("stMachine").focus()});
+el("stRateChange").addEventListener("click",()=>{const open=!el("stRateFields").classList.toggle("hide");el("stRateChange").setAttribute("aria-expanded",String(open))});
+el("stLend").addEventListener("input",updateSetupRate);
+el("stNoteOpen").addEventListener("click",()=>{el("stNote").classList.remove("hide");el("stNoteOpen").classList.add("hide");el("stNote").focus()});
+el("scSetup").addEventListener("focusin",e=>{if(!e.target.matches("input,textarea"))return;el("scSetup").classList.add("st-editing");const r=e.target.getBoundingClientRect(),v=window.visualViewport,top=v?.offsetTop||0,bottom=top+(v?.height||innerHeight);if(r.top<top||r.bottom>bottom)e.target.scrollIntoView({block:"center"})});
+el("scSetup").addEventListener("focusout",e=>{if(e.relatedTarget&&el("scSetup").contains(e.relatedTarget)&&e.relatedTarget.matches("input,textarea"))return;el("scSetup").classList.remove("st-editing")});
+new ResizeObserver(entries=>{const height=entries[0].target.getBoundingClientRect().height;if(height)el("scSetup").style.setProperty("--st-start-height",height+"px")}).observe(el("stStartBox"));
 function vivySetupUI(active){
   const label=el("stRealG").previousElementSibling;
   if(active&&!label.dataset.original)label.dataset.original=label.textContent;
@@ -3744,21 +3799,22 @@ function vivySetupUI(active){
 }
 function showSetup(){el("scStock").classList.add("hide");
   vivySetupUI(false);
+  setupMachineSelected(false);el("stRateFields").classList.add("hide");el("stRateChange").setAttribute("aria-expanded","false");el("stNote").classList.toggle("hide",!el("stNote").value);el("stNoteOpen").classList.toggle("hide",!!el("stNote").value);
   acctStartWithoutStore=false;
   el("scSetup").classList.remove("hide");el("scMain").classList.add("hide");el("scNote").classList.add("hide");
   el("hdTitle").textContent="実戦記録";el("hdSub").classList.add("hide");el("stLend").value=S.settings.lend;el("stShop").value=S.settings.lastShop||"";
   const w=el("stMachines");w.innerHTML="";pickedMachine=null;pickedMid=null;el("stCandidates").replaceChildren();
-  Object.keys(MACHINES).filter(k=>k!=="generic").forEach(k=>{const b=mk("button","",MACHINES[k].name);b.addEventListener("click",()=>{vivySetupUI(false);pickedMachine=k;const m=masterMachine({machine:MACHINES[k].name});pickedMid=m?.mid||null;el("stMachine").value=m?.name||MACHINES[k].name;el("stCandidates").replaceChildren();w.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderSetupFields()});w.append(b)});
+  Object.keys(MACHINES).filter(k=>k!=="generic").forEach(k=>{const b=mk("button","",MACHINES[k].name);b.addEventListener("click",()=>{vivySetupUI(false);pickedMachine=k;const m=masterMachine({machine:MACHINES[k].name});pickedMid=m?.mid||null;el("stMachine").value=m?.name||MACHINES[k].name;el("stCandidates").replaceChildren();w.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderSetupFields();setupMachineSelected(true)});w.append(b)});
   const names=Object.keys(MACHINES).filter(k=>k!=="generic").map(k=>machineKey({machine:MACHINES[k].name}));
   const seen=[];S.sessions.slice().reverse().forEach(s=>{const name=machineKey(s);if(s.machineId==="generic"&&!seen.includes(name)&&!names.includes(name))seen.push(name)});
-  seen.slice(0,4).forEach(m=>{const b=mk("button","",m);b.addEventListener("click",()=>{vivySetupUI(false);const found=masterMachine({machine:m});pickedMachine=found?.recDef||null;pickedMid=found?.mid||null;el("stMachine").value=m;el("stCandidates").replaceChildren();w.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderSetupFields()});w.append(b)});
+  seen.slice(0,4).forEach(m=>{const b=mk("button","",m);b.addEventListener("click",()=>{vivySetupUI(false);const found=masterMachine({machine:m});pickedMachine=found?.recDef||null;pickedMid=found?.mid||null;el("stMachine").value=m;el("stCandidates").replaceChildren();w.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderSetupFields();setupMachineSelected(true)});w.append(b)});
   acctSelectStart(null);renderSetupFields();
 }
 el("stMachine").addEventListener("input",()=>{vivySetupUI(false);pickedMid=null;if(pickedMachine){pickedMachine=null;el("stMachines").querySelectorAll("button").forEach(x=>x.classList.remove("on"));renderSetupFields()}});
 const stCandidates=machineCandidates(el("stMachine"),"slot",m=>{
   vivySetupUI(false);pickedMid=m.mid;pickedMachine=m.recDef||null;
   el("stMachines").querySelectorAll("button").forEach(b=>b.classList.toggle("on",!!m.recDef&&b.textContent===MACHINES[m.recDef].name));
-  renderSetupFields();
+  renderSetupFields();setupMachineSelected(true);
 });
 stCandidates.id="stCandidates";el("stMachine").after(stCandidates);
 // 台の見出し：機種名と、店名・台番号・開始時刻の2行
@@ -3768,7 +3824,7 @@ function showNote(){el("scStock").classList.add("hide");el("scSetup").classList.
 el("hdMenu").addEventListener("click",()=>{sheet("メニュー",b=>{const tags=mk("button","sub","タグの管理");tags.addEventListener("click",manageTags);b.append(tags);if(S.cur){const a=mk("button","sub","記録に戻る");a.addEventListener("click",()=>{closeSheet();showMain()});b.append(a)}const n=mk("button","sub","ノートを開く");n.addEventListener("click",()=>{closeSheet();showNote()});b.append(n);const stock=mk("button","sub","店舗・貯玉管理");stock.addEventListener("click",()=>{const from=!el("scNote").classList.contains("hide")?"note":!el("scMain").classList.contains("hide")?"main":!el("scSetup").classList.contains("hide")?"setup":stockFrom;closeSheet();showStock(from)});b.append(stock);if(!S.cur){const s=mk("button","sub","新しく打ち始める");s.addEventListener("click",()=>{closeSheet();showSetup()});b.append(s)}})});
 
 /* ---------- 開始 ---------- */
-document.querySelectorAll("[data-lend]").forEach(b=>b.addEventListener("click",()=>{el("stLend").value=b.dataset.lend}));
+document.querySelectorAll("[data-lend]").forEach(b=>b.addEventListener("click",()=>{el("stLend").value=b.dataset.lend;updateSetupRate()}));
 function acctRefreshStartDay(){
   if(acctStartChoice&&acctStartChoice.day!==jstDay()){
     acctAutoDeposit();
