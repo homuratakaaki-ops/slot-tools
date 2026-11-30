@@ -345,6 +345,28 @@ async function main(){
         for(const [position,fraction] of [['top',0],['middle',0.5],['bottom',1]]){await ev('const b=document.querySelector("#shBody");b.scrollTop=(b.scrollHeight-b.clientHeight)*'+fraction);await snapshot('ed-cards-'+w+'-'+position)}
       }
     });
+    await test('ED-names-unbroken-360-390',async()=>{
+      const expected=[['金木','霧嶋','笛口','永近','西尾','月山'],['芳村','四方','ウタ','イトリ','古間','入見'],['金木','霧嶋','笛口','ナキ','西尾','月山'],['亜門','篠原','滝澤','真戸（暁・呉緒）','丸手'],['金木','霧嶋（董香）','ヤモリ','霧嶋（絢都）'],['鯱','亜門','篠原','鈴屋']];
+      for(const w of [360,390]){
+        await width(w);await start();await hit();await grid('エンディング');await cards();
+        const rows=await ev(`return [...document.querySelectorAll('.ed-tile-names')].map(row=>({text:row.textContent,width:row.clientWidth,scroll:row.scrollWidth,names:[...row.querySelectorAll('.ed-tile-name')].map(token=>{const text=token.querySelector('.ed-tile-name-text'),range=document.createRange();range.selectNodeContents(text);const rects=[...range.getClientRects()];return {text:text.textContent,lines:new Set(rects.map(r=>r.top)).size,nowrap:getComputedStyle(token).whiteSpace,width:token.clientWidth,scroll:token.scrollWidth,left:token.getBoundingClientRect().left,right:token.getBoundingClientRect().right}})}));`);
+        assert.deepEqual(rows.map(r=>r.names.map(n=>n.text)),expected);
+        rows.forEach((r,i)=>{assert.equal(r.text,expected[i].join('・'));assert.ok(r.scroll<=r.width);for(const n of r.names){assert.equal(n.lines,1,JSON.stringify({w,...n}));assert.equal(n.nowrap,'nowrap');assert.ok(n.scroll<=n.width);assert.ok(n.left>=0&&n.right<=w)}});
+        assert.equal(rows[3].text,'亜門・篠原・滝澤・真戸（暁・呉緒）・丸手');
+        assert.equal(await ev('return document.querySelector("#shBody").scrollWidth<=document.querySelector("#shBody").clientWidth&&document.documentElement.scrollWidth<=innerWidth'),true);
+        fs.writeFileSync(path.join(h.artifacts,'ed-names-'+w+'-metrics.json'),JSON.stringify(rows,null,2));
+        await ev('document.querySelector("#shBody").scrollTop=0');await snapshot('ed-names-'+w+'-top');
+      }
+    });
+    await test('ED-names-oversized-fallback',async()=>{
+      await width(360);await start();await hit();await grid('エンディング');
+      const original=await ev('return __rec.MACHINES.tokyoghoul.edCards.cats[0].names');
+      try{
+        await ev('__rec.MACHINES.tokyoghoul.edCards.cats[0].names="長い名前".repeat(30)+"・金木"');await cards();
+        const measured=await ev('const row=document.querySelector(".ed-tile-names"),text=row.querySelector(".ed-tile-name-text"),range=document.createRange();range.selectNodeContents(text);return {lines:new Set([...range.getClientRects()].map(r=>r.top)).size,width:row.clientWidth,scroll:row.scrollWidth,sheetWidth:document.querySelector("#shBody").clientWidth,sheetScroll:document.querySelector("#shBody").scrollWidth,pageScroll:document.documentElement.scrollWidth}');
+        assert.ok(measured.lines>1);assert.ok(measured.scroll<=measured.width);assert.ok(measured.sheetScroll<=measured.sheetWidth);assert.ok(measured.pageScroll<=360);
+      }finally{await ev('__rec.MACHINES.tokyoghoul.edCards.cats[0].names='+JSON.stringify(original));await close()}
+    });
     await test('ED-cards-reload-and-correction-style',async()=>{
       await start();await hit();await grid('エンディング');await cards();for(let i=0;i<3;i++)await realClick('[data-ed-plus="edWhiteW"]');await realClick('[data-ed-minus="edWhiteW"]');
       const check=async()=>assert.deepEqual(await ev('return [document.querySelector("[data-count=edWhiteW]").textContent,document.querySelector("[data-total=edWhiteW]").textContent]'),['2','累計 2']);

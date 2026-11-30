@@ -493,6 +493,7 @@ RB中のキャラ紹介が全15パターン判明し、エンディング中の�
 - [x] tools/rec 東京喰種 第4弾の直し：BITES を表ごとの枚数ボタン＋ENDING で選ぶ形に、敗北からAT終了の画面へ（11/30）。指示書 docs/specs/tokyoghoul-rec-instructions-v08.md
 - [x] tools/rec 東京喰種 BITES の表の名前を A〜E から枚数の幅（50〜500 など）に（11/30）。指示書 docs/specs/tokyoghoul-rec-instructions-v09.md
 - [x] tools/rec 東京喰種 第5弾：EDカード画面を見やすく（項目ごとのカード・色分け・大きい分類名・キャラ名の常時表示）（11/30、ネネ案）。指示書 docs/specs/tokyoghoul-rec-instructions-v07.md
+- [x] tools/rec 東京喰種 EDカードのキャラ名を名前の途中で折り返さないように、真戸2人を「真戸（暁・呉緒）」にまとめる（11/30）。指示書 docs/specs/tokyoghoul-rec-instructions-v10.md
 - [x] 東京喰種 第1号 自動集計（段1 rec 登録側：前回CZの契機・G数・規定G数、前回AT結果、CZ当選の規定G数、通常時に戻ったG数、着席項目の後修正、構造化書き出し）。段2 日誌の集計は 2026-11-28 に指示書 docs/specs/tokyoghoul-stats-2-instructions-v01.md、段3 旧111件は 2026-11-28 に指示書 docs/specs/tokyoghoul-stats-3-instructions-v01.md。骨格書 docs/specs/tokyoghoul-nisshi-stats-skeleton-v02.md
 - [x] 東京喰種 第1号 段2-UI：稼働日誌の集計をスマホ向けに（概要・詳細・履歴の3タブ、絞り込みの折りたたみと条件の帯、0回の項目の折りたたみ、履歴の縦カード）。集計・保存は変えない。指示書 docs/specs/tokyoghoul-stats-2ui-instructions-v01.md
 - [x] tools/nisshi UI・分析改修（上部3ボタン・取り込みをトップへ・月間／当日収支・月間カレンダー、分析の複数チェック条件・お気に入りショートカット、東京喰種の集計の見せ方、追補 v0.2 の日付で区切った台の一覧・機種は検索で選ぶ・CZ の行名）：main 5b14db7 で本番反映（2026-11-30、マージコミット 84d4edf、テスト版 tools/nisshi/test.html は削除）。正本 docs/specs/nisshi-ui-v2-spec-v01.md と追補 docs/specs/nisshi-ui-v2-addendum-v02.md
