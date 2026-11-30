@@ -32,6 +32,7 @@
 | `tokyoghoul-rec-instructions-v09.md` | tools/rec 東京喰種 BITES の表の名前を A〜E から枚数の幅（50〜500 など）にする実装指示書 v0.9（夢爽の承認後に反映） |
 | `tokyoghoul-rec-instructions-v07.md` | tools/rec 東京喰種 第5弾の実装指示書 v0.7（EDカード画面の見やすさ：項目ごとのカード・色分け・大きい分類名・キャラ名の常時表示、ネネ案、夢爽の承認後に反映） |
 | `tokyoghoul-rec-instructions-v10.md` | tools/rec 東京喰種 EDカードのキャラ名の折り返しの実装指示書 v1.0（名前の途中で折り返さない・真戸2人を「真戸（暁・呉緒）」に、夢爽の承認後に反映） |
+| `rec-pachinko-cond-instructions-v01.md` | tools/rec パチンコの条件で再プレイ・貯メダルの欄を隠す実装指示書 v0.1（保存済みの値は触らない、featureブランチの push まで） |
 | `tokyoghoul-nisshi-stats-skeleton-v02.md` | 東京喰種 第1号 rec 登録側＋稼働日誌の自動集計の骨格書 v0.2（夢爽裁可 11/28） |
 | `tokyoghoul-stats-1-spec-v01.md` | 東京喰種 第1号 段1（rec 登録側：前回CZの契機・G数、CZ当選の規定G数、通常時に戻ったG数、着席項目の後修正、構造化書き出し）の仕様書 v0.1 |
 | `tokyoghoul-stats-1-instructions-v01.md` | 東京喰種 第1号 段1の実装指示書 v0.1（featureブランチの push まで） |

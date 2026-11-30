@@ -3256,7 +3256,7 @@ function condEditSheet(store,cond,after){
     const kr=mk("div","opts");
     [["パチスロ","slot"],["パチンコ","pachinko"]].forEach(([t,k])=>{
       const btn=mk("button","q2",t);if(k===kind)btn.classList.add("on");
-      btn.addEventListener("click",()=>{kind=k;kr.querySelectorAll("button").forEach(x=>x.classList.remove("on"));btn.classList.add("on");unitLbl();syncLabel();prev()});
+      btn.addEventListener("click",()=>{kind=k;kr.querySelectorAll("button").forEach(x=>x.classList.remove("on"));btn.classList.add("on");replayBox.classList.toggle("hide",kind==="pachinko");unitLbl();syncLabel();prev()});
       kr.append(btn);
     });
     b.append(kr);
@@ -3275,17 +3275,20 @@ function condEditSheet(store,cond,after){
     lend.addEventListener("input",()=>{syncLabel();prev()});
     ex.addEventListener("input",prev);
     lab.addEventListener("input",()=>{autoLabel=false});
-    const replay=acctConditionFields(b,cond);
+    const replayBox=mk("div");b.append(replayBox);const replay=acctConditionFields(replayBox,cond);
+    replayBox.classList.toggle("hide",kind==="pachinko");
     unitLbl();syncLabel();prev();
     const go=mk("button","go",isNew?"追加する":"この内容で直す");
     go.addEventListener("click",()=>{
       const l=dec(lend.value),p=dec(ex.value);
       if(l==null||!Number.isFinite(l)||l<=0){toast("貸出は0より大きい数で入れてください");return}
       if(p==null||!Number.isFinite(p)||p<=0){toast("交換は0より大きい数で入れてください");return}
-      const rv=replay();if(!rv)return;
-      const {stockView,...replayValues}=rv;
-      const o=cond||{id:uid()};Object.assign(o,replayValues);
-      if(stockView==="payable")o.stockView="payable";else delete o.stockView;
+      const rv=kind==="slot"?replay():null;if(kind==="slot"&&!rv)return;
+      const o=cond||{id:uid()};
+      if(kind==="slot"){
+        const {stockView,...replayValues}=rv;Object.assign(o,replayValues);
+        if(stockView==="payable")o.stockView="payable";else delete o.stockView;
+      }else if(isNew){Object.assign(o,{replayUnit:null,replayLimit:{mode:"unset",value:null}})}
       o.kind=kind;o.lend=l;o.exchPer1000=p;o.exch=exchOf(p);o.label=lab.value.trim()||condLabel(kind,l);
       if(isNew){
         store.conds.push(o);
