@@ -69,7 +69,7 @@ async function main(){
     await input('#stMachine','東京喰種');await click('#stStart');
     await input('#stShop',shop);await input('#stDai',dai);await input('#stTotal',total);
     await button('リセット確認','#scSetup');await button('不明','#scSetup');
-    await ev(`const inputs=[...document.querySelectorAll('#stFields input')];if(inputs[0]){inputs[0].value=${c3};inputs[0].dispatchEvent(new Event('input'))}`);
+    await ev(`const inputs=[...document.querySelectorAll('#scSetup [data-setup-field=c3] input')];if(inputs[0]){inputs[0].value=${c3};inputs[0].dispatchEvent(new Event('input'))}`);
     await click('#stStart');assert.equal((await state()).machineId,'tokyoghoul');
   }
   async function hit(label='AT直撃',cr=null,trig=null){await grid('当選');await button(label);if(trig)await button(trig);if(cr!==null)await field('cr',cr);await button('当選を記録')}

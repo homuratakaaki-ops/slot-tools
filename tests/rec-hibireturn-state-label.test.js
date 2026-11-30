@@ -10,8 +10,10 @@ test("ハイビリターン30の開始状態は表示だけを変更し、従来
   const hibi = slice("  ,hibireturn:{", "    counter3:").match(/setup:\[([\s\S]*?)\n    \]/)[0];
   const another = html.match(/\{key:"state",label:"状態",type:"select",options:\["不明","リセット後","AT後","CZ後"\]\}/)[0];
   function mk(tag, cls, text) {
-    const node = {tag, cls, text, children: [], style: {}, listeners: {}, classList: {add(){}, remove(){}, toggle(){}}};
+    const node = {tag, cls, text, children: [], style: {}, dataset: {}, listeners: {}, classList: {add(){}, remove(){}, toggle(){}}};
     node.setAttribute = () => {};
+    node.querySelector = () => null;
+    node.replaceChildren = () => { node.children = []; };
     node.append = (...children) => node.children.push(...children);
     node.addEventListener = (name, listener) => { node.listeners[name] = listener; };
     node.querySelectorAll = name => node.children.filter(child => child.tag === name);
@@ -19,17 +21,17 @@ test("ハイビリターン30の開始状態は表示だけを変更し、従来
     return node;
   }
   const fields = mk("div"), lcd = mk("div"), total = mk("div");
-  const box = {mk, el: key => ({stFields:fields,stLcdWrap:lcd,stTotalHint:total})[key]};
+  const box = {mk, el: key => ({stFields:fields,stNumbers:mk("div"),stCycleOptions:mk("div"),stLcdWrap:lcd,stTotalHint:total})[key]};
   vm.createContext(box);
   vm.runInContext(
     "const MACHINES={hibireturn:{" + hibi + "}, generic:{setup:[]}, other:{setup:[" + another + "]}}; " +
-    "let pickedMachine='hibireturn',setupVals;" + slice("function optRow(", "/* 行タグ") +
-    slice("function renderSetupFields(){", "function showSetup(){") +
+    "let pickedMachine='hibireturn',setupVals;function layoutSetupFields(){}" + slice("function optRow(", "/* 行タグ") +
+    slice("function renderSetupFields(){", "// Move existing controls") +
     "this.render=id=>{pickedMachine=id;renderSetupFields()};this.pick=()=>setupVals;" +
     "this.makeNote=(id,setup)=>{const d=MACHINES[id];" +
     html.match(/^  const setupNote=.*$/m)[0] + "return setupNote.join('　')};", box
   );
-  const buttons = label => fields.children[fields.children.findIndex(node => node.text === label) + 1].children;
+  const buttons = label => fields.children.find(box => box.children[0]?.text === label).children[1].children;
   box.render("hibireturn");
   const state = buttons("状態");
   assert.deepEqual(state.map(node => node.text), ["天国後", "朝イチ"]);
