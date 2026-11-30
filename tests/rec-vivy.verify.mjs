@@ -2,12 +2,24 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import {harness,root} from './rec-tokyoghoul.verify.mjs';
 const page='/tools/rec/vivy-test.html',base='/base/tools/rec/vivy-test.html';
 const source=fs.readFileSync(path.join(root,'tools/rec/index.html'),'utf8');
 const baseline=execFileSync('git',['-c','safe.directory='+root,'show','edc67e3:tools/rec/index.html'],{cwd:root,encoding:'utf8',maxBuffer:8e6});
-assert.equal(source.slice(source.indexOf(',tokyoghoul:'),source.indexOf('\n  ,vivy:',source.indexOf(',tokyoghoul:'))),baseline.slice(baseline.indexOf(',tokyoghoul:'),baseline.indexOf('\n};',baseline.indexOf(',tokyoghoul:'))),'Tokyo Ghoul definition is byte-identical');
+// v0.6 changes only the duel reward selector and suggestion menu decorations.
+const tgDefinition=(html,end)=>JSON.parse(JSON.stringify(vm.runInNewContext('('+html.slice(html.indexOf(',tokyoghoul:')+12,html.indexOf(end,html.indexOf(',tokyoghoul:')))+')')));
+const tgCurrent=tgDefinition(source,'\n  ,vivy:'),tgBase=tgDefinition(baseline,'\n};');
+assert.equal(tgCurrent.atExtras[0].rewardSelect.key,'bites');
+assert.equal(tgCurrent.atExtras[0].nums[0].label,'獲得枚数');
+delete tgCurrent.atExtras[0].rewardSelect;
+tgCurrent.atExtras[0].nums[0].label=tgBase.atExtras[0].nums[0].label;
+tgCurrent.atExtras[0].nums[0].showWhen=tgBase.atExtras[0].nums[0].showWhen;
+assert.equal(tgCurrent.extras[0].memo,false);tgCurrent.extras[0].memo=tgBase.extras[0].memo;
+tgCurrent.extras[0].items.forEach(it=>it.groups.forEach(g=>g.options.forEach(o=>{delete o.hl;delete o.hc})));
+assert.deepEqual(tgCurrent,tgBase,'Tokyo Ghoul definition is unchanged outside the v0.6 reward/menu fields');
+
 const expose=s=>s.replace('\n})();\n</script>','\nwindow.__v={doImport,toChecker,sendToChecker};\n})();\n</script>');
 const h=await harness({[page]:expose(source),[base]:expose(baseline)},'regression');
 const {ev,click,button,input,field}=h,results=[];
