@@ -37,6 +37,7 @@
 | `rec-stock-pachi-instructions-v01.md` | tools/rec 店舗・貯メダル画面にパチンコの貯玉を足す実装指示書 v0.1（featureブランチの push まで） |
 | `rec-stock-layout-spec-v01.md` | tools/rec「店舗・貯玉管理」画面の見せ方の作り替えの骨格書兼仕様書 v0.1（総資産→内訳（割合・棒）→地域カード（スロット／パチンコ2列、初期は閉じる）→操作、名前を「店舗・貯玉管理」に）。**正本** |
 | `rec-stock-layout-instructions-v01.md` | tools/rec「店舗・貯玉管理」画面の見せ方の作り替えの実装指示書 v0.1（featureブランチの push まで） |
+| `rec-stock-style-instructions-v01.md` | tools/rec「店舗・貯玉管理」画面の文字・矢印・配色の調整の指示書 v0.1（仕様込み：地域カードの文字を大きく、開閉の矢印を下／上で大きく、店舗の円を種別の色に、featureブランチの push まで） |
 | `tokyoghoul-nisshi-stats-skeleton-v02.md` | 東京喰種 第1号 rec 登録側＋稼働日誌の自動集計の骨格書 v0.2（夢爽裁可 11/28） |
 | `tokyoghoul-stats-1-spec-v01.md` | 東京喰種 第1号 段1（rec 登録側：前回CZの契機・G数、CZ当選の規定G数、通常時に戻ったG数、着席項目の後修正、構造化書き出し）の仕様書 v0.1 |
 | `tokyoghoul-stats-1-instructions-v01.md` | 東京喰種 第1号 段1の実装指示書 v0.1（featureブランチの push まで） |

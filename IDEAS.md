@@ -505,6 +505,7 @@ RB中のキャラ紹介が全15パターン判明し、エンディング中の�
 - [x] tools/rec パチンコの条件では再プレイ・貯メダルの欄を隠す（保存済みの値は触らない）：55b64d0 で本番反映（2026-11-30）。指示書 docs/specs/rec-pachinko-cond-instructions-v01.md
 - [x] tools/rec 店舗・貯メダル画面にパチンコの貯玉（地域×種別の見出し、［貯玉］で玉数を合わせる、合計に内訳）：91ff015 で本番反映（2026-11-30）。正本 docs/specs/rec-stock-pachi-spec-v01.md
 - [x] tools/rec「店舗・貯玉管理」画面の見せ方（総資産→内訳（割合・棒）→地域カード（スロット／パチンコ2列、▾で店舗）→操作、初期は閉じる）：e634ef3 で本番反映（2026-11-30）。正本 docs/specs/rec-stock-layout-spec-v01.md
+- [~] tools/rec「店舗・貯玉管理」画面の文字・矢印・配色（地域カードの文字を大きく、開閉の矢印を下／上で大きく、店舗の円を種別の色に）：feature/rec-stock-style。指示書 docs/specs/rec-stock-style-instructions-v01.md
 
 ---
 
