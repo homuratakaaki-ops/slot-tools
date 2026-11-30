@@ -17,7 +17,7 @@ const base=(storeId,amount,condId='s',i=0)=>({id:storeId+condId+i,type:'balanceS
 const fixture=()=>({sessions:[],cur:null,entries:[],settings:{lend:46},stores:[{id:'A',name:'A店',area:'北',conds:[{...slot},{...pachi}]},{id:'B',name:'B店',area:'北',conds:[{...slot}]},{id:'C',name:'C店',area:'南',conds:[{...pachi}]},{id:'E',name:'E店',conds:[{...slot,lend:50,exchPer1000:56,exch:17.86,label:'20円スロット'}]}],ledger:{ver:1,events:[base('A',2000),base('B',1000),base('E',500)],quarantine:[]}});
 const state=()=>ev('return structuredClone(__rec.S)');
 const text=s=>ev(`return document.querySelector(${JSON.stringify(s)}).textContent`);
-const note=async()=>{await click('#hdMenu');await button('ノートを開く')};
+const note=async()=>{if(await ev('return !document.querySelector("#scNote").classList.contains("hide")'))return;await click('#hdMenu');await button('ノートを開く')};
 const stock=async()=>{await note();await click('#nStock');await ev('document.querySelectorAll(".stock-area[aria-expanded=false]").forEach(n=>n.click())');};
 const seed=async(d=fixture())=>{await h.seed(page,d,key);await stock()};
 const card=(id='A',c='p')=>`.stock-card[data-store-id="${id}"][data-cond-id="${c}"]`;

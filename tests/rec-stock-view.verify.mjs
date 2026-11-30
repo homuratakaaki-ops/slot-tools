@@ -15,8 +15,8 @@ const text=s=>ev(`return document.querySelector(${JSON.stringify(s)}).textConten
 const stockLines=async()=>{assert.equal(await text('#bStockCell > span'),'貯メダル');return text('#mStockBalance')};
 const total=()=>ev('return __stock.acctBalanceA(__rec.S.cur)');
 const number=async n=>{await click('#kpClear');for(const d of String(n))await button(d,'#kpKeys');await click('#kpOk')};
-const note=async()=>{await click('#hdMenu');await button('ノートを開く')};
-const back=async()=>{await click('#hdMenu');await button('記録に戻る')};
+const note=async()=>{if(await ev('return !document.querySelector("#scNote").classList.contains("hide")'))return;await click('#hdMenu');await button('ノートを開く')};
+const back=async()=>{await click('#hdMenu');await button('実戦画面に戻る')};
 async function start(){await click('#stAccount');await button('A店');await input('#stMachine','テスト汎用台');await click('#stStart')}
 async function edit(){await note();await click('#nStock');await button('店舗設定','#scStock');await click('#shBody .lg');await click('#shBody .lg')}
 async function saveView(label){await button(label);assert.equal(await ev(`return document.querySelector('[data-view="${label==='総数'?'total':'payable'}"]').getAttribute('aria-pressed')`),'true');await button('この内容で直す');await button('この内容で直す');await button('閉じる');await back()}

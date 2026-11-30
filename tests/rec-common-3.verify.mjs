@@ -11,9 +11,9 @@ const fixtures=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/machine
 const fresh=()=>({sessions:[],cur:null,settings:{lend:46},stores:[],entries:[],ledger:{ver:1,events:[],quarantine:[]}});
 const state=()=>ev('return structuredClone(__rec.S)');
 const seed=(data=fresh(),url=page)=>h.seed(url,data,'slot-tools-rec');
-const note=async()=>{await click('#hdMenu');await button('ノートを開く')};
+const note=async()=>{if(await ev('return !document.querySelector("#scNote").classList.contains("hide")'))return;await click('#hdMenu');await button('ノートを開く')};
 async function start(name,url=page){await seed(fresh(),url);await input('#stMachine',name);await click('#stStart');if(!(await state()).cur)await click('#stStart');return (await state()).cur}
-async function quit(){await click('#bUtil');await button('やめる（終了して記録する）');await input('#shBody input',0);await button('終了する')}
+async function quit(){await click('#bUtil');await button('やめる・記録する');await input('#shBody input',0);await button('終了する')}
 async function edit(){await click('#nList details summary');await button('打ち始め・終了の情報を直す','#nList')}
 async function importData(data){await note();await click('#nImpOpen');await input('#shBody textarea',JSON.stringify(data));await button('取り込む')}
 const entry=(machine,extra={})=>({id:'entry-'+machine,date:'2026-11-27',kind:'slot',machine,cashIn:0,cashOut:0,withdraw:0,deposit:0,...extra});

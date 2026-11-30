@@ -1,3 +1,4 @@
+function oldMenu(){return ev('return ["/base/tools/rec/index.html","/base/stage1/tools/rec/index.html"].includes(location.pathname)')}
 // Compare real button paths and persisted session data against the specified main.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -42,7 +43,7 @@ async function run(page,machine){
   await hit(first);await captureUi();await end();await captureUi();await captureZen();
   await hit(machine==='generic'?'AT':machine==='karakuri2'?'AT直撃':'REG');await captureUi();await end();
   await click('#bUndo');await click('#bUndo');
-  await click('#bUtil');await button('やめる（終了して記録する）');await input('#shBody input',150);await button('終了する');
+  await click('#bUtil');await button((await oldMenu())?'やめる（終了して記録する）':'やめる・記録する');await input('#shBody input',150);await button('終了する');
   for(let i=0;i<100;i++){if(await ev('return __rec.ready'))break;await new Promise(r=>setTimeout(r,20))}
   const saved=await ev('return structuredClone(__rec.S.sessions.at(-1))');assert.ok(saved?.endAt);
   // Reload, so this comparison includes serialization and storage recovery.

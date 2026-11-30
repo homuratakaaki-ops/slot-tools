@@ -1,3 +1,4 @@
+function oldMenu(){return ev('return ["/base/tools/rec/index.html"].includes(location.pathname)')}
 // Real UI acceptance paths; artifacts stay under CHECKER_ARTIFACTS.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -24,9 +25,9 @@ async function hit(label='レミニセンス',trig=null,kitei=null){await grid('
 async function fail(){await grid((await cur()).hit.label+' 終了');await button('失敗');await button('失敗を記録')}
 async function success(){await grid((await cur()).hit.label+' 終了');await button('成功');await button('成功を記録')}
 async function end(label='終了する'){await grid((await cur()).hit.label+' 終了');await button(label)}
-async function quit(){await click('#bUtil');await button('やめる（終了して記録する）');await input('#shBody input',0);await button('終了する')}
-async function note(){await click('#hdMenu');await button('ノートを開く')}
-async function edit(done=false){if(done){await note();await click('#nList details summary');await button('打ち始め・終了の情報を直す','#nList')}else{await click('#bUtil');await button('打ち始めの情報を直す')}}
+async function quit(){await click('#bUtil');await button((await oldMenu())?'やめる（終了して記録する）':'やめる・記録する');await input('#shBody input',0);await button('終了する')}
+async function note(){if(await ev('return !document.querySelector("#scNote").classList.contains("hide")'))return;await click('#hdMenu');await button('ノートを開く')}
+async function edit(done=false){if(done){await note();await click('#nList details summary');await button('打ち始め・終了の情報を直す','#nList')}else{await click('#bUtil');await button((await oldMenu())?'打ち始めの情報を直す':'打ち始めの情報')}}
 async function exported(){await click('#nExpNote');return JSON.parse(await ev('return document.querySelector("#shBody textarea").value'))}
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
 async function setupCz(){await choose('lastHit','CZ失敗');await choose('prevCzTrig','規定G数');await setupNum('prevCzKiteiG',200);await setupNum('prevCzRealG',210);await setupNum('prevCzLcdG',230)}

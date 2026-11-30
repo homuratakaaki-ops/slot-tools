@@ -33,7 +33,7 @@ async function metaGen(p){return p.evaluate(db=>new Promise((res,rej)=>{const r=
 async function editEndNote(p,text){await note(p);await p.locator('#nList details.sess summary').first().click();await p.getByRole('button',{name:'打ち始め・終了の情報を直す',exact:true}).first().click();await p.locator('#shBody .lbl:text-is("終わりのメモ") + input').fill(text);await p.getByRole('button',{name:'この内容で直す',exact:true}).click()}
 // 次の RecStore.commit を1回だけ保留する。window.__release() で本物の commit を走らせ、結果を __heldResult に残す
 const HOLD="{const c=RecStore.commit;let held=false;RecStore.commit=(...a)=>{if(held||!window.__holdNext)return c(...a);held=true;window.__holdNext=false;return new Promise((res,rej)=>{window.__release=()=>c(...a).then(r=>{window.__heldResult='ok';res(r)},e=>{window.__heldResult=e&&e.stale?'stale':'error:'+e;rej(e)})})}}";
-async function note(p){await p.locator('#hdMenu').click();await p.getByRole('button',{name:'ノートを開く',exact:true}).click()}
+async function note(p){if(await p.locator('#scNote').isVisible())return;await p.locator('#hdMenu').click();await p.getByRole('button',{name:'ノートを開く',exact:true}).click()}
 async function download(p,selector){const wait=p.waitForEvent('download');await p.locator(selector).click();const d=await wait;const file=path.join(tmp,Date.now()+'-'+Math.random()+'.json');await d.saveAs(file);return JSON.parse(fs.readFileSync(file,'utf8'))}
 async function snapshot(p){await note(p);const exp=await download(p,'#nDl');delete exp.exportedAt;
   const displays=[await p.locator('#hdTitle').innerText(),await p.locator('#nSum').innerText()];
@@ -43,7 +43,7 @@ async function snapshot(p){await note(p);const exp=await download(p,'#nDl');dele
 async function start(p){if(await p.locator('#stStart').isVisible()===false){await p.locator('#hdMenu').click();await p.getByRole('button',{name:'新しく打ち始める',exact:true}).click()}
   await p.locator('#stMachine').fill('合成追加台');await p.locator('#stStart').click();await p.locator('#bUtil').waitFor({state:'visible'});
 }
-async function finish(p){await p.locator('#bUtil').click();await p.getByRole('button',{name:'やめる（終了して記録する）',exact:true}).click();await p.locator('#sheet input').first().fill('100');await p.getByRole('button',{name:'終了する',exact:true}).click()}
+async function finish(p){await p.locator('#bUtil').click();await p.getByRole('button',{name:'やめる・記録する',exact:true}).click();await p.locator('#sheet input').first().fill('100');await p.getByRole('button',{name:'終了する',exact:true}).click()}
 async function nisshi(c){const p=await c.newPage();await p.goto(origin+'/tools/nisshi/');await p.locator('#choose-sources').click();for(const source of ['ledger','rec-kanokari','mylog','yutime'])await p.locator('input[name=source][value="'+source+'"]').uncheck();await p.locator('#browser-import').click();await p.locator('#preview[open]').waitFor();const preview=await p.locator('#preview-body').innerText();await p.locator('#import-confirm').click();await p.waitForFunction(()=>!document.getElementById('preview').open);await p.locator('[data-page="settings"]').click();await p.locator('#export').waitFor();const exported=await download(p,'#export');return {preview,plays:exported.plays.map(({importedAt,updatedAt,...play})=>play)};}
 async function run(){
   // 比較の基準は移行前の本番 rec（テスト版の複製元 9380605 の親）。保存キーは本番と同じ slot-tools-rec。
@@ -179,7 +179,7 @@ async function run(){
   await start(bigPage);
   await bigPage.evaluate(()=>{window.__warnSeen=false;const w=document.getElementById('storeWarn');new MutationObserver(()=>{if(!w.classList.contains('hide'))window.__warnSeen=true}).observe(w,{attributes:true})});
   const bigNote='長'.repeat(30000);
-  await bigPage.locator('#bUtil').click();await bigPage.getByRole('button',{name:'やめる（終了して記録する）',exact:true}).click();await bigPage.locator('#sheet input').first().fill('100');await bigPage.locator('#sheet textarea').fill(bigNote);await bigPage.getByRole('button',{name:'終了する',exact:true}).click();
+  await bigPage.locator('#bUtil').click();await bigPage.getByRole('button',{name:'やめる・記録する',exact:true}).click();await bigPage.locator('#sheet input').first().fill('100');await bigPage.locator('#sheet textarea').fill(bigNote);await bigPage.getByRole('button',{name:'終了する',exact:true}).click();
   await settled(bigPage);await bigPage.locator('#storeWarn').waitFor({state:'hidden'});
   const bigRows=await rows(bigPage),bigDisk=await disk(bigPage),bigSeen=await bigPage.evaluate(()=>window.__warnSeen);
   assert(bigSeen,'step 2 failed once (warning shown)');assert.equal(bigRows.length,201);assert(bigRows.some(s=>s.endNote===bigNote));assert.equal(bigDisk.cur,null);assert.equal(bigDisk.outbox.put.length,0);

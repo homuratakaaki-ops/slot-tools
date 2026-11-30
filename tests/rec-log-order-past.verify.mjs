@@ -70,7 +70,7 @@ const edit=async(text,n)=>{await ev(`const r=[...document.querySelectorAll('#log
 const setup=async(page,machine)=>{await open(page);await clearAll();await open(page);if(machine)await button('#stMachines',machine);await ev(`const set=(id,v)=>{const i=document.getElementById(id);if(!i.value){i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));}};set('stMachine','テスト汎用台');set('stLend','46');document.getElementById('stStart').click();if(!__rec.S.cur)throw Error('Start failed');`);};
 // Acceptance traverses real finish/list/export buttons; the hook only sets legacy fixtures.
 const finish=async()=>{
-  await click('#bUtil');await button('#shBody','やめる（終了して記録する）');
+  await click('#bUtil');await button('#shBody',(await ev('return location.pathname.startsWith("/old/")'))?'やめる（終了して記録する）':'やめる・記録する');
   await ev(`const i=document.querySelector('#shBody input');i.value='250';i.dispatchEvent(new Event('input',{bubbles:true}));`);
   await button('#shBody','終了する');
   assert.equal(await ev('return __rec.S.cur;'),null);
