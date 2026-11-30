@@ -116,6 +116,15 @@ try{
     Object.assign(data.cur.money,{stockStart:99999999,credit:12345678,deposits:[{at:data.cur.startAt,amount:99999999}],spends:[{at:data.cur.startAt,amount:12345678}],replays:[{at:data.cur.startAt,amount:1234567}]});
     for(const width of [360,390]){await h.width(width);await h.seed(current,data,'slot-tools-rec');await dimensions();const styles=await ev('return [...document.querySelectorAll(".mpill b")].map(n=>({font:parseFloat(getComputedStyle(n).fontSize),overflow:getComputedStyle(n).textOverflow}))');assert.ok(styles.every(s=>s.font>=10&&s.overflow!=="ellipsis"))}
   });
+  await test('money-chevron-360',async()=>{
+    await start();const data=await ev('return structuredClone(__rec.S)');const t0=data.cur.startAt,t1=new Date(Date.parse(t0)+60000).toISOString();
+    Object.assign(data.cur.money,{stockStart:9999999,startMedal:9999999,credit:0,creditAt:t0,replays:[],spends:[{at:t1,amount:1000}]});
+    await h.width(360);await h.seed(current,data,'slot-tools-rec');
+    assert.equal(await text('#mStockBalance'),'9,999,999枚');assert.equal(await text('#mDiff'),'-9,999,999※');
+    const cells=await ev(`return ['#mStockBalance','#mDiff'].map(s=>{const b=document.querySelector(s),v=b.parentElement,r=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b);const rects=[...range.getClientRects()];return {s,lines:rects.length,textRight:Math.max(...rects.map(x=>x.right)),chevronLeft:r.right+parseFloat(getComputedStyle(v).columnGap||0),after:getComputedStyle(v,'::after').content,scroll:b.scrollWidth,client:b.clientWidth}})`);
+    fs.writeFileSync(path.join(h.artifacts,'money-chevron-360.json'),JSON.stringify(cells,null,2));await h.snapshot('money-chevron-360');
+    for(const c of cells){assert.equal(c.after,'"›"',JSON.stringify(c));assert.equal(c.lines,1,JSON.stringify(c));assert.ok(c.scroll<=c.client,JSON.stringify(c));assert.ok(c.textRight<=c.chevronLeft,JSON.stringify(c))}
+  });
   for(const width of [360,390]){
     for(const machine of machines)await test('layout-'+machine+'-'+width,async()=>{await h.width(width);await start(machine);const d=await dimensions();fs.writeFileSync(path.join(h.artifacts,`layout-${machine}-${width}.json`),JSON.stringify(d,null,2))});
     for(const [machine,screen] of [['generic','normal'],['generic','at'],['karakuri2','showtime'],['tokyoghoul','normal'],['vivy','normal']])await test('shots-'+machine+'-'+screen+'-'+width,async()=>{

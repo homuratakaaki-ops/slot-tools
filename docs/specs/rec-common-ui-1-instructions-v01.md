@@ -2,7 +2,7 @@
 
 - 宛先：ツムギ（実装はミコトへ委任、ツムギがレビュー）
 - 作成：シオン／2026-11-30（JST）
-- 仕様：`docs/specs/rec-common-ui-1-spec-v01.md`（正本）。骨格書：`docs/specs/rec-common-ui-skeleton-v02.md`
+- 仕様：`docs/specs/rec-common-ui-1-spec-v02.md`（正本）。骨格書：`docs/specs/rec-common-ui-skeleton-v02.md`
 - 基準：最新の main（`587e006` 以降。東京喰種 第5弾・EDカードのキャラ名・パチンコ条件・店舗・貯玉管理の改修がすべて入った状態をシオンが確認済み）。着手時に main がこれより進んでいたら、そのハッシュを報告に書く
 - 反映：**テスト版（acct-test.html）の公開も、本体への反映も、それぞれ夢爽の承認を受けてから**
 
@@ -56,7 +56,7 @@
 - `feature/rec-common-ui-1` を main へ `--no-ff` マージし、acct-test.html を作り直して同じ push に含める
 - この指示書・仕様書・骨格書 v0.2 を `docs/specs/` に置き、`docs/specs/README.md` に3行挿入（3-1 の時点で feature に入れておく）
 - IDEAS.md：tools/rec の直近の行の後に1行を**挿入だけ**する（3-1 では `[ ]`、3-3 で `[x]`）
-  `- [ ] tools/rec 共通UI改修 段1：実戦中の画面の並び替え（ヘッダー2行・状態を最上段・お金6マス・履歴の見出し）と簡易レア役カウントの廃止（11/30）。仕様 docs/specs/rec-common-ui-1-spec-v01.md`
+  `- [ ] tools/rec 共通UI改修 段1：実戦中の画面の並び替え（ヘッダー2行・状態を最上段・お金6マス・履歴の見出し）と簡易レア役カウントの廃止（11/30）。仕様 docs/specs/rec-common-ui-1-spec-v02.md`
 - 公開確認：`/tools/rec/` と `/tools/rec/acct-test.html` が 200、md5 一致
 
 ## 4. commit 名義・報告
