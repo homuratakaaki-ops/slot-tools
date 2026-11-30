@@ -3142,37 +3142,58 @@ function stockAreaOrderSheet(names){
 }
 function assetCountOf(a){const bal=acctBalanceA(a);return bal===null||bal<0?null:bal}
 function assetYenOf(a){const n=assetCountOf(a),ex=condExch(a.cond);return n===null||ex==null?null:Math.floor(Math.round(n*ex*100)/100)}
+function pachiAccounts(){return S.stores.flatMap(st=>st.conds.filter(c=>c.kind==="pachinko").map(cond=>({storeId:st.id,condId:cond.id,shop:st.name,cond})))}
+function pachiBalance(a){return acctBase(a)?.amount??null}
+function assetYenOfPachi(a){const n=pachiBalance(a),ex=condExch(a.cond);return n===null||ex==null?null:Math.floor(Math.round(n*ex*100)/100)}
+function pachiSheet(a){sheet("貯玉",b=>{
+  const balance=pachiBalance(a);
+  b.append(mk("div","lbl",a.shop+"／"+a.cond.label),mk("div","hint","貯玉 "+(balance===null?"未登録":yen(balance)+"玉")));
+  const valid=v=>kpVal.trim()!==""&&Number.isInteger(Number(kpVal))&&Number.isInteger(v)&&v>=0;
+  acctButton(b,"貯玉を合わせる",()=>askNum("貯玉（今の玉数）",balance,v=>{if(!valid(v)){toast("0以上の整数で入れてください");return}acctPut("balanceSet",a,jstDay(),v);save();pachiSheet(a)}));
+  b.append(mk("div","lbl","履歴"));
+  acctEvents(a,false).filter(e=>e.type==="balanceSet").slice().reverse().sort((x,y)=>Date.parse(y.at)-Date.parse(x.at)).forEach(e=>{
+    b.append(mk("div","lbl",e.dayKey+" 貯玉を合わせる "+yen(e.amount)+"玉"+(e.status==="void"?"（取消）":"")));
+    if(e.status!=="active")return;
+    acctButton(b,"直す",()=>askNum("貯玉（今の玉数）",e.amount,v=>{if(!valid(v)){toast("0以上の整数で入れてください");return}acctEdit(e,"amount",v);save();pachiSheet(a)}));
+    acctButton(b,"取り消す",()=>{acctEdit(e,"status","void");save();pachiSheet(a)});
+  });
+})}
 function showStock(from){stockFrom=from;["scSetup","scMain","scNote"].forEach(id=>el(id).classList.add("hide"));el("scStock").classList.remove("hide");el("hdTitle").textContent="店舗・貯メダル";renderStock()}
 function renderStock(){
   const root=el("scStock");root.replaceChildren();
   const nav=mk("div","stock-nav");
   acctButton(nav,"‹ 戻る",()=>stockFrom==="setup"?showSetup():stockFrom==="main"&&S.cur?showMain():showNote());
   const gear=acctButton(nav,"⚙",()=>storeListSheet(null));gear.setAttribute("aria-label","店舗設定");root.append(nav);
-  const groups=new Map(),accounts=acctAccounts();let total=0,excluded=0;
+  const groups=new Map(),pachi=pachiAccounts(),accounts=[...acctAccounts(),...pachi];let total=0,excluded=0,slotTotal=0,pachiTotal=0;
   accounts.forEach((a,i)=>{
     const area=S.stores.find(s=>s.id===a.storeId)?.area||"未分類";
-    if(!groups.has(area))groups.set(area,{area,rows:[],total:0,count:0,order:i,stores:new Set()});
-    const g=groups.get(area),value=assetYenOf(a);g.rows.push({a,value,order:i});g.stores.add(a.storeId);
-    if(value===null)excluded++;else{g.total+=value;g.count++;total+=value}
+    const kind=a.cond.kind,key=JSON.stringify([area,kind]);
+    if(!groups.has(key))groups.set(key,{area,kind,key,rows:[],total:0,count:0,order:i,stores:new Set()});
+    const g=groups.get(key),value=kind==="pachinko"?assetYenOfPachi(a):assetYenOf(a);g.rows.push({a,value,order:i});g.stores.add(a.storeId);
+    if(value===null)excluded++;else{g.total+=value;g.count++;total+=value;if(kind==="pachinko")pachiTotal+=value;else slotTotal+=value}
   });
-  const summary=mk("div","stock-summary");summary.append(mk("div","","貯メダル資産（換金した場合）"),mk("div","stock-total",yen(total)+"円"),mk("div","dim",groups.size+"地域・"+new Set(accounts.map(a=>a.storeId)).size+"店舗"));
+  const areaNames=[...new Set(S.stores.filter(s=>accounts.some(a=>a.storeId===s.id)).map(s=>s.area||"未分類"))];
+  const summary=mk("div","stock-summary");summary.append(mk("div","","貯メダル・貯玉資産（換金した場合）"),mk("div","stock-total",yen(total)+"円"));
+  if(pachi.length)summary.append(mk("div","dim","スロット "+yen(slotTotal)+"円／パチンコ "+yen(pachiTotal)+"円"));
+  summary.append(mk("div","dim",areaNames.length+"地域・"+new Set(accounts.map(a=>a.storeId)).size+"店舗"));
   if(excluded)summary.append(mk("div","dim","合計に入れていない口座 "+excluded));root.append(summary);
   root.append(mk("div","hint","円は概算です（特殊景品の端数は含みません）"));
   acctButton(root,"今日の稼働を終える（貯メダルへ預ける）",()=>acctListSheet(true)).className="wide dim";
-  const areas=orderedStockAreas([...groups.keys()]);
-  areas.forEach(area=>{
-    const g=groups.get(area);
+  const areas=orderedStockAreas(areaNames);
+  areas.forEach(area=>["slot","pachinko"].forEach(kind=>{
+    const g=groups.get(JSON.stringify([area,kind]));if(!g)return;
     const section=mk("div","stock-group"),head=mk("button","stock-area"),cards=mk("div","stock-cards"),arrow=mk("span");
-    head.append(arrow,mk("span","stock-name",g.area),mk("span","dim",g.stores.size+"店舗"),mk("span","stock-subtotal",g.count?yen(g.total)+"円":"—"));
-    const toggle=()=>{const open=!stockCollapsed.has(g.area);head.setAttribute("aria-expanded",String(open));arrow.textContent=open?"▾":"▸";cards.classList.toggle("hide",!open)};
-    head.addEventListener("click",()=>{stockCollapsed.has(g.area)?stockCollapsed.delete(g.area):stockCollapsed.add(g.area);toggle()});toggle();
+    head.append(arrow,mk("span","stock-name",g.area+(kind==="pachinko"?" パチンコ":" スロット")),mk("span","dim",g.stores.size+"店舗"),mk("span","stock-subtotal",g.count?yen(g.total)+"円":"—"));
+    const toggle=()=>{const open=!stockCollapsed.has(g.key);head.setAttribute("aria-expanded",String(open));arrow.textContent=open?"▾":"▸";cards.classList.toggle("hide",!open)};
+    head.addEventListener("click",()=>{stockCollapsed.has(g.key)?stockCollapsed.delete(g.key):stockCollapsed.add(g.key);toggle()});toggle();
     g.rows.sort((a,b)=>(a.value===null)-(b.value===null)||(b.value??0)-(a.value??0)||a.order-b.order).forEach(({a,value})=>{
       const card=mk("div","stock-card"),top=mk("div","stock-row"),bottom=mk("div","stock-row"),name=mk("div","stock-name");
-      card.dataset.storeId=a.storeId;card.dataset.condId=a.condId;name.append(mk("span","",a.shop),mk("span","dim",a.cond.label));top.append(name);acctButton(top,"口座",()=>acctSheet(a));
+      card.dataset.storeId=a.storeId;card.dataset.condId=a.condId;name.append(mk("span","",a.shop),mk("span","dim",a.cond.label));top.append(name);acctButton(top,kind==="pachinko"?"貯玉":"口座",()=>kind==="pachinko"?pachiSheet(a):acctSheet(a));
+      if(kind==="pachinko"){const n=pachiBalance(a);bottom.append(mk("span","",n===null?"未登録":yen(n)+"玉"),mk("span","stock-value",value===null?"—":yen(value)+"円"));card.append(top,bottom);cards.append(card);return}
       const bal=acctBalanceA(a),n=assetCountOf(a),negative=bal!==null&&bal<0;
       bottom.append(mk("span",negative?"stock-warning":"",bal===null?"未登録":negative?"−"+yen(-bal)+"枚":yen(n)+"枚"),mk("span",negative?"stock-warning":"stock-value",negative?"要確認":value===null?"—":yen(value)+"円"));card.append(top,bottom);cards.append(card);
     });section.append(head,cards);root.append(section);
-  });
+  }));
   if(!accounts.length)root.append(mk("div","hint","店舗がありません。店舗設定から登録してください。"));
   const namedAreas=areas.filter(area=>area!=="未分類");
   if(namedAreas.length>=2)acctButton(root,"地域の並びを変える",()=>stockAreaOrderSheet(namedAreas)).className="wide dim";
