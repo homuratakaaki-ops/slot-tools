@@ -35,6 +35,8 @@
 | `rec-pachinko-cond-instructions-v01.md` | tools/rec パチンコの条件で再プレイ・貯メダルの欄を隠す実装指示書 v0.1（保存済みの値は触らない、featureブランチの push まで） |
 | `rec-stock-pachi-spec-v01.md` | tools/rec 店舗・貯メダル画面にパチンコの貯玉を足す骨格書兼仕様書 v0.1（地域×種別の見出し・［貯玉］で玉数を合わせる・合計に内訳）。**正本** |
 | `rec-stock-pachi-instructions-v01.md` | tools/rec 店舗・貯メダル画面にパチンコの貯玉を足す実装指示書 v0.1（featureブランチの push まで） |
+| `rec-stock-layout-spec-v01.md` | tools/rec「店舗・貯玉管理」画面の見せ方の作り替えの骨格書兼仕様書 v0.1（総資産→内訳（割合・棒）→地域カード（スロット／パチンコ2列、初期は閉じる）→操作、名前を「店舗・貯玉管理」に）。**正本** |
+| `rec-stock-layout-instructions-v01.md` | tools/rec「店舗・貯玉管理」画面の見せ方の作り替えの実装指示書 v0.1（featureブランチの push まで） |
 | `tokyoghoul-nisshi-stats-skeleton-v02.md` | 東京喰種 第1号 rec 登録側＋稼働日誌の自動集計の骨格書 v0.2（夢爽裁可 11/28） |
 | `tokyoghoul-stats-1-spec-v01.md` | 東京喰種 第1号 段1（rec 登録側：前回CZの契機・G数、CZ当選の規定G数、通常時に戻ったG数、着席項目の後修正、構造化書き出し）の仕様書 v0.1 |
 | `tokyoghoul-stats-1-instructions-v01.md` | 東京喰種 第1号 段1の実装指示書 v0.1（featureブランチの push まで） |
