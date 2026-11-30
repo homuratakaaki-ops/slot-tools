@@ -22,7 +22,7 @@ function data(){
 const errors=async()=>assert.deepEqual(await ev('return __errs'),[]);
 const protectedState=()=>ev('const {sessions,cur,entries,ledger}=__rec.S;return structuredClone({sessions,cur,entries,ledger})');
 async function stock(){await click('#hdMenu');await button('店舗・貯メダル')}
-const amounts=()=>ev('return [...document.querySelectorAll("#scStock .stock-total,#scStock .stock-subtotal,#scStock .stock-card")].map(e=>e.innerText.match(/[-+−]?\\d[\\d,]*(?:\\.\\d+)?\\s*(?:円|枚)/g)||[]).filter(a=>a.length)');
+const amounts=()=>ev('return [...document.querySelectorAll("#scStock .stock-total,#scStock .stock-subtotal,#scStock .stock-card > .stock-row:last-child")].map(e=>e.innerText.match(/[-+−]?\\d[\\d,]*(?:\\.\\d+)?\\s*(?:円|枚)/g)||[]).filter(a=>a.length)');
 let before,screenBefore;
 async function seed(url=page){await errors();await h.seed(url,data(),'slot-tools-rec');await stock();before=await protectedState();screenBefore=await amounts();assert.ok(screenBefore.flat().length>0);await button('店舗設定','#scStock');await click('#shBody .lg')}
 async function edit(index){await click('#shBody .lg:nth-child('+(index+1)+')')}
