@@ -38,6 +38,9 @@
 | `rec-stock-layout-spec-v01.md` | tools/rec「店舗・貯玉管理」画面の見せ方の作り替えの骨格書兼仕様書 v0.1（総資産→内訳（割合・棒）→地域カード（スロット／パチンコ2列、初期は閉じる）→操作、名前を「店舗・貯玉管理」に）。**正本** |
 | `rec-stock-layout-instructions-v01.md` | tools/rec「店舗・貯玉管理」画面の見せ方の作り替えの実装指示書 v0.1（featureブランチの push まで） |
 | `rec-stock-style-instructions-v01.md` | tools/rec「店舗・貯玉管理」画面の文字・矢印・配色の調整の指示書 v0.1（仕様込み：地域カードの文字を大きく、開閉の矢印を下／上で大きく、店舗の円を種別の色に、featureブランチの push まで） |
+| `rec-common-ui-skeleton-v02.md` | tools/rec 共通UI改修（着席画面・実戦中画面・簡易レア役カウント廃止）の骨格書 v0.2（Q1〜Q5 決定） |
+| `rec-common-ui-1-spec-v01.md` | tools/rec 共通UI改修 段1の仕様書 v0.1（実戦中の画面の並び替え：ヘッダー2行・状態を最上段・お金6マス・履歴の見出し、簡易レア役カウントの廃止）。**段1の正本** |
+| `rec-common-ui-1-instructions-v01.md` | tools/rec 共通UI改修 段1の実装指示書 v0.1（featureブランチ→テスト版→本体の順に、それぞれ夢爽の承認で反映） |
 | `tokyoghoul-nisshi-stats-skeleton-v02.md` | 東京喰種 第1号 rec 登録側＋稼働日誌の自動集計の骨格書 v0.2（夢爽裁可 11/28） |
 | `tokyoghoul-stats-1-spec-v01.md` | 東京喰種 第1号 段1（rec 登録側：前回CZの契機・G数、CZ当選の規定G数、通常時に戻ったG数、着席項目の後修正、構造化書き出し）の仕様書 v0.1 |
 | `tokyoghoul-stats-1-instructions-v01.md` | 東京喰種 第1号 段1の実装指示書 v0.1（featureブランチの push まで） |
