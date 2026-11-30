@@ -122,6 +122,8 @@ textarea{min-height:80px;resize:vertical}
 .sheet .sb .lbl .hint{font-weight:400;opacity:.8;margin-left:6px}
 .opts{display:flex;flex-wrap:wrap;gap:6px}
 .opts button{flex:1 0 calc(33.33% - 4px);padding:13px 2px;font-weight:700;font-size:13px;line-height:1.25}
+/* Tokyo Ghoul BITES table choices only. */
+[data-num-field="bites"] > .opts:nth-child(2) > button:nth-child(-n+7){white-space:nowrap}
 .opts button.q4{flex:1 0 calc(25% - 5px)}
 .opts button.q2{flex:1 0 calc(50% - 3px)}
 .opts button.on{background:var(--accent);border-color:var(--accent);color:#1A1509}
@@ -645,11 +647,11 @@ const MACHINES={
     {key:"result",label:"勝敗",required:true,options:[{k:"win",l:"勝利"},{k:"lose",l:"敗北"}]}
   ],
   rewardSelect:{key:"bites",tableKey:"bitesTable",stageKey:"bitesStage",label:"BITES",stageLabel:"取れた報酬",missing:"取れた報酬を選んでください",amountButtons:true,endingKey:"bitesEnding",endOn:{key:"result",value:"敗北"},showWhen:{key:"result",in:["勝利"]},options:[
-    {k:"A",l:"A",log:"BITES A表",values:[50,100,200,300,500]},
-    {k:"B",l:"B",log:"BITES B表",values:[50,50,500,500,1000]},
-    {k:"C",l:"C",log:"BITES C表",values:[100,200,300,500,1000]},
-    {k:"D",l:"D",log:"BITES D表",values:[100,100,500,1000,2000]},
-    {k:"E",l:"E",log:"BITES E表",values:[200,300,500,1000,2000]},
+    {k:"A",l:"50〜500",log:"BITES 50〜500",values:[50,100,200,300,500]},
+    {k:"B",l:"50〜1000",log:"BITES 50〜1000",values:[50,50,500,500,1000]},
+    {k:"C",l:"100〜1000",log:"BITES 100〜1000",values:[100,200,300,500,1000]},
+    {k:"D",l:"100〜2000",log:"BITES 100〜2000",values:[100,100,500,1000,2000]},
+    {k:"E",l:"200〜2000",log:"BITES 200〜2000",values:[200,300,500,1000,2000]},
     {k:"超",l:"超BITES",log:"超BITES",values:[300,500,1000,2000,3000]},
     {k:"極",l:"極BITES",log:"極BITES",values:[2000]},
     {k:"百足覚醒",l:"百足覚醒（隻眼の梟）",log:"百足覚醒（隻眼の梟）"}]},
