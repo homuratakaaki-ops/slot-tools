@@ -260,6 +260,16 @@ textarea{min-height:80px;resize:vertical}
 .stock-cards-title{font-size:12px;margin-top:8px;color:var(--dim)}.stock-cards-title.stock-pachi{color:var(--pachi)}
 .stock-actions{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
 .stock-actions .stock-finish{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+#scStock .stock-region .stock-name{font-size:18px;font-weight:700;color:var(--ink)}
+#scStock .stock-region-total{font-size:21px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+#scStock .stock-column-label{font-size:14px;font-weight:400;white-space:nowrap}
+#scStock .stock-area .dim{font-size:12px;font-weight:400;white-space:nowrap;color:var(--dim)}
+#scStock .stock-subtotal{font-size:19px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+#scStock .stock-arrow{font-size:20px;line-height:20px;flex:none;color:inherit}
+#scStock .stock-card .stock-value-slot{color:var(--accent)}
+#scStock .stock-card .stock-value-pachi{color:var(--pachi)}
+#scStock .stock-card .stock-count{color:var(--ink)}
+#scStock .stock-card .stock-unset{color:var(--dim)}
 </style>
 </head>
 <body>
@@ -3217,19 +3227,19 @@ function renderStock(){
     title.append(mk("span","stock-name",area),mk("span","stock-region-total",yen(areaTotal)+"円"));region.append(title,columns);section.append(region);
     ["slot","pachinko"].forEach(kind=>{
     const g=groups.get(JSON.stringify([area,kind]));if(!g){columns.append(mk("div","stock-empty","—"));return}
-    const head=mk("button","stock-area"+(kind==="pachinko"?" stock-pachi":"")),cards=mk("div","stock-cards"),arrow=mk("span"),label=kind==="pachinko"?"パチンコ":"スロット";
+    const head=mk("button","stock-area"+(kind==="pachinko"?" stock-pachi":"")),cards=mk("div","stock-cards"),arrow=mk("span","stock-arrow"),label=kind==="pachinko"?"パチンコ":"スロット";
     head.dataset.stockArea=area;head.dataset.stockKind=kind;
     const first=mk("div","stock-column-row"),second=mk("div","stock-column-row");
-    first.append(mk("span","",label),mk("span","dim",g.stores.size+"店舗"));second.append(mk("span","stock-subtotal",g.count?yen(g.total)+"円":"—"),arrow);head.append(first,second);
+    first.append(mk("span","stock-column-label",label),mk("span","dim",g.stores.size+"店舗"));second.append(mk("span","stock-subtotal",g.count?yen(g.total)+"円":"—"),arrow);head.append(first,second);
     cards.append(mk("div","dim stock-cards-title"+(kind==="pachinko"?" stock-pachi":""),area+" "+label));
-    const toggle=()=>{const open=stockExpanded.has(g.key);head.setAttribute("aria-expanded",String(open));arrow.textContent=open?"▾":"▸";cards.classList.toggle("hide",!open)};
+    const toggle=()=>{const open=stockExpanded.has(g.key);head.setAttribute("aria-expanded",String(open));arrow.textContent=open?"↑":"↓";cards.classList.toggle("hide",!open)};
     head.addEventListener("click",()=>{stockExpanded.has(g.key)?stockExpanded.delete(g.key):stockExpanded.add(g.key);toggle()});toggle();
     g.rows.sort((a,b)=>(a.value===null)-(b.value===null)||(b.value??0)-(a.value??0)||a.order-b.order).forEach(({a,value})=>{
       const card=mk("div","stock-card"),top=mk("div","stock-row"),bottom=mk("div","stock-row"),name=mk("div","stock-name");
       card.dataset.storeId=a.storeId;card.dataset.condId=a.condId;name.append(mk("span","",a.shop),mk("span","dim",a.cond.label));top.append(name);acctButton(top,kind==="pachinko"?"貯玉":"口座",()=>kind==="pachinko"?pachiSheet(a):acctSheet(a));
-      if(kind==="pachinko"){const n=pachiBalance(a);bottom.append(mk("span","",n===null?"未登録":yen(n)+"玉"),mk("span","stock-value",value===null?"—":yen(value)+"円"));card.append(top,bottom);cards.append(card);return}
+      if(kind==="pachinko"){const n=pachiBalance(a);bottom.append(mk("span",n===null?"stock-unset":"stock-count",n===null?"未登録":yen(n)+"玉"),mk("span","stock-value stock-value-pachi"+(value===null?" stock-unset":""),value===null?"—":yen(value)+"円"));card.append(top,bottom);cards.append(card);return}
       const bal=acctBalanceA(a),n=assetCountOf(a),negative=bal!==null&&bal<0;
-      bottom.append(mk("span",negative?"stock-warning":"",bal===null?"未登録":negative?"−"+yen(-bal)+"枚":yen(n)+"枚"),mk("span",negative?"stock-warning":"stock-value",negative?"要確認":value===null?"—":yen(value)+"円"));card.append(top,bottom);cards.append(card);
+      bottom.append(mk("span",negative?"stock-warning":bal===null?"stock-unset":"stock-count",bal===null?"未登録":negative?"−"+yen(-bal)+"枚":yen(n)+"枚"),mk("span",negative?"stock-warning":"stock-value stock-value-slot"+(value===null?" stock-unset":""),negative?"要確認":value===null?"—":yen(value)+"円"));card.append(top,bottom);cards.append(card);
     });columns.append(head);section.append(cards);
     });root.append(section);
   });
