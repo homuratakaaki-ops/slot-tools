@@ -644,14 +644,14 @@ const MACHINES={
       {k:"amon",l:"亜門"},{k:"arima",l:"有馬貴将"},{k:"unknown",l:"不明"}]},
     {key:"result",label:"勝敗",required:true,options:[{k:"win",l:"勝利"},{k:"lose",l:"敗北"}]}
   ],
-  rewardSelect:{key:"bites",tableKey:"bitesTable",stageKey:"bitesStage",label:"BITES",stageLabel:"何個目まで",missing:"何個目まで取れたかを選んでください",showWhen:{key:"result",in:["勝利"]},options:[
+  rewardSelect:{key:"bites",tableKey:"bitesTable",stageKey:"bitesStage",label:"BITES",stageLabel:"取れた報酬",missing:"取れた報酬を選んでください",amountButtons:true,endingKey:"bitesEnding",endOn:{key:"result",value:"敗北"},showWhen:{key:"result",in:["勝利"]},options:[
     {k:"A",l:"A",log:"BITES A表",values:[50,100,200,300,500]},
     {k:"B",l:"B",log:"BITES B表",values:[50,50,500,500,1000]},
     {k:"C",l:"C",log:"BITES C表",values:[100,200,300,500,1000]},
     {k:"D",l:"D",log:"BITES D表",values:[100,100,500,1000,2000]},
     {k:"E",l:"E",log:"BITES E表",values:[200,300,500,1000,2000]},
-    {k:"超",l:"超BITES",log:"BITES 超BITES",values:[300,500,1000,2000,3000]},
-    {k:"極",l:"極BITES",log:"BITES 極BITES",values:[2000]},
+    {k:"超",l:"超BITES",log:"超BITES",values:[300,500,1000,2000,3000]},
+    {k:"極",l:"極BITES",log:"極BITES",values:[2000]},
     {k:"百足覚醒",l:"百足覚醒（隻眼の梟）",log:"百足覚醒（隻眼の梟）"}]},
   nums:[{key:"bites",label:"獲得枚数"}],
   memo:true}],
@@ -901,7 +901,7 @@ function validSession(c){
   const countsOk=x=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.values(x).every(v=>Number.isSafeInteger(v)&&v>=0);
   if(c.nextMark!=null&&typeof c.nextMark!=="string")return false;
   if(c.edRuns!==undefined&&(!Array.isArray(c.edRuns)||!c.edRuns.every(r=>r&&typeof r.id==="string"&&countsOk(r.counts))))return false;
-  if(!c.events.every(e=>["cr","bites","shownGain","totalG"].every(k=>e[k]==null||(Number.isSafeInteger(e[k])&&e[k]>=0))&&["note","afterMark","edId","bitesTable"].every(k=>e[k]==null||typeof e[k]==="string")&&(e.bitesStage==null||(Number.isInteger(e.bitesStage)&&e.bitesStage>=1&&e.bitesStage<=5))&&(e.keys==null||(typeof e.keys==="object"&&!Array.isArray(e.keys)&&Object.values(e.keys).every(v=>typeof v==="string")))&&(e.type!=="edFix"||(countsOk(e.before)&&countsOk(e.after)))))return false;
+  if(!c.events.every(e=>["cr","bites","shownGain","totalG"].every(k=>e[k]==null||(Number.isSafeInteger(e[k])&&e[k]>=0))&&["note","afterMark","edId","bitesTable"].every(k=>e[k]==null||typeof e[k]==="string")&&(e.bitesEnding===undefined||e.bitesEnding===true)&&(e.bitesStage==null||(Number.isInteger(e.bitesStage)&&e.bitesStage>=1&&e.bitesStage<=5))&&(e.keys==null||(typeof e.keys==="object"&&!Array.isArray(e.keys)&&Object.values(e.keys).every(v=>typeof v==="string")))&&(e.type!=="edFix"||(countsOk(e.before)&&countsOk(e.after)))))return false;
   if(!c.events.every(ev=>ev&&typeof ev==="object"&&dateOk(ev.at)&&typeof ev.type==="string"&&typeof ev.text==="string"&&numOrNull(ev.realG)&&numOrNull(ev.lcdG)&&numOrNull(ev.c3)&&(ev.tags==null||(Array.isArray(ev.tags)&&ev.tags.every(t=>typeof t==="string")))))return false;
   if(c.money!=null){
     const m=c.money;if(typeof m!=="object")return false;
@@ -2571,17 +2571,19 @@ function openExtra(x){
     }
     push("extra",x.label+"："+t+extraTxt+(hint?"　→ "+hint:"")+(reward?chosen.text:fieldsText(fields))+(!DEF().noteSeparate&&ta?.value.trim()?"　"+ta.value.trim():""),{sel,extra:x.label,...fields});closeSheet();
     if(extraTxt.includes("獲得"))toast(tk.label+"を獲得");
+    const endOn=x.rewardSelect?.endOn;if(endOn&&sel[endOn.key]===endOn.value)atEndSheet();
   },x.nums||x.memo?{instant:false,after:(b,sel)=>{if(x.rewardSelect){
-      const r=x.rewardSelect,w=mk("div"),tables=mk("div","opts"),stages=mk("div","opts"),stageLabel=mk("div","lbl",r.stageLabel),gain=mk("div","hint");let selected=null,stage=null;
+      const r=x.rewardSelect,w=mk("div"),tables=mk("div","opts"),stages=mk("div","opts"),stageLabel=mk("div","lbl",r.stageLabel),gain=mk("div","hint");let selected=null,stage=null,ending=false;
       w.dataset.numField=r.key;w.append(mk("div","lbl",r.label+"（任意）"),tables,stageLabel,stages);b.append(w);
       const manual=numFields(w,x.nums,{})[0];
-      const amount=()=>selected?.values?selected.values[(selected.values.length===1?1:stage)-1]:int(manual.input.value);
-      const update=()=>{const many=selected?.values?.length>1;stageLabel.classList.toggle("hide",!many);stages.classList.toggle("hide",!many);manual.w.classList.toggle("hide",!selected||!!selected.values);tables.querySelectorAll("button").forEach((btn,i)=>btn.classList.toggle("on",r.options[i]===selected));stages.querySelectorAll("button").forEach((btn,i)=>btn.classList.toggle("on",i+1===stage));const n=amount();gain.textContent=selected&&Number.isSafeInteger(n)&&n>=0?"獲得 "+n+"枚":""};
-      r.options.forEach(o=>{const btn=mk("button","",o.l);btn.addEventListener("click",()=>{selected=selected===o?null:o;stage=null;manual.input.value="";update()});tables.append(btn)});
-      for(let n=1;n<=5;n++){const btn=mk("button","",String(n));btn.addEventListener("click",()=>{stage=stage===n?null:n;update()});stages.append(btn)}
+      const amount=()=>ending?null:selected?.values?selected.values[(!r.amountButtons&&selected.values.length===1?1:stage)-1]:int(manual.input.value);
+      const update=()=>{const many=r.amountButtons?!!selected?.values:selected?.values?.length>1;stageLabel.classList.toggle("hide",!many);stages.classList.toggle("hide",!many);manual.w.classList.toggle("hide",!selected||!!selected.values);tables.querySelectorAll("button").forEach((btn,i)=>btn.classList.toggle("on",r.options[i]===selected));stages.querySelectorAll("button").forEach((btn,i)=>btn.classList.toggle("on",(ending?btn.dataset.ending==="true":i+1===stage)));const n=amount();gain.textContent=ending?"獲得 —（ENDING）":selected&&Number.isSafeInteger(n)&&n>=0?"獲得 "+n+"枚":""};
+      r.options.forEach(o=>{const btn=mk("button","",o.l);btn.addEventListener("click",()=>{selected=selected===o?null:o;stage=null;ending=false;manual.input.value="";if(r.amountButtons)drawRewards();update()});tables.append(btn)});
+      const drawRewards=()=>{stages.replaceChildren();(selected?.values||[]).forEach((v,i)=>{const btn=mk("button","",String(v));btn.addEventListener("click",()=>{stage=stage===i+1?null:i+1;ending=false;update()});stages.append(btn)});if(selected?.values&&r.endingKey){const btn=mk("button","","ENDING");btn.dataset.ending="true";btn.addEventListener("click",()=>{ending=!ending;stage=null;update()});stages.append(btn)}};
+      if(!r.amountButtons)for(let n=1;n<=5;n++){const btn=mk("button","",String(n));btn.addEventListener("click",()=>{stage=stage===n?null:n;update()});stages.append(btn)}
       manual.input.addEventListener("input",update);w.append(gain);manual.w._reeval=()=>{};
-      w._reeval=()=>{const visible=r.showWhen.in.includes(sel[r.showWhen.key]);w.classList.toggle("hide",!visible);if(!visible){selected=null;stage=null;manual.input.value=""}update()};
-      reward={read:()=>{if(!selected)return {fields:{},text:""};if(selected.values?.length>1&&!stage){toast(r.missing);return false}const fields=selected.values?{}:readNumFields([manual]);if(fields===false)return false;fields[r.tableKey]=selected.k;if(selected.values?.length>1)fields[r.stageKey]=stage;const n=amount();if(n!=null)fields[r.key]=n;else delete fields[r.key];return {fields,text:"　"+selected.log+(selected.values?.length>1?"・"+stage+"つ目まで":"")+(n!=null?" "+n+"枚":"")}}};
+      w._reeval=()=>{const visible=r.showWhen.in.includes(sel[r.showWhen.key]);w.classList.toggle("hide",!visible);if(!visible){selected=null;stage=null;ending=false;manual.input.value=""}update()};
+      reward={read:()=>{if(!selected)return {fields:{},text:""};if((r.amountButtons?selected.values:selected.values?.length>1)&&!stage&&!ending){toast(r.missing);return false}const fields=selected.values?{}:readNumFields([manual]);if(fields===false)return false;fields[r.tableKey]=selected.k;if(ending)fields[r.endingKey]=true;else if(r.amountButtons?selected.values:selected.values?.length>1)fields[r.stageKey]=stage;const n=amount();if(n!=null)fields[r.key]=n;else delete fields[r.key];return {fields,text:"　"+selected.log+(ending?"・ENDING":!r.amountButtons&&selected.values?.length>1?"・"+stage+"つ目まで":"")+(n!=null?" "+n+"枚":"")}}};
     }else NF=numFields(b,x.nums,sel);if(x.memo)ta=memoInput(b)}}:undefined);
 }
 

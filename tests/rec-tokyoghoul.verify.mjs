@@ -206,20 +206,64 @@ async function main(){
     });
     await test('example-8',async()=>{await start();await hit();await quit();const s=await ev('return __rec.S.sessions.at(-1)');assert.equal(s.hit.label,'AT');assert.equal(s.events.filter(e=>e.type==='hitEnd').length,0);assert.match(await ev('return __rec.recordSummary(__rec.S.sessions.at(-1)).join("\\n")'),/AT 獲得枚数 —/)});
     await test('bites-tables-and-undo',async()=>{
-      for(const [table,stage,n,key] of [['A','3',200,'A'],['超BITES','5',3000,'超'],['E','1',200,'E'],['C','4',500,'C'],['D','5',2000,'D'],['B','2',50,'B'],['極BITES',null,2000,'極']]){
+      for(const [table,stage,n,key] of [['A','3',200,'A'],['超BITES','5',3000,'超'],['E','1',200,'E'],['C','4',500,'C'],['D','5',2000,'D'],['B','2',50,'B'],['極BITES','1',2000,'極']]){
         await start();await hit();await grid('喰種対決');await button('ヤモリ');await button('勝利');await button(table);
         assert.equal(await ev('return !!document.querySelector("[data-field=bites]").getClientRects().length'),false);
-        if(stage)await button(stage);else assert.equal(await ev('return [...document.querySelectorAll("#shBody .lbl")].some(e=>e.textContent==="何個目まで"&&e.getClientRects().length)'),false);
+        const rewards=await ev('return [...document.querySelectorAll("[data-num-field=bites] > .opts:nth-of-type(4) button")].map(b=>b.textContent)');
+        const values={A:['50','100','200','300','500'],B:['50','50','500','500','1000'],C:['100','200','300','500','1000'],D:['100','100','500','1000','2000'],E:['200','300','500','1000','2000'],'超BITES':['300','500','1000','2000','3000'],'極BITES':['2000']};
+        assert.deepEqual(rewards,[...values[table],'ENDING']);assert.equal(await ev('return [...document.querySelectorAll("#shBody .lbl")].some(e=>e.textContent==="取れた報酬"&&e.getClientRects().length)'),true);
+        await click('[data-num-field=bites] > .opts:nth-of-type(4) button:nth-child('+stage+')');
+        if(table==='B'){await ev('document.querySelector("[data-num-field=bites]").scrollIntoView({block:"start"})');await pause(1800);await snapshot('bites-B-390');}
         if(table==='A'){await ev('document.querySelector("[data-num-field=bites]").scrollIntoView({block:"start"})');await pause(1800);await snapshot('bites-A-3-390');}await button('記録する');const e=(await state()).events.at(-1);
         assert.ok((await ev('return document.querySelector("#log").textContent')).includes(e.text));assert.equal(e.bites,n);assert.deepEqual((await savedState()).events.at(-1),e);assert.equal(e.bitesTable,key);assert.equal(e.bitesStage,stage?Number(stage):undefined);assert.deepEqual(Object.keys(e.sel).sort(),['_key_opp','_key_result','opp','result']);assert.match(e.text,/喰種対決：ヤモリ、勝利/);
-        if(table==='A')assert.match(e.text,/BITES A表・3つ目まで 200枚/);await undo();assert.equal((await state()).events.some(e=>e.extra==='喰種対決'),false);
+        assert.ok(e.text.endsWith((key==='超'||key==='極'?key+'BITES':'BITES '+key+'表')+' '+n+'枚'));assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),false);await undo();assert.equal((await state()).events.some(e=>e.extra==='喰種対決'),false);
       }
     });
     await test('bites-required-manual-clear',async()=>{
-      await start();await hit();await grid('喰種対決');await button('有馬貴将');await button('勝利');await button('A');const before=await state();await button('記録する');assert.deepEqual(await state(),before);assert.equal(await ev('return document.querySelector("#toast").textContent'),'何個目まで取れたかを選んでください');
+      await start();await hit();await grid('喰種対決');await button('有馬貴将');await button('勝利');await button('A');const before=await state();await button('記録する');assert.deepEqual(await state(),before);assert.equal(await ev('return document.querySelector("#toast").textContent'),'取れた報酬を選んでください');
       await button('百足覚醒（隻眼の梟）');assert.equal(await ev('return !!document.querySelector("[data-field=bites]").getClientRects().length'),true);await field('bites',1200);await ev('document.querySelector("[data-num-field=bites]").scrollIntoView({block:"start"})');await pause(1800);await snapshot('bites-manual-390');await button('記録する');let e=(await state()).events.at(-1);assert.equal(e.bites,1200);assert.equal(e.bitesTable,'百足覚醒');assert.equal(e.bitesStage,undefined);assert.match(e.text,/百足覚醒（隻眼の梟） 1200枚/);assert.equal((await state()).ticket,true);await undo();assert.equal((await state()).ticket,false);
-      for(const table of ['A','百足覚醒（隻眼の梟）']){await grid('喰種対決');await button('ヤモリ');await button('勝利');await button(table);if(table==='A')await button('3');else await field('bites',20);await button('敗北');await button('勝利');await button('記録する');e=(await state()).events.at(-1);for(const k of ['bites','bitesTable','bitesStage'])assert.equal(k in e,false)}
+      for(const table of ['A','百足覚醒（隻眼の梟）']){await grid('喰種対決');await button('ヤモリ');await button('勝利');await button(table);if(table==='A')await button('200');else await field('bites',20);await button('敗北');await button('勝利');await button('記録する');e=(await state()).events.at(-1);for(const k of ['bites','bitesTable','bitesStage'])assert.equal(k in e,false)}
       for(const value of ['',0]){await grid('喰種対決');await button('ヤモリ');await button('勝利');await button('百足覚醒（隻眼の梟）');await field('bites',value);await button('記録する');assert.equal((await state()).events.at(-1).bites,value===''?undefined:0)}
+    });
+    await test('bites-ending-switch-save-reload',async()=>{
+      await width(390);await start();await hit();
+      for(const table of ['A','B','C','D','E','超BITES','極BITES']){
+        await grid('喰種対決');await button('ヤモリ');await button('勝利');await button(table);await button('ENDING');
+        assert.match(await ev('return document.querySelector("[data-num-field=bites]").textContent'),/獲得 —（ENDING）/);
+        if(table==='A'){await ev('document.querySelector("[data-num-field=bites]").scrollIntoView({block:"start"})');await pause(1800);await snapshot('bites-ENDING-390');}
+        await button('記録する');const e=(await state()).events.at(-1);assert.equal(e.bitesEnding,true);assert.equal('bites' in e,false);assert.equal('bitesStage' in e,false);assert.match(e.text,/・ENDING$/);assert.equal(await ev('return __rec.validSession(__rec.S.cur)'),true);
+        assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),false);
+        const data=await ev('return structuredClone(__rec.S)');await seed(page,data);assert.deepEqual((await state()).events.at(-1),e);await undo();
+      }
+      await grid('喰種対決');await button('ヤモリ');await button('勝利');await button('A');await button('ENDING');await button('200');await button('記録する');
+      assert.equal((await state()).events.at(-1).bites,200);assert.equal('bitesEnding' in (await state()).events.at(-1),false);
+    });
+    await test('bites-v04-reload-compatible',async()=>{
+      await start();await hit();await duel('ヤモリ',200);const data=await ev('return structuredClone(__rec.S)');
+      Object.assign(data.cur.events.at(-1),{bitesTable:'A',bitesStage:3,text:'喰種対決：ヤモリ、勝利　BITES A表・3つ目まで 200枚'});
+      await seed(page,data);assert.deepEqual((await state()).events.at(-1),data.cur.events.at(-1));assert.match(await summary(),/ヤモリ 勝ち1／負け0 BITES 200/);assert.equal(await ev('return __rec.validSession(__rec.S.cur)'),true);
+    });
+    await test('duel-loss-at-end-close-and-two-undos',async()=>{
+      await width(390);await start();await hit();const before=await state();await duel('ヤモリ',0,'敗北');
+      assert.equal(await ev('return document.querySelector("#shTitle").textContent'),'AT 終了');await pause(1800);await snapshot('loss-at-end-390');
+      const loss=await state();assert.equal(loss.events.at(-1).keys.result,'lose');assert.deepEqual(await savedState(),loss);
+      await close();assert.deepEqual(await state(),loss);await grid('AT 終了');
+      await field('shownGain',1200);await field('cr',50);await field('totalG',600);await button('終了する');
+      const ended=await state();assert.equal(ended.mode,'normal');assert.equal(ended.hit,null);
+      assert.ok(ended.events.some(e=>e.shownGain===1200&&e.totalG===600&&e.cr===50));
+      const restored=c=>({...c,parCount:c.parCount??null,prevStage:c.prevStage??null,money:{...c.money,creditAt:c.money.creditAt??null}});
+      await undo();assert.deepEqual(restored(await state()),restored(loss));await undo();assert.deepEqual(restored(await state()),restored(before));
+    });
+    await test('duel-loss-direct-end-matches-manual',async()=>{
+      await start();await hit();await duel('ヤモリ',0,'敗北');const data=await ev('return structuredClone(__rec.S)');
+      const finish=async()=>{await button('金木研');await field('shownGain',1200);await field('cr',50);await field('totalG',600);await button('終了する');return state()};
+      const direct=await finish();await seed(page,data);await grid('AT 終了');const manual=await finish();
+      const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([k])=>!['id','op','at','updatedAt','creditAt','afterMark'].includes(k)).map(([k,x])=>[k,stable(x)])):v;
+      assert.deepEqual(stable(direct),stable(manual));
+    });
+    await test('duel-loss-ticket-end-destination',async()=>{
+      await start();await hit();await duel('有馬貴将',200);assert.equal((await state()).ticket,true);
+      await duel('ヤモリ',0,'敗北');assert.match(await ev('return document.querySelector("#shFoot").textContent'),/有馬ジャッジメントへ/);
     });
     await test('hints-instant-colors',async()=>{
       await start();for(const [menu,label,shot] of [['アイキャッチ','金木研',null],['招待状（規定G数示唆）','1時35分に…','invite-G-390'],['招待状（設定示唆）','存分に楽しもうじゃないか','invite-setting-390'],['ゲーム数前兆','50G 前兆・移行なし',null]]){
@@ -239,7 +283,7 @@ async function main(){
     });
     await test('bites-legacy-and-import',async()=>{
       await start();await hit();await duel('ヤモリ',200);const data=await ev('return structuredClone(__rec.S)');const e=data.cur.events.at(-1);delete e.bitesTable;delete e.bitesStage;e.text='喰種対決：ヤモリ、勝利　BITES 200枚';await seed(page,data);assert.equal((await state()).events.at(-1).text,e.text);assert.match(await summary(),/ヤモリ 勝ち1／負け0 BITES 200/);assert.equal(await ev('return __rec.validSession(__rec.S.cur)'),true);
-      for(const [k,v] of [['bitesTable',1],['bitesStage',0],['bitesStage',6],['bitesStage',1.5],['bitesStage','3']]){const bad=structuredClone(data.cur);bad.events.at(-1)[k]=v;assert.equal(await ev('return __rec.validSession('+JSON.stringify(bad)+')'),false)}
+      for(const [k,v] of [['bitesTable',1],['bitesStage',0],['bitesStage',6],['bitesStage',1.5],['bitesStage','3'],['bitesEnding',false],['bitesEnding',null],['bitesEnding',1],['bitesEnding','true']]){const bad=structuredClone(data.cur);bad.events.at(-1)[k]=v;assert.equal(await ev('return __rec.validSession('+JSON.stringify(bad)+')'),false)}
     });
     await test('numeric-invalid',async()=>{
       for(const key of ['cr','bites','shownGain','totalG'])for(const value of ['-1','1.5','abc']){
