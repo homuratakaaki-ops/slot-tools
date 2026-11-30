@@ -72,7 +72,7 @@ try{
     page=testPage;key=page.includes('acct-test')?'slot-tools-rec-acct-test':'slot-tools-rec';
     const stock=()=>click('#nStock');
     const openStores=async()=>{await stock();await button('店舗設定','#scStock')};
-    const accountFromNote=async()=>{await stock();await click('.stock-card[data-store-id="a"][data-cond-id="c20"] button')};
+    const accountFromNote=async()=>{await stock();await ev('document.querySelectorAll(".stock-area[aria-expanded=false]").forEach(n=>n.click())');await click('.stock-card[data-store-id="a"][data-cond-id="c20"] button')};
     const finishFromNote=async()=>{await stock();await button('今日の稼働を終える（貯メダルへ預ける）','#scStock')};
     const settle=()=>ev(`__rec.acctSettleSheet(${JSON.stringify(account)})`);
     const importSessions=async sessions=>{await ev('__rec.showNote()');await click('#nImpOpen');await ev(`document.querySelector('#shBody textarea').value=${JSON.stringify(JSON.stringify({sessions}))}`);await button('取り込む')};
