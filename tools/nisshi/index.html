@@ -584,7 +584,7 @@ function statsSummary(a){
 }
 function statsMatches(setup,f){
   for(const key of ['seatState','c3','lastHit','prevCzTrig','prevAtResult'])if(f[key]?.length&&!f[key].includes(String(setup[key]??'')))return false;
-  for(const key of ['prevCzKiteiG','prevCzLcdG'])for(const bound of ['min','max']){const v=num(f[key+'_'+bound]);if(v!==null){const n=num(setup[key]);if(n===null||(bound==='min'?n<v:n>=v))return false}}
+  for(const key of ['prevCzKiteiG','prevCzLcdG'])for(const bound of ['min','max']){const v=num(f[key+'_'+bound]);if(v!==null){const values=key==='prevCzKiteiG'&&Array.isArray(setup.prevCzKiteiCands)?setup.prevCzKiteiCands:[setup[key]];if(!values.length||values.some(value=>{const n=num(value);return n===null||(bound==='min'?n<v:n>=v)}))return false}}
   return true;
 }
 const statsDisplays={tokyoghoul:{

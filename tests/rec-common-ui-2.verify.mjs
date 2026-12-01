@@ -23,6 +23,7 @@ function normalize(v){if(Array.isArray(v))return v.map(normalize);if(v&&typeof v
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
 async function setup(machine='generic',url=current,store=false){await h.seed(url,store?data:undefined,'slot-tools-rec');await ev('localStorage.removeItem("slot-tools-rec:cycleLabel")');if(machine==='generic')await input('#stMachine','汎用試験');else await button(labels[machine],'#stMachines');}
 async function field(key,value,url=current,machine='generic'){
+ if(key==='prevCzKiteiG'&&url===current)return button(String(value),'[data-setup-field=prevCzKiteiG]');
  const selector=await ev('const key='+JSON.stringify(key)+',d=__rec.MACHINES['+JSON.stringify(machine)+'];let i=document.querySelector("[data-setup-field="+key+"] input");if(!i){const f=d.setup.find(f=>f.key===key);const l=[...document.querySelectorAll("#stFields .lbl")].find(l=>l.textContent.startsWith(f.label)||key==="c3"&&l.classList.contains("cycle-label-row"));i=l?.nextElementSibling}if(!i)throw Error("missing field "+key);i.id="ui2-"+key;return "#"+i.id');
  assert.ok(await visible(selector));await input(selector,value);
 }
