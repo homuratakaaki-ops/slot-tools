@@ -38,7 +38,69 @@ async function marks(){return ev('const c=__rec.S.cur;return PlayStats.hitMarks(
 async function shot(name,width,revision){await ev('await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');const s=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(shots,`${name}-${width}-${revision}.png`),Buffer.from(s.data,'base64'))}
 async function measure(scope){const m=await ev(`const p=document.querySelector(${JSON.stringify(scope)});return {width:innerWidth,scroll:document.documentElement.scrollWidth,panel:p.scrollWidth,client:p.clientWidth,buttons:[...p.querySelectorAll('button')].filter(b=>b.getClientRects().length).map(b=>({text:b.textContent,height:b.getBoundingClientRect().height}))}`);assert.ok(m.scroll<=m.width);assert.ok(m.panel<=m.client);assert.deepEqual(m.buttons.filter(b=>b.height<44),[]);return m}
 let t10,t12,legacy;
+async function hints(){await click('#bHint');await button('設定示唆のまとめを見る');return text('#shBody')}
+async function oldHints(){for(const [menu,label] of [['招待状（設定示唆）','存分に楽しもうじゃないか'],['アイキャッチ','金木研']]){await grid('示唆');await button(menu);await button(label)}}
+const hintItems=()=>ev('return [...document.querySelectorAll("#shBody .note")].flatMap(n=>n.textContent.split("　／　"))');
 try{
+  await test('T24',async()=>{
+    for(const [values,expected] of [[[200],'over'],[[100,150],null],[[100],'100']]){
+      await start();await hit('エピソードボーナス','規定G数',values);
+      const e=(await cur()).events.at(-1);assert.equal(e.hit,'エピソードボーナス');assert.equal(e.realG,0);
+      if(values.length===1){assert.equal(e.kiteiG,values[0]);absent(e,['kiteiCands'])}else{assert.deepEqual(e.kiteiCands,values);absent(e,['kiteiG'])}
+      assert.equal(Object.values(await marks()).at(-1).within100,expected);
+      if(expected==='100')assert.equal(await text('#log .hit-marks'),'100');
+    }
+  });
+  await test('T25',async()=>{
+    const measurements=[];
+    for(const width of [360,390]){
+      await h.width(width);const pair=[];
+      for(const url of [old,page]){
+        await start(null,0,url);await shot('normal',width,url===old?'before':'after');
+        const m=await ev(`const b=[...document.querySelectorAll('#gridRows button')].find(b=>b.childNodes[0]?.textContent==='レア役'),r=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b.childNodes[0]);const top=range.getBoundingClientRect(),sub=b.querySelector('small'),sr=sub?.getBoundingClientRect();return {width:r.width,height:r.height,font:getComputedStyle(b).fontSize,neighbors:[...b.parentNode.children].map(n=>n.getBoundingClientRect().height),top:{x:top.x,y:top.y,right:top.right,bottom:top.bottom},sub:sub?{text:sub.textContent,font:getComputedStyle(sub).fontSize,x:sr.x,y:sr.y,right:sr.right,bottom:sr.bottom}:null,rect:{x:r.x,y:r.y,right:r.right,bottom:r.bottom}}`);
+        assert.ok(m.neighbors.every(n=>n===m.height));assert.equal(m.font,'14px');
+        if(url===page){assert.equal(m.sub.text,'精神世界');assert.equal(m.sub.font,'11px');assert.ok(m.sub.y>=m.top.bottom);for(const t of [m.top,m.sub]){assert.ok(t.x>=m.rect.x&&t.right<=m.rect.right&&t.y>=m.rect.y&&t.bottom<=m.rect.bottom)}}
+        await grid('レア役');assert.match(await text('#shBody'),/引いた役/);pair.push(m);
+      }
+      assert.equal(pair[1].height,pair[0].height);assert.equal(pair[1].width,pair[0].width);measurements.push({width,before:pair[0],after:pair[1]});
+    }
+    fs.writeFileSync(path.join(shots,'rare-button-dimensions.json'),JSON.stringify(measurements,null,2));
+  });
+  await test('T26',async()=>{
+    const existing=[];
+    for(const url of [old,page]){await start(null,0,url);await oldHints();await hints();existing.push(await hintItems())}
+    // Baseline also leaked kind/key for these existing menu records. Compare their display labels and counts.
+    for(const label of ['存分に楽しもうじゃないか','金木研'])assert.deepEqual(existing[1].filter(x=>x.startsWith(label+'：')),existing[0].filter(x=>x.startsWith(label+'：')));
+    assert.ok(existing[1].includes('存分に楽しもうじゃないか：1'));assert.ok(existing[1].includes('金木研：1'));
+    await start('リセット推定');await oldHints();
+    for(const label of ['残り10G','残り30G','精神世界中の弱🍒ハズレ']){await grid('レア役');await button(label)}
+    await judge('リセット確認');await hit('AT直撃','レア役');await grid('獲得枚数示唆');await button('666 OVER');
+    const recorded=await state();
+    for(const width of [360,390]){await h.width(width);for(const url of [old,page]){
+      await h.seed(url,recorded,'slot-tools-rec');const body=await hints();await shot('hint-summary',width,url===old?'before':'after');
+      if(url===page){assert.doesNotMatch(body,/resetJudge|resetConfirmed|resetGuess|keepConfirmed|spirit|weakCherryMiss|g13|g33|miss|over|o456|o666|o1000m7|リセット判定/);for(const label of ['残り10G','残り30G','精神世界中の弱🍒ハズレ','666 OVER','存分に楽しもうじゃないか','金木研'])assert.ok((await hintItems()).includes(label+'：1'),label)}
+    }}
+    // Older extra rows without sel.label must still use all non-private fields.
+    const legacyHints=structuredClone(recorded);legacyHints.cur.events.push({...structuredClone(recorded.cur.events.find(e=>e.type==='extra')),id:'legacy-extra',extra:'旧示唆',sel:{screen:'旧画面',voice:'旧ボイス',_private:'非表示'}});
+    const pair=[];for(const url of [old,page]){await h.seed(url,legacyHints,'slot-tools-rec');await hints();pair.push((await hintItems()).filter(x=>/^旧/.test(x)))}
+    assert.deepEqual(pair[1],pair[0]);assert.deepEqual(pair[1],['旧画面：1','旧ボイス：1']);
+  });
+  await test('T27',async()=>{
+    const comparisons=[];
+    for(const name of ['汎用試験','からくりサーカス2','ハイビリターン30','ViVY']){
+      const pair=[];for(const url of [old,page]){
+        await seat(url,name);await click('#stStart');
+        if(name==='からくりサーカス2'){await grid('セリフ');await button('ピエロ：あと一歩')}
+        if(name==='ハイビリターン30'){await grid('トップランプ');await button('1回')}
+        if(name==='ViVY'){await grid('AT当選');await grid('リブート');await grid('リブート失敗');await input('[data-field=gain]',2161);await input('[data-field=totalG]',3000);await button('クマ');await input('#shBody .setup input',5);await button('終了する');assert.equal((await cur()).events.findLast(e=>e.type==='hitEnd').sel.screen,'クマ')}
+        else{await grid('レア役');await button(name==='ハイビリターン30'?'🍒チェリー':'チャンス目');await grid('当選');await button(name==='からくりサーカス2'?'機械仕掛けの女神':name==='汎用試験'?'AT':'BIG');if(await shown('#sheet.open'))await button('当選を記録')}
+        assert.ok((await cur()).events.some(e=>e.type==='hitStart'));
+        const body=await hints();await click('#shClose');await settle();const saved=JSON.stringify(await state());await quit();await settle();const json=await exportNote();pair.push({body,saved,json});
+      }
+      assert.deepEqual(pair[1],pair[0],name);comparisons.push({name,summaryAndDataByteIdentical:true});
+    }
+    fs.writeFileSync(path.join(shots,'T27.json'),JSON.stringify(comparisons,null,2));
+  });
   await test('V1',async()=>{
     const comparisons=[];
     for(const name of ['汎用試験','からくりサーカス2','ハイビリターン30','ViVY']){
