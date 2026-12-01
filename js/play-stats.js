@@ -3,17 +3,17 @@
   const enabled=['tokyoghoul'];
   const defs={tokyoghoul:{
     id:'tokyoghoul',cz:['レミニセンス','大喰いの利世'],ep:'エピソードボーナス',at:'AT',judge:'有馬ジャッジメント',excludeAt:['死神後'],
-    atCauses:{'レミニセンス':'レミ経由','大喰いの利世':'利世経由','EP後':'EP経由','規定G数':'直撃（規定G数）','レア役':'直撃（レア役）','天井':'天井','引き戻し':'引き戻し','不明':'不明'},
+    atCauses:{'レミニセンス':'レミ経由','大喰いの利世':'利世経由','EP後':'EP経由','リプレイ':'直撃（リプレイ）','レア役':'直撃（レア役）','規定G数':'直撃（契機不明）','精神世界中の弱🍒':'直撃（契機不明）','天井':'天井','引き戻し':'引き戻し','不明':'不明'},
     returnG:{'レミニセンス':0,'大喰いの利世':0,'有馬ジャッジメント':6,'AT':0},
-    hitTriggers:['規定G数','レア役','天井','引き戻し','不明'],
+    hitTriggers:['規定G数','レア役','精神世界中の弱🍒','天井','不明'],
     setup:[
       {key:'c3',label:'CZスルー回数',type:'num'},
-      {key:'seatState',label:'着席時の状況',type:'select',options:['resetConfirmed','resetGuess','keepConfirmed','unknown'],optionLabels:{resetConfirmed:'リセット確認',resetGuess:'リセット推定',keepConfirmed:'据え置き確認',unknown:'不明'}},
+      {key:'seatState',label:'着席時の状況',type:'select',options:['resetConfirmed','resetGuess','resetNoAt','keepConfirmed','unknown'],optionLabels:{resetConfirmed:'リセット確認',resetGuess:'リセット推定',resetNoAt:'リセット後・AT未当選（途中から）',keepConfirmed:'据え置き確認',unknown:'不明'}},
       {key:'lastHit',label:'前回の当選',type:'select',options:['czFail','atEnd','judgeFail','unknown'],optionLabels:{czFail:'CZ失敗',atEnd:'AT終了',judgeFail:'有馬失敗',unknown:'不明'}},
       {key:'prevCzTrig',label:'前回CZの当選契機',type:'select',optional:true,options:'hitTriggers',showWhen:{key:'lastHit',in:['czFail']}},
       {key:'prevCzRealG',label:'前回CZ当選時 データカウンタ',type:'num',optional:true,showWhen:{key:'lastHit',in:['czFail']}},
       {key:'prevCzLcdG',label:'前回CZ当選時 液晶G',type:'num',optional:true,showWhen:{key:'lastHit',in:['czFail']}},
-      {key:'prevCzKiteiG',label:'前回CZの規定G数',type:'num',optional:true,showWhen:{key:'prevCzTrig',in:['規定G数']}},
+      {key:'prevCzKiteiG',label:'前回CZの規定G数',type:'num',candsKey:'prevCzKiteiCands',optional:true,showWhen:{key:'prevCzTrig',in:['規定G数']}},
       {key:'prevAtResult',label:'前回ATの結果',type:'select',optional:true,options:['kakenuke','other'],optionLabels:{kakenuke:'駆け抜け',other:'駆け抜け以外'},showWhen:{key:'lastHit',in:['atEnd']}}
     ]
   }};
@@ -22,7 +22,8 @@
   function defFor(play){if(play?.source!=='rec')return null;const id=play.raw?.machineId??play.raw?.envelope?.payload?.machineDef;return enabled.includes(id)?defs[id]:null}
   function effectiveSetup(play){
     const setup={...(play.raw?.setup??play.raw?.envelope?.payload?.setup??{}),...play.statsFix},def=defFor(play);
-    for(const field of def?.setup||[])if(field.showWhen&&!field.showWhen.in.includes(setup[field.showWhen.key]))delete setup[field.key];
+    if(Object.hasOwn(play.statsFix||{},'prevCzKiteiG'))delete setup.prevCzKiteiCands;
+    for(const field of def?.setup||[])if(field.showWhen&&!field.showWhen.in.includes(setup[field.showWhen.key])){delete setup[field.key];if(field.candsKey)delete setup[field.candsKey]}
     return setup;
   }
   function extract(play,def=defFor(play)){
@@ -36,7 +37,7 @@
         if(normal){add(e.realG);normal=false}
         const next=events.slice(i+1).find(x=>(x.type==='hitEnd'||x.type==='hitStart')&&x.hit===e.hit);
         const result=next?.type==='hitEnd'&&['成功','失敗'].includes(next.result)?next.result:'不明';
-        const hit={index:i,hit:e.hit,trig:e.trig||'不明',kiteiG:number(e.kiteiG),lcdG:number(e.lcdG),realG:number(e.realG),result,endIndex:next?.type==='hitEnd'?events.indexOf(next):-1};out.hits.push(hit);
+        const hit={index:i,hit:e.hit,trig:e.trig||'不明',kiteiG:number(e.kiteiG),...(e.kiteiCands?{kiteiCands:e.kiteiCands.slice()}:{}),lcdG:number(e.lcdG),realG:number(e.realG),result,endIndex:next?.type==='hitEnd'?events.indexOf(next):-1};out.hits.push(hit);
         const bucket=out.cz[e.hit]||(e.hit===def.judge?out.judge:null);
         if(bucket){bucket.count++;bucket[result==='成功'?'success':result==='失敗'?'failure':'unknown']++}
         if(out.cz[e.hit]&&e.afterMark==='有馬失敗後')out.afterJudgeCz++;
@@ -90,12 +91,12 @@
         return {hit:'ヤメ',normalG:last===null||last<start?null:last-start};
       };
       for(const h of hits.filter(h=>def.cz.includes(h.hit))){
-        const key=JSON.stringify([h.hit,h.trig,h.kiteiG]);if(!groups.has(key))groups.set(key,{hit:h.hit,trig:h.trig,kiteiG:h.kiteiG,...count()});
+        const key=JSON.stringify([h.hit,h.trig,h.kiteiG,h.kiteiCands]);if(!groups.has(key))groups.set(key,{hit:h.hit,trig:h.trig,kiteiG:h.kiteiG,...(h.kiteiCands?{kiteiCands:h.kiteiCands.slice(),kiteiLabel:'規定'+h.kiteiCands.join('・')+'G候補'}:{}),...count()});
         const group=groups.get(key);group.count++;group[h.result==='成功'?'success':h.result==='失敗'?'failure':'unknown']++;
         details.push({playId:play.id,date:play.date,...h});
         if(h.result==='失敗')next.push({playId:play.id,beforeSeat:false,from:h,to:following(h.endIndex)});
       }
-      if(r.setup.lastHit==='czFail')next.push({playId:play.id,beforeSeat:true,from:{hit:'前回CZ',trig:r.setup.prevCzTrig||'不明',kiteiG:number(r.setup.prevCzKiteiG),lcdG:number(r.setup.prevCzLcdG)},to:following(-1)});
+      if(r.setup.lastHit==='czFail')next.push({playId:play.id,beforeSeat:true,from:{hit:'前回CZ',trig:r.setup.prevCzTrig||'不明',kiteiG:number(r.setup.prevCzKiteiG),...(r.setup.prevCzKiteiCands?{kiteiCands:r.setup.prevCzKiteiCands.slice()}:{}),lcdG:number(r.setup.prevCzLcdG)},to:following(-1)});
     }
     return {groups:[...groups.values()],details,next};
   }
@@ -128,7 +129,28 @@
     totals.summaryUnchecked=Object.keys(json?.summary||{}).filter(k=>!Object.hasOwn(totals,k));
     return {rows:errors.length?[]:rows,totals,errors};
   }
-  const api={enabled,defs,defFor,extract,aggregate,czRows,effectiveSetup,importConfirmed};
+  function hitMarks(events,setup={}){
+    const marks={},reset=['resetConfirmed','resetNoAt'].includes(setup.seatState)?'R':setup.seatState==='resetGuess'?'R?':null;
+    let firstAt=false,normal=(number(setup.startRealG)??0)<=100;
+    const choices=[50,100,150,200,250,300,400,500,600];
+    events.forEach((e,i)=>{
+      if(e.type==='hitStart'){
+        let within100=null;
+        if(normal&&!['引き戻し','天井'].includes(e.trig)){
+          if(e.trig==='規定G数'){
+            const values=e.kiteiCands??(e.kiteiG!=null?[e.kiteiG]:[]);
+            if(Array.isArray(values)&&values.length&&(e.kiteiCands?values.every(n=>Number.isInteger(n)&&n>=50&&n<=600):choices.includes(e.kiteiG)))within100=values.every(n=>n<=100)?'100':values.every(n=>n>=150)?'over':null;
+          }else{const g=number(e.realG);if(g!==null)within100=g<=100?'100?':'over'}
+        }
+        marks[i]={reset:firstAt?null:reset,within100};normal=false;
+        if(e.hit==='AT')firstAt=true;
+      }
+      const handoff=e.op!=null&&events.slice(i+1).some(x=>x.op===e.op&&x.type==='hitStart');
+      if(e.type==='hitEnd'&&e.mode==='normal'&&!handoff)normal=true;
+    });
+    return marks;
+  }
+  const api={enabled,defs,defFor,extract,aggregate,czRows,effectiveSetup,importConfirmed,hitMarks};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.PlayStats=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

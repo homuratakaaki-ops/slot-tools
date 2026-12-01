@@ -584,14 +584,14 @@ function statsSummary(a){
 }
 function statsMatches(setup,f){
   for(const key of ['seatState','c3','lastHit','prevCzTrig','prevAtResult'])if(f[key]?.length&&!f[key].includes(String(setup[key]??'')))return false;
-  for(const key of ['prevCzKiteiG','prevCzLcdG'])for(const bound of ['min','max']){const v=num(f[key+'_'+bound]);if(v!==null){const n=num(setup[key]);if(n===null||(bound==='min'?n<v:n>=v))return false}}
+  for(const key of ['prevCzKiteiG','prevCzLcdG'])for(const bound of ['min','max']){const v=num(f[key+'_'+bound]);if(v!==null){const values=key==='prevCzKiteiG'&&Array.isArray(setup.prevCzKiteiCands)?setup.prevCzKiteiCands:[setup[key]];if(!values.length||values.some(value=>{const n=num(value);return n===null||(bound==='min'?n<v:n>=v)}))return false}}
   return true;
 }
 const statsDisplays={tokyoghoul:{
   title:'東京喰種の集計',machine:'L東京喰種',
   cards:[['target-count','対象'],['medal','実差枚'],['at','AT初当たり'],['wins','勝率']],
   cz:[['レミニセンス','通常CZ（レミニセンス）'],['大喰いの利世','上位CZ（大喰いの利世）']],
-  routes:['レミ経由','利世経由','EP経由','直撃（規定G数）','直撃（レア役）','天井','引き戻し','不明'],
+  routes:['レミ経由','利世経由','EP経由','直撃（リプレイ）','直撃（レア役）','直撃（契機不明）','天井','引き戻し','不明'],
   judge:{title:'有馬ジャッジメント',after:'有馬失敗後のCZ'},
   filters:['seatState','c3','lastHit','prevCzTrig','prevCzKiteiG','prevCzLcdG','prevAtResult'],
   labels:{c3:'開始時CZスルー',prevCzLcdG:'前回CZ当選時の液晶G'}
@@ -626,14 +626,14 @@ function statsGroup(title,rows){
   return `<h3>${esc(title)}</h3>${render(rows.filter(r=>r.count!==0))}${zero.length?`<details class="stats-zero"><summary>0回の項目（${zero.length}件）</summary>${render(zero)}</details>`:''}`;
 }
 function statsBreakdown(a,cz,display){
-  const groups=cz.groups.map((r,i)=>({count:r.count,html:`<strong>${esc(r.hit+'／'+r.trig+'／規定G数：'+statsNumber(r.kiteiG))}</strong><div>${statsValue('group-'+i,`当選${r.count}・成功${r.success}・失敗${r.failure}・不明${r.unknown}`)}</div>`}));
+  const groups=cz.groups.map((r,i)=>({count:r.count,html:`<strong>${esc(r.hit+'／'+r.trig+'／'+(r.kiteiCands?r.kiteiLabel:'規定G数：'+statsNumber(r.kiteiG)))}</strong><div>${statsValue('group-'+i,`当選${r.count}・成功${r.success}・失敗${r.failure}・不明${r.unknown}`)}</div>`}));
   return statsGroup('CZの契機別',groups);
 }
 function statsHistory(cz,display){
   const describe=h=>{
     if(h.hit==='ヤメ')return `ヤメ（通常 ${statsNumber(h.normalG)}G）`;
-    if(h.hit==='前回CZ'&&(!h.trig||h.trig==='不明')&&h.kiteiG==null&&h.lcdG==null)return '前回CZ（詳細なし）';
-    const parts=[h.trig,h.kiteiG==null?null:'規定G数：'+statsNumber(h.kiteiG),h.lcdG==null?null:'液晶G：'+statsNumber(h.lcdG)].filter(v=>v&&v!=='—');
+    if(h.hit==='前回CZ'&&(!h.trig||h.trig==='不明')&&h.kiteiG==null&&!h.kiteiCands&&h.lcdG==null)return '前回CZ（詳細なし）';
+    const parts=[h.trig,h.kiteiCands?'規定G数：'+h.kiteiCands.join('・')+'G候補':h.kiteiG==null?null:'規定G数：'+statsNumber(h.kiteiG),h.lcdG==null?null:'液晶G：'+statsNumber(h.lcdG)].filter(v=>v&&v!=='—');
     return [h.hit,...parts].filter(Boolean).join(' ／')+(h.hit==='前回CZ'&&!parts.length?'（詳細なし）':'');
   };
   return `<div class="stats-history"><h3>CZ当選の履歴</h3>${cz.details.map((r,i)=>`<div class="panel"><strong>${esc(r.date+' ／'+r.hit)}</strong><div>${statsValue('history-'+i,describe({...r,hit:''}))}</div><span class="stats-result ${r.result==='成功'?'success':r.result==='失敗'?'failure':'unknown'}">${esc(r.result)}</span></div>`).join('')}<h3>CZ失敗の次</h3>${cz.next.map((r,i)=>`<div class="panel"><strong>${r.beforeSeat?'着席前':'台の中'}</strong><div>${statsValue('next-from-'+i,describe(r.from))}</div><div>→ ${statsValue('next-to-'+i,describe(r.to))}</div></div>`).join('')}</div>`;
