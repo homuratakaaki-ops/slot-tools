@@ -150,7 +150,75 @@
     });
     return marks;
   }
-  const api={enabled,defs,defFor,extract,aggregate,czRows,effectiveSetup,importConfirmed,hitMarks};
+  // Read-only projection of rec sessions. Trials never cross a session boundary.
+  function tgHanbetsu(sessions,def={}){
+    const rows=sessions.slice().sort((a,b)=>new Date(a.startAt)-new Date(b.startAt));
+    const atDef=def.hits?.find(h=>h.label==='AT'),options={
+      screens:atDef?.atEnd?.groups?.find(g=>g.key==='screen')?.options||[],
+      trophies:atDef?.atEnd?.groups?.find(g=>g.key==='trophy')?.options||[],
+      invites:def.extras?.flatMap(x=>x.items||[]).find(x=>x.kind==='inviteSet')?.groups?.[0]?.options||[],
+      czCards:def.hits?.find(h=>h.label==='レミニセンス')?.czEnd?.groups?.find(g=>g.key==='czCard')?.options||[],
+      over:atDef?.overPick?.options||[],edCards:def.edCards?.cats||[]
+    };
+    const rate=()=>({win:0,reach:0,recorded:false});
+    const out={sessions:rows.length,reset:({resetConfirmed:'リセット確認済み',resetGuess:'リセット推定',resetNoAt:'リセット後・AT未当選（途中から）',keepConfirmed:'据え置き確認',unknown:'不明'})[rows[0]?.setup?.seatState]||'未入力',counts:{cz:0,upperCz:0,at:0},czRate:{'レミニセンス':count(),'大喰いの利世':count()},rates:{weakCherryCz:rate(),spirit33:rate(),atReturn:rate(),cz100:{...rate(),winFixed:0,reachFixed:0}},hints:Object.fromEntries(Object.entries(options).map(([k,v])=>[k,Object.fromEntries(v.map(o=>[o.k,0]))])),options,spirit:{g13:0,g23:0,g33:0},hits:{hitCz:0,hitHighCz:0,hitEpisode:0,hitDirect:0},trophyHistory:[],hitHistory:[],summaryLines:[]};
+    const addHint=(group,key,label)=>{const k=key||options[group].find(o=>o.l===label)?.k;if(k)out.hints[group][k]=(out.hints[group][k]||0)+1};
+    for(const s of rows){
+      const events=s.events||[],marks=hitMarks(events,{...s.setup,startRealG:s.startRealG});
+      const parsed=extract({source:'rec',raw:s,events},defs.tokyoghoul);
+      let normal=(number(s.startRealG)??0)<=100,firstAt=false;
+      for(const h of parsed.hits){
+        const e=events[h.index],mark=marks[h.index];
+        out.hitHistory.push({at:e.at,hit:e.hit,via:e.trig||'不明',direct:e.via==='AT直撃',result:h.result,realG:h.realG,lcdG:h.lcdG,kiteiG:h.kiteiG,...(h.kiteiCands?{kiteiCands:h.kiteiCands.slice()}:{}),mark:{...mark}});
+        if(e.trig==='精神世界中の弱🍒'){out.rates.weakCherryCz.win++;out.rates.weakCherryCz.reach++}
+        if(!mark.reset&&mark.within100){const r=out.rates.cz100;r.reach++;if(mark.within100!=='over')r.win++;if(mark.within100==='100'||(mark.within100==='over'&&e.trig==='規定G数')){r.reachFixed++;if(mark.within100==='100')r.winFixed++}}
+        if(e.hit==='AT'&&e.trig!=='死神後'){
+          const k=({'レミニセンス':'hitCz','大喰いの利世':'hitHighCz','EP後':'hitEpisode'})[e.trig];
+          if(k)out.hits[k]++;else if(e.via==='AT直撃'&&!['引き戻し','天井'].includes(e.trig))out.hits.hitDirect++;
+        }
+      }
+      out.counts.cz+=parsed.cz['レミニセンス'].count;out.counts.upperCz+=parsed.cz['大喰いの利世'].count;out.counts.at+=parsed.at;
+      for(const k of Object.keys(out.czRate))for(const field of ['count','success','failure','unknown'])out.czRate[k][field]+=parsed.cz[k][field];
+      events.forEach((e,i)=>{
+        if(e.type==='hitStart'){normal=false;if(e.hit==='AT')firstAt=true}
+        const handoff=e.op!=null&&events.slice(i+1).some(x=>x.op===e.op&&x.type==='hitStart');
+        if(e.type==='hitEnd'&&e.mode==='normal'&&!handoff){
+          normal=true;
+          if(e.hit==='AT'){
+            const next=events.slice(i+1).find(x=>x.type==='hitStart');
+            if(next||number(s.realG)>=35){out.rates.atReturn.reach++;if(next?.hit==='AT'&&next.trig==='引き戻し')out.rates.atReturn.win++}
+          }
+        }
+        if(e.type==='hitEnd'&&e.hit==='AT'){
+          addHint('screens',e.keys?.screen,e.sel?.screen);addHint('trophies',e.keys?.trophy,e.sel?.trophy);
+          const trophy=e.sel?.trophy||options.trophies.find(o=>o.k===e.keys?.trophy)?.l||'未入力';
+          out.trophyHistory.push({at:e.at,totalG:number(e.totalG),trophy});
+        }
+        if(e.type==='hitEnd'&&defs.tokyoghoul.cz.includes(e.hit))addHint('czCards',e.keys?.czCard,e.sel?.czCard);
+        if(e.type==='extra'){
+          if(e.sel?.kind==='inviteSet')addHint('invites',e.sel.key,e.sel.label);
+          if(e.extra==='獲得枚数示唆')addHint('over',e.sel?.key,e.sel?.label);
+          if(e.extra==='精神世界'){
+            if(Object.hasOwn(out.spirit,e.sel?.key))out.spirit[e.sel.key]++;
+            if(e.sel?.kind==='weakCherryMiss')out.rates.weakCherryCz.reach++;
+          }
+        }
+      });
+      const resetPending=['resetConfirmed','resetGuess','resetNoAt'].includes(s.setup?.seatState)&&!firstAt;
+      if(normal&&!resetPending&&number(s.realG)>=101)out.rates.cz100.reach++;
+      for(const run of s.edRuns||[])for(const [k,v] of Object.entries(run.counts||{}))out.hints.edCards[k]=(out.hints.edCards[k]||0)+v;
+      out.summaryLines.push((s.summaryLines||[]).slice());
+    }
+    out.rates.spirit33.win=out.spirit.g33;out.rates.spirit33.reach=Object.values(out.spirit).reduce((a,b)=>a+b,0);
+    for(const r of Object.values(out.rates))r.recorded=r.reach>0;
+    out.hitHistory.sort((a,b)=>new Date(a.at)-new Date(b.at));out.trophyHistory.sort((a,b)=>new Date(a.at)-new Date(b.at));
+    return out;
+  }
+  function tgCheckerState(result){
+    const keys={screens:['kaneki','amonMado','suzuyaShinohara','rize','fueguchi','yomoItoriUta','kanekiKirishima','anteiku'],trophies:['bronze','silver','gold','ghoul','rainbow'],invites:['evenDinner','strangeScent','bookworm','booksGood','sorry','enjoy','specialNight'],czCards:['suzuya','owl','arima'],over:['o456','o666','o1000m7'],edCards:['edWhiteW','edWhiteS','edBlueW','edBlueS','edRedW','edRedS','edBrz1','edBrz2','edBrz3','edBrz4','edSilver','edGold4','edGold5','edRainbow']};
+    return {games:0,...Object.fromEntries(Object.entries(keys).map(([group,ks])=>[group,Object.fromEntries(ks.map(k=>[k,result.hints[group]?.[k]||0]))])),rates:Object.fromEntries(['weakCherryCz','atReturn','cz100'].flatMap(k=>[[k+'r',result.rates[k].reach],[k+'w',result.rates[k].win]])),spirit:{...result.spirit},hits:{...result.hits},img:null,iconChoice:null};
+  }
+  const api={enabled,defs,defFor,extract,aggregate,czRows,effectiveSetup,importConfirmed,hitMarks,tgHanbetsu,tgCheckerState};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.PlayStats=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

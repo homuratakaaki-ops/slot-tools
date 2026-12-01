@@ -346,6 +346,33 @@ textarea{min-height:80px;resize:vertical}
 .um-discard-wrap{border-top:1px solid var(--line);padding-top:10px}
 .um-discard{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;background:rgba(224,87,74,.14);color:#F0968C;border-color:#5C2B26}
 .um-discard .rec-icon{color:inherit}
+#scHanbetsu{position:fixed;inset:0;z-index:49;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:0 max(12px,calc((100% - 496px)/2)) 32px;overflow-wrap:anywhere}
+#scHanbetsu .hb-head{position:sticky;top:0;background:var(--bg);z-index:1;padding:8px 0 12px;border-bottom:1px solid var(--line)}
+#scHanbetsu button,#scHanbetsu summary{min-height:44px}
+#scHanbetsu .hb-back{width:100%;text-align:left;font-size:18px;font-weight:700;padding:8px 0;border:0;background:none}
+#scHanbetsu h2{font-size:16px;margin:22px 0 10px}
+#scHanbetsu .hb-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#scHanbetsu .hb-reset{margin-top:18px}.hb-reset strong{color:var(--accent);font-size:18px;text-align:right;max-width:68%}
+#scHanbetsu .hb-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#scHanbetsu .hb-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
+#scHanbetsu .hb-counts .hb-card{text-align:center;padding:12px 4px;font-size:12px}
+#scHanbetsu .hb-number{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+#scHanbetsu .hb-counts .hb-number{display:block}
+#scHanbetsu .hb-small{font-size:12px;color:var(--dim);line-height:1.6}
+#scHanbetsu .hb-bar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+#scHanbetsu .hb-bar span{display:block;height:100%;background:var(--ok)}
+#scHanbetsu details{border-bottom:1px solid var(--line)}
+#scHanbetsu summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;cursor:pointer}
+#scHanbetsu summary::before{content:'›';color:var(--accent)}
+#scHanbetsu details[open]>summary::before{content:'⌄'}
+#scHanbetsu summary span:first-of-type{flex:1}
+#scHanbetsu .hb-hint{padding:10px;border:1px solid var(--line);border-radius:8px;margin:6px 0}
+#scHanbetsu .hb-strong{border-color:var(--accent)}
+#scHanbetsu table{width:100%;border-collapse:collapse;font-size:14px}
+#scHanbetsu th,#scHanbetsu td{text-align:left;padding:10px 4px;border-bottom:1px solid var(--line)}
+#scHanbetsu .hb-success{color:var(--ok)}#scHanbetsu .hb-failure{color:var(--hot)}#scHanbetsu .hb-unknown{color:var(--dim)}
+#scHanbetsu .hb-mark{color:var(--accent);border:1px solid var(--accent);padding:1px 4px;margin-right:6px;border-radius:4px}
+#scHanbetsu .hb-output{width:100%;margin-top:20px;border-color:var(--accent);color:var(--accent)}
 </style>
 </head>
 <body>
@@ -421,6 +448,7 @@ textarea{min-height:80px;resize:vertical}
     <div class="r2"><button id="bHint">設定判別</button><button id="bUtil">実戦メニュー</button></div>
   </section>
 
+  <section id="scHanbetsu" class="hide" aria-label="設定判別まとめ"></section>
   <section id="scNote" class="hide">
     <div style="display:flex;gap:6px;margin-top:4px"><button class="wide" id="nEntryAdd" style="margin:0;background:var(--accent);border-color:var(--accent);color:#1A1509;font-weight:700">＋収支を登録</button><button class="wide dim" id="nStock" style="margin:0;flex:0 0 132px">店舗・貯玉管理</button></div>
     <div id="nSum"></div>
@@ -441,6 +469,7 @@ textarea{min-height:80px;resize:vertical}
 <script src="../../js/rec-store.js?v=20261031"></script>
 <script src="../../js/machine-master.js?v=20261127"></script>
 <script src="../../js/play-stats.js?v=20261202"></script>
+<script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>
 <script>
 (function(){
 "use strict";
@@ -692,6 +721,7 @@ const MACHINES={
   }
 ,tokyoghoul:{
   name:"東京喰種",
+  hanbetsuScreen:true,
   rareFixHidden:true,resetJudge:true,hitMarks:true,rareButtonSub:"精神世界",hintLabelOnly:true,
   kiteiChoices:[50,100,150,200,250,300,400,500,600],
   rareSection:{label:"精神世界",extra:"精神世界",buttons:[
@@ -2935,6 +2965,7 @@ el("bDiffCell").addEventListener("click",()=>openCalc());
 /* ---------- ユーティリティ・終了 ---------- */
 el("bHint").addEventListener("click",()=>{
   const d=DEF();
+  if(d.hanbetsuScreen){showHanbetsu(S.cur);return}
   sheet("設定判別",b=>{
     const hs=mk("button","go","設定示唆のまとめを見る");hs.addEventListener("click",()=>{closeSheet();showHintSummary(S.cur)});b.append(hs);
     if(d.atGain){const summary=mk("button","sub","記録のまとめ");summary.addEventListener("click",()=>showRecordSummary(S.cur));b.append(summary)}
@@ -3021,6 +3052,67 @@ function summarizeHints(sess){
     const tot=r.strong?((v.w||0)+(v.s||0)):((v.n||0)+(v.hit||0));if(!tot)return;   // 0だけの項目は出さない
     if(r.strong){out["レア役"]=out["レア役"]||{};out["レア役"]["弱"+r.label]=v.w||0;out["レア役"]["強"+r.label]=v.s||0}else{out["レア役"]=out["レア役"]||{};out["レア役"][r.label]=(v.n||0)+(r.track?"（当"+(v.hit||0)+"）":"")}});
   return out;
+}
+// The checker keeps RATES private. Read that declaration from the same resource,
+// without evaluating source or copying its numbers into this page.
+let hanbetsuReferences;
+function loadHanbetsuReferences(){
+  return hanbetsuReferences ||= fetch('../../checker-data/tokyo_ghoul.js?v=20261202').then(r=>{if(!r.ok)throw Error('rates');return r.text()}).then(source=>{
+    const block=source.match(/const RATES=\[([\s\S]*?)\n\s*\];/),out={};
+    if(block)for(const m of block[1].matchAll(/\['([^']+)'\s*,\s*'[^']*'\s*,\s*'[^']*'\s*,\s*'設1:([\d.]+)%⇔設6:([\d.]+)%'/g))out[m[1]]='設定1：'+m[2]+'% ／ 設定6：'+m[3]+'%';
+    return out;
+  }).catch(()=>({}));
+}
+function showHanbetsu(sess){
+  const d=MACHINES[sess.machineId];if(!d?.hanbetsuScreen)return;
+  if(!window.PlayStats?.tgHanbetsu){toast('集計を表示できませんでした');return}
+  const sessions=(sess.dai?[...new Map([...S.sessions,...(S.cur?[S.cur]:[]),sess].map(s=>[s.id,s])).values()].filter(s=>s.machineId===sess.machineId&&s.shop===sess.shop&&s.dai===sess.dai&&jstDay(s.startAt)===jstDay(sess.startAt)):[sess]).sort((a,b)=>new Date(a.startAt)-new Date(b.startAt));
+  const r=PlayStats.tgHanbetsu(sessions.map(s=>({...s,summaryLines:recordSummary(s)})),d),screen=el('scHanbetsu');
+  const from=!el('scNote').classList.contains('hide')?el('scNote'):el('scMain');
+  const scroll=document.documentElement.scrollTop;
+  from.classList.add('hide');screen.replaceChildren();screen.classList.remove('hide');screen.scrollTop=0;
+  const head=mk('div','hb-head'),back=mk('button','hb-back','← 設定判別まとめ');back.setAttribute('aria-label','戻る');
+  back.addEventListener('click',()=>{screen.classList.add('hide');from.classList.remove('hide');window.scrollTo(0,scroll)});
+  const date=jstDay(sess.startAt).split('-');
+  head.append(back,mk('div','hb-small',['L東京喰種',Number(date[1])+'月'+Number(date[2])+'日',sess.shop,sess.dai?sess.dai+'番':''].filter(Boolean).join('｜')));
+  if(r.sessions>1)head.append(mk('div','hb-small',r.sessions+'件の記録を合算'));screen.append(head);
+  const reset=mk('div','hb-row hb-reset');reset.append(mk('span','','リセット判定'),mk('strong','',r.reset));screen.append(reset);
+  const title=t=>screen.append(mk('h2','',t)),pct=(win,reach)=>reach?(100*win/reach).toFixed(1)+'%':'―';
+  title('主要実戦データ');const counts=mk('div','hb-counts');
+  for(const [k,label] of [['cz','通常CZ'],['upperCz','上位CZ'],['at','AT初当たり']]){const card=mk('div','hb-card',label);card.append(mk('span','hb-number',r.counts[k]+'回'));counts.append(card)}screen.append(counts);
+  title('CZ成功率');for(const [name,c] of Object.entries(r.czRate)){
+    const card=mk('div','hb-card'),row=mk('div','hb-row'),right=mk('div'),reach=c.success+c.failure;
+    right.append(mk('strong','hb-number',c.count?pct(c.success,reach):'未実施'));if(c.count)right.append(mk('div','hb-small',c.success+'/'+reach+'回'));
+    row.append(mk('span','',name),right);card.append(row);const bar=mk('div','hb-bar'),fill=mk('span');fill.style.width=(reach?100*c.success/reach:0)+'%';bar.append(fill);card.append(bar);
+    if(c.unknown)card.append(mk('div','hb-small','不明'+c.unknown+'回'));screen.append(card);
+  }
+  title('設定差のある項目');const refs={};
+  for(const [k,label] of [['weakCherryCz','弱🍒CZ当選率'],['spirit33','残り30G選択率'],['atReturn','AT引き戻し当選率'],['cz100','100G以内のCZ以上当選率']]){
+    const c=r.rates[k],card=mk('div','hb-card'),line=mk('div','hb-row');card.dataset.hbRate=k;card.append(mk('div','',label));line.append(mk('strong','hb-number',pct(c.win,c.reach)),mk('span','hb-small',c.recorded?c.win+'/'+c.reach+'回':'未記録'));card.append(line);
+    if(k==='cz100')card.append(mk('div','hb-small','規定Gで確定：'+c.winFixed+'/'+c.reachFixed+'回'));
+    refs[k]=mk('div','hb-small');card.append(refs[k]);screen.append(card);
+  }
+  loadHanbetsuReferences().then(values=>{for(const [k,node] of Object.entries(refs))node.textContent=values[k]||''});
+  title('設定示唆');
+  for(const [k,label] of [['screens','AT終了画面'],['trophies','トロフィー'],['invites','招待状'],['czCards','CZ終了カード'],['over','獲得枚数示唆'],['edCards','EDカード']]){
+    const opts=r.options[k],values=r.hints[k],total=Object.values(values).reduce((a,b)=>a+b,0),denom=opts.filter(o=>!['none','unseen'].includes(o.k)&&!['なし','見逃した','未入力'].includes(o.l)).reduce((n,o)=>n+(values[o.k]||0),0);
+    let brief=total?'計'+total+'回':'未記録';
+    if(k==='trophies'){const best=['rainbow','ghoul','gold','silver','bronze','black','none','unseen'].find(key=>values[key]);if(best)brief=opts.find(o=>o.k===best)?.l+'×'+values[best]}
+    if(k==='over'&&total)brief=opts.filter(o=>values[o.k]).map(o=>o.l.replace(/ /g,'')+'×'+values[o.k]).join('・');
+    const detail=mk('details'),summary=mk('summary');detail.dataset.hbHints=k;summary.append(mk('span','',label),mk('span','hb-small',brief));detail.append(summary);
+    if(!total)detail.append(mk('div','hb-small','未記録'));
+    for(const o of opts){const row=mk('div','hb-hint'+(/濃厚|否定/.test(o.h||'')?' hb-strong':'')),line=mk('div','hb-row'),n=values[o.k]||0,excluded=['none','unseen'].includes(o.k)||['なし','見逃した','未入力'].includes(o.l);line.append(mk('span','',o.l),mk('span','',n+'回'+(!excluded&&denom?' ('+pct(n,denom)+')':'')));row.append(line);if(o.h)row.append(mk('div','hb-small',o.h));detail.append(row)}screen.append(detail);
+  }
+  if(r.trophyHistory.length){title('トロフィーの履歴');const table=mk('table'),thead=mk('thead'),tr=mk('tr');tr.append(mk('th','','当日総回転数'),mk('th','','トロフィー'));thead.append(tr);table.append(thead);const body=mk('tbody');for(const h of r.trophyHistory){const row=mk('tr');row.append(mk('td','',h.totalG==null?'―':h.totalG.toLocaleString('ja-JP')+'G'),mk('td','',h.trophy));body.append(row)}table.append(body);screen.append(table)}
+  title('当選履歴');const history=mk('div');history.dataset.hbHistory='';
+  for(const h of r.hitHistory){const card=mk('div','hb-card'),line=mk('div','hb-row'),name=mk('div');if(h.mark.reset)name.append(mk('span','hb-mark',h.mark.reset));name.append(h.hit);
+    const via=({'レミニセンス':'CZ経由','大喰いの利世':'上位CZ経由','EP後':'EP経由','引き戻し':'引き戻し','天井':'天井','死神後':'死神後'})[h.via]||('直撃（'+(['リプレイ','レア役'].includes(h.via)?h.via:'不明')+'）');
+    line.append(name,mk('span',h.hit==='AT'?'hb-small':h.result==='成功'?'hb-success':h.result==='失敗'?'hb-failure':'hb-unknown',h.hit==='AT'?via:h.result==='不明'?'結果不明':h.result));card.append(line,mk('div','hb-small','実'+(h.realG??'―')+'G ／ 液晶'+(h.lcdG??'―')+'G'));
+    if(h.kiteiCands?.length)card.append(mk('div','hb-small','規定'+h.kiteiCands.join('G・')+'G候補'));else if(h.kiteiG!=null)card.append(mk('div','hb-small','規定'+h.kiteiG+'G'));history.append(card);
+  }screen.append(history);
+  const summary=mk('details'),summaryHead=mk('summary');summaryHead.append(mk('span','','実戦のまとめ'));summary.append(summaryHead);
+  r.summaryLines.forEach((lines,i)=>{if(r.sessions>1)summary.append(mk('h3','',i+1+'件目 '+hm(sessions[i].startAt)));lines.forEach(line=>summary.append(mk('div','hb-small',line)))});screen.append(summary);
+  const output=mk('button','hb-output','テキスト出力');output.addEventListener('click',()=>{try{const text=window.CheckerConfigs.tokyo_ghoul.template({S:PlayStats.tgCheckerState(r)});outSheet('テキスト出力',text)}catch{toast('文面を作れませんでした')}});screen.append(output);
 }
 function showHintSummary(sess){
   const o=summarizeHints(sess);
@@ -3752,7 +3844,7 @@ function renderNote(){
     const txt=mk("div","note",sessionText(s));txt.classList.add("fold");bd.append(txt);
     const tg=mk("button","wide dim","記録を全部見る");tg.addEventListener("click",()=>{const on=txt.classList.toggle("fold");tg.textContent=on?"記録を全部見る":"記録をたたむ"});bd.append(tg);
     if(s.endAt){const one=mk("button","wide","この台をノート用に保存");one.addEventListener("click",()=>dlJson(toEnvelope(s),"kadonote-"+hm(s.startAt).replace(":","")+".json"));ops.append(one)}
-    const hs=mk("button","wide","設定示唆のまとめ");hs.addEventListener("click",()=>showHintSummary(s));ops.append(hs);
+    const hs=mk("button","wide",MACHINES[s.machineId]?.hanbetsuScreen?"設定判別まとめ":"設定示唆のまとめ");hs.addEventListener("click",()=>MACHINES[s.machineId]?.hanbetsuScreen?showHanbetsu(s):showHintSummary(s));ops.append(hs);
     const ed1=mk("button","wide dim","打ち始め・終了の情報を直す");ed1.addEventListener("click",()=>editInfo(s,renderNote));ops.append(ed1);
     const ed2=mk("button","wide dim","お金の履歴を直す");ed2.addEventListener("click",()=>editMoney(s,renderNote));ops.append(ed2);
     const ed3=mk("button","wide dim","記録の修正・削除");ed3.addEventListener("click",()=>editLogs(s));ops.append(ed3);
