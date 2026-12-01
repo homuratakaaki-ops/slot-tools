@@ -3055,13 +3055,18 @@ function summarizeHints(sess){
 }
 // The checker keeps RATES private. Read that declaration from the same resource,
 // without evaluating source or copying its numbers into this page.
-let hanbetsuReferences;
 function loadHanbetsuReferences(){
-  return hanbetsuReferences ||= fetch('../../checker-data/tokyo_ghoul.js?v=20261202').then(r=>{if(!r.ok)throw Error('rates');return r.text()}).then(source=>{
-    const block=source.match(/const RATES=\[([\s\S]*?)\n\s*\];/),out={};
-    if(block)for(const m of block[1].matchAll(/\['([^']+)'\s*,\s*'[^']*'\s*,\s*'[^']*'\s*,\s*'設1:([\d.]+)%⇔設6:([\d.]+)%'/g))out[m[1]]='設定1：'+m[2]+'% ／ 設定6：'+m[3]+'%';
-    return out;
-  }).catch(()=>({}));
+  const rates=window.CheckerConfigs?.tokyo_ghoul?.refRates,out={};
+  if(!Array.isArray(rates))return out;
+  for(const row of rates){
+    if(!row||['key','label','desc','ref'].some(key=>typeof row[key]!=='string'||!row[key]))return {};
+    const parts=row.ref.split('⇔');
+    if(parts.length!==2||!parts[0].startsWith('設1:')||!parts[1].startsWith('設6:'))return {};
+    const values=parts.map(part=>part.slice(3));
+    if(values.some(value=>!value.endsWith('%')||!value.slice(0,-1).trim()||!Number.isFinite(Number(value.slice(0,-1)))))return {};
+    out[row.key]='設定1：'+values[0]+' ／ 設定6：'+values[1];
+  }
+  return out;
 }
 function showHanbetsu(sess){
   const d=MACHINES[sess.machineId];if(!d?.hanbetsuScreen)return;
@@ -3086,13 +3091,12 @@ function showHanbetsu(sess){
     row.append(mk('span','',name),right);card.append(row);const bar=mk('div','hb-bar'),fill=mk('span');fill.style.width=(reach?100*c.success/reach:0)+'%';bar.append(fill);card.append(bar);
     if(c.unknown)card.append(mk('div','hb-small','不明'+c.unknown+'回'));screen.append(card);
   }
-  title('設定差のある項目');const refs={};
+  title('設定差のある項目');const refs=loadHanbetsuReferences();
   for(const [k,label] of [['weakCherryCz','弱🍒CZ当選率'],['spirit33','残り30G選択率'],['atReturn','AT引き戻し当選率'],['cz100','100G以内のCZ以上当選率']]){
     const c=r.rates[k],card=mk('div','hb-card'),line=mk('div','hb-row');card.dataset.hbRate=k;card.append(mk('div','',label));line.append(mk('strong','hb-number',pct(c.win,c.reach)),mk('span','hb-small',c.recorded?c.win+'/'+c.reach+'回':'未記録'));card.append(line);
     if(k==='cz100')card.append(mk('div','hb-small','規定Gで確定：'+c.winFixed+'/'+c.reachFixed+'回'));
-    refs[k]=mk('div','hb-small');card.append(refs[k]);screen.append(card);
+    if(refs[k]){const ref=mk('div','hb-small',refs[k]);ref.dataset.hbReference=k;card.append(ref)}screen.append(card);
   }
-  loadHanbetsuReferences().then(values=>{for(const [k,node] of Object.entries(refs))node.textContent=values[k]||''});
   title('設定示唆');
   for(const [k,label] of [['screens','AT終了画面'],['trophies','トロフィー'],['invites','招待状'],['czCards','CZ終了カード'],['over','獲得枚数示唆'],['edCards','EDカード']]){
     const opts=r.options[k],values=r.hints[k],total=Object.values(values).reduce((a,b)=>a+b,0),denom=opts.filter(o=>!['none','unseen'].includes(o.k)&&!['なし','見逃した','未入力'].includes(o.l)).reduce((n,o)=>n+(values[o.k]||0),0);

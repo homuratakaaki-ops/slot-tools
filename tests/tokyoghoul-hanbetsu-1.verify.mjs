@@ -67,19 +67,21 @@ try{
     fs.writeFileSync(path.join(shots,'rare-button-dimensions.json'),JSON.stringify(measurements,null,2));
   });
   await test('T26',async()=>{
+    const currentHints=async url=>{if(url===old)return hints();await click('#bHint');for(const k of ['screens','trophies','invites','czCards','over','edCards'])await click('[data-hb-hints="'+k+'"] summary');return ev('return [...document.querySelectorAll("[data-hb-hints]")].map(n=>n.textContent).join("\\n")')};
+    const currentItems=async url=>url===old?hintItems():ev('return [...document.querySelectorAll("[data-hb-hints] .hb-row")].map(n=>n.children[0].textContent+"："+parseInt(n.children[1].textContent))');
     const existing=[];
-    for(const url of [old,page]){await start(null,0,url);await oldHints();await hints();existing.push(await hintItems())}
-    // Baseline also leaked kind/key for these existing menu records. Compare their display labels and counts.
-    for(const label of ['存分に楽しもうじゃないか','金木研'])assert.deepEqual(existing[1].filter(x=>x.startsWith(label+'：')),existing[0].filter(x=>x.startsWith(label+'：')));
-    assert.ok(existing[1].includes('存分に楽しもうじゃないか：1'));assert.ok(existing[1].includes('金木研：1'));
+    for(const url of [old,page]){await start(null,0,url);await oldHints();await currentHints(url);existing.push(await currentItems(url))}
     await start('リセット推定');await oldHints();
     for(const label of ['残り10G','残り30G','精神世界中の弱🍒ハズレ']){await grid('レア役');await button(label)}
     await judge('リセット確認');await hit('AT直撃','レア役');await grid('獲得枚数示唆');await button('666 OVER');
     const recorded=await state();
     for(const width of [360,390]){await h.width(width);for(const url of [old,page]){
-      await h.seed(url,recorded,'slot-tools-rec');const body=await hints();await shot('hint-summary',width,url===old?'before':'after');
-      if(url===page){assert.doesNotMatch(body,/resetJudge|resetConfirmed|resetGuess|keepConfirmed|spirit|weakCherryMiss|g13|g33|miss|over|o456|o666|o1000m7|リセット判定/);for(const label of ['残り10G','残り30G','精神世界中の弱🍒ハズレ','666 OVER','存分に楽しもうじゃないか','金木研'])assert.ok((await hintItems()).includes(label+'：1'),label)}
+      await h.seed(url,recorded,'slot-tools-rec');const body=await currentHints(url);await shot('hint-summary',width,url===old?'before':'after');
+      if(url===page){assert.doesNotMatch(body,/resetJudge|resetConfirmed|resetGuess|keepConfirmed|spirit|weakCherryMiss|g13|g33|miss|over|o456|o666|o1000m7|inviteSet|enjoy|eyecatch|ec_kaneki|リセット判定/);for(const label of ['456 OVER','666 OVER','存分に楽しもうじゃないか','金木研'])assert.ok(body.includes(label),label)}
     }}
+    // Baseline also leaked kind/key for these existing menu records. Compare their display labels and counts.
+    for(const label of ['存分に楽しもうじゃないか','金木研'])assert.deepEqual(existing[1].filter(x=>x.startsWith(label+'：')),existing[0].filter(x=>x.startsWith(label+'：')));
+    assert.ok(existing[1].includes('存分に楽しもうじゃないか：1'));assert.ok(existing[1].includes('金木研：1'));
     // Older extra rows without sel.label must still use all non-private fields.
     const legacyHints=structuredClone(recorded);legacyHints.cur.events.push({...structuredClone(recorded.cur.events.find(e=>e.type==='extra')),id:'legacy-extra',extra:'旧示唆',sel:{screen:'旧画面',voice:'旧ボイス',_private:'非表示'}});
     const pair=[];for(const url of [old,page]){await h.seed(url,legacyHints,'slot-tools-rec');await hints();pair.push((await hintItems()).filter(x=>/^旧/.test(x)))}

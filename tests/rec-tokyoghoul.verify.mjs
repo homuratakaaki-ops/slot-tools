@@ -261,8 +261,8 @@ async function main(){
         Object.assign(data.cur.events.at(-1),{bitesTable:'A',bitesStage:3,text});
         await seed(page,data);assert.deepEqual((await state()).events.at(-1),data.cur.events.at(-1));
         assert.ok((await ev('return document.querySelector("#log").textContent')).includes(text));
-        await click('#bHint');await button('記録のまとめ');
-        assert.match(await ev('return document.querySelector("#shBody").textContent'),/ヤモリ 勝ち1／負け0 BITES 200/);await close();
+        await click('#bHint');await ev('[...document.querySelectorAll("#scHanbetsu summary")].find(n=>n.textContent==="実戦のまとめ").click()');
+        assert.match(await ev('return document.querySelector("#scHanbetsu details:last-of-type").textContent'),/ヤモリ 勝ち1／負け0 BITES 200/);await click('#scHanbetsu .hb-back');
         assert.match(await summary(),/ヤモリ 勝ち1／負け0 BITES 200/);assert.equal(await ev('return __rec.validSession(__rec.S.cur)'),true);
       }
     });
@@ -413,7 +413,7 @@ async function main(){
       await hit('レミニセンス',0);await grid('レミニセンス 終了');await button('成功');await input('#shBody textarea','成功メモ');await button('成功を記録');assert.equal((await state()).events.at(-2).note,'成功メモ');assert.equal((await state()).events.at(-2).cr,null);
       await grid('エンディング');await cards();await plus('edWhiteW');await input('#shBody textarea','保存メモ');await close();await grid('メモ');await input('#shBody textarea','別操作');await button('記録する');await cards();await plus('edWhiteW');await close();await undo();assert.equal((await state()).edRuns[0].counts.edWhiteW,2);
       await h.open('/empty');await h.open(page);assert.equal((await state()).edRuns[0].counts.edWhiteW,2);assert.equal((await state()).edRuns[0].note,'保存メモ');
-      await click('#bHint');await button('記録のまとめ');assert.match(await ev('return document.querySelector("#shBody").textContent'),/その日のその台/);
+      await click('#bHint');await ev('[...document.querySelectorAll("#scHanbetsu summary")].find(n=>n.textContent==="実戦のまとめ").click()');assert.match(await ev('return document.querySelector("#scHanbetsu details:last-of-type").textContent'),/その日のその台/);
     });
     await test('definition-and-import-types',async()=>{
       const d=await ev('return __rec.MACHINES.tokyoghoul');assert.deepEqual(d.extras[0].items.map(x=>x.groups[0].options.length),[10,9,7,14]);assert.equal(d.edCards.cats.length,14);assert.equal(d.checker,undefined);

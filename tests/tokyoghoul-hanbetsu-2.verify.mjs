@@ -1,5 +1,6 @@
 // Real rendered acceptance; /base intentionally uses the working-tree shared JS.
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -72,7 +73,16 @@ try{
   await test('T21',async()=>{await render([],{realG:120});assert.match(await rate('cz100'),/0\.0%0\/1回/)});
   await test('T22',async()=>{await render([end('AT')],{realG:40});assert.match(await rate('atReturn'),/0\.0%0\/1回/)});
   await test('T23',async()=>{await render([hit(60,'精神世界中の弱🍒'),end('レミニセンス','成功',{keys:{czCard:'suzuya'}}),hit(0,'レミニセンス',{hit:'AT'}),end('AT','',{keys:{screen:'rize',trophy:'gold'}}),{type:'extra',extra:'精神世界',sel:{key:'g33'}},{type:'extra',extra:'精神世界',sel:{kind:'weakCherryMiss',key:'miss'}},{type:'extra',extra:'示唆',sel:{kind:'inviteSet',key:'specialNight'}},{type:'extra',extra:'獲得枚数示唆',sel:{key:'o456'}}],{edRuns:[{id:'ed1',counts:{edGold4:2}}]});await checkerComparison()});
-  await test('T24',async()=>{await seedCur(sample(),[],missing);await open();await button('テキスト出力','#scHanbetsu');assert.match(await text('#toast'),/文面を作れませんでした/)});
+  await test('T24',async()=>{await seedCur(sample(),[],missing);await open();assert.equal(await ev('return document.querySelectorAll("[data-hb-reference]").length'),0);await button('テキスト出力','#scHanbetsu');assert.match(await text('#toast'),/文面を作れませんでした/)});
+  await test('references',async()=>{
+    await render();
+    const checkerSource=fs.readFileSync(path.join(root,'checker-data/tokyo_ghoul.js'),'utf8'),ctx={window:{}};
+    vm.runInNewContext(checkerSource.replace('  const RATE_COUNTERS=', '  window.__rates=RATES;\n  const RATE_COUNTERS='),ctx);
+    const refs=await ev('return window.CheckerConfigs.tokyo_ghoul.refRates');
+    assert.deepEqual(refs,JSON.parse(JSON.stringify(ctx.window.__rates.map(([key,label,desc,ref])=>({key,label,desc,ref})))));
+    for(const row of refs)assert.equal(await text('[data-hb-reference="'+row.key+'"]'),row.ref.replace('設1:','設定1：').replace('⇔設6:',' ／ 設定6：'));
+    for(const invalid of [undefined,null,{},[null],[{key:'cz100',ref:'unexpected'}],[{...refs[0],ref:'unexpected'}],[{...refs[0],ref:'設1:%⇔設6:64.4%'}]]){await back();await ev('window.CheckerConfigs.tokyo_ghoul.refRates='+JSON.stringify(invalid));await open();assert.equal(await ev('return document.querySelectorAll("[data-hb-reference]").length'),0)}
+  });
   await test('T25',async()=>{await start();await open();assert.match(await text('.hb-counts'),/通常CZ0回/);await back();await g(80);await recordHit();await open();assert.match(await text('.hb-counts'),/通常CZ1回/)});
   await test('T26',async()=>{for(const w of [360,390]){await h.width(w);await render([hit(135,'規定G数',{kiteiCands:[200,300,400,500,600]}),end('レミニセンス','失敗',{keys:{czCard:'arima'}}),hit(0,'レア役',{hit:'AT',via:'AT直撃'}),end('AT','',{keys:{trophy:'gold',screen:'anteiku'},totalG:1024}),{type:'extra',extra:'示唆',sel:{kind:'inviteSet',key:'specialNight'}},{type:'extra',extra:'獲得枚数示唆',sel:{key:'o456'}}],{edRuns:[{id:'ed1',counts:{edGold4:1}}]});await measure();await shot('screen-closed',w,true);for(const k of ['screens','trophies','invites','czCards','over','edCards'])await click('[data-hb-hints="'+k+'"] summary');const m=await measure();fs.writeFileSync(path.join(shots,'dimensions-'+w+'.json'),JSON.stringify(m,null,2));await shot('screen-open',w,true);await button('テキスト出力','#scHanbetsu');await shot('text',w);assert.ok(await ev('return [...document.querySelectorAll("#sheet button")].filter(e=>e.getClientRects().length).every(e=>e.getBoundingClientRect().height>=44)'))}});
   await test('V1',async()=>{
