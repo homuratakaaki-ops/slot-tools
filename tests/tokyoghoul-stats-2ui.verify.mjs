@@ -50,7 +50,7 @@ try{
   for(const [key,value] of Object.entries(values))if(key.startsWith('route-'))mapped['AT '+key.slice(6)]=value;
   assert.equal(mapped['AT 直撃（リプレイ）'],'0回','AT内訳に直撃（リプレイ）の0回行を表示する');
   const comparisons=[];function compare(label,a,b){assert.notEqual(b,undefined,label);assert.deepEqual(nums(b),nums(a),label);comparisonCount+=nums(a).length;comparisons.push({label,before:a,after:b,numbers:nums(a).length})}
-  compare('対象',before.targets,values.targets);for(const [label,value] of before.tables[0])compare(label,value,mapped[label]);
+  compare('対象',before.targets,values.targets);for(const [label,value] of before.tables[0])compare(label,value,mapped[label==='AT 直撃（規定G数）'?'AT 直撃（契機不明）':label]);
   before.tables[1].forEach((r,i)=>compare('契機'+i,r.join(' '),groups[i]));before.tables[2].forEach((r,i)=>compare('履歴'+i,r.join(' '),history[i]));before.tables[3].forEach((r,i)=>compare('次'+i,r.join(' '),history[before.tables[2].length+i]));
   fs.writeFileSync(path.join(h.artifacts,'U2.json'),JSON.stringify({comparisonCount,comparisons},null,2));
  });
