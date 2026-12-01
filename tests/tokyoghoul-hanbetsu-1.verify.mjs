@@ -113,6 +113,19 @@ try{
     assert.equal(await ev('const c=structuredClone(__rec.S.sessions[0]);c.events.find(e=>e.extra==="リセット判定").sel.from=1;return __rec.validSession(c)'),false);
     assert.doesNotMatch(backup,/"within100"|"hitMarks"|"reset":/);
   });
+  await test('T23',async()=>{
+    await start();await hit('レミニセンス','規定G数',[200]);await end();await quit();await note();await click('#nExpJson');const backup=JSON.parse(await ev('return document.querySelector("#shBody textarea").value'));await click('#shClose');
+    const baseSess=(await state()).sessions[0],czSetup={lastHit:'czFail',prevCzTrig:'規定G数'};
+    const make=(id,hitFields,setup)=>{const s=structuredClone(baseSess);s.id=id;const e=s.events.find(e=>e.type==='hitStart');delete e.kiteiG;delete e.kiteiCands;Object.assign(e,hitFields);s.setup={...s.setup,...setup};return s};
+    const rejected=[make('t23-bad-hit',{kiteiG:200,kiteiCands:[50,100]},{}),make('t23-bad-setup',{kiteiG:200},{...czSetup,prevCzKiteiG:200,prevCzKiteiCands:[50,100]})];
+    const accepted=[make('t23-legacy',{kiteiG:210},{...czSetup,prevCzKiteiG:210}),make('t23-single',{kiteiG:200},{}),make('t23-cands',{kiteiCands:[50,100]},{})];
+    assert.deepEqual(await ev('return '+JSON.stringify([...rejected,...accepted])+'.map(s=>__rec.validSession(s))'),[false,false,true,true,true]);
+    await h.seed(page,fresh(),'slot-tools-rec');await note();await click('#nImpOpen');await input('#shBody textarea',JSON.stringify({...backup,sessions:[...rejected,...accepted]}));await button('取り込む');
+    assert.deepEqual((await state()).sessions.map(s=>s.id).sort(),accepted.map(s=>s.id).sort());
+    for(const s of accepted)assert.deepEqual((await state()).sessions.find(x=>x.id===s.id),s);
+    await settle();await note();await click('#nExpJson');const out=JSON.parse(await ev('return document.querySelector("#shBody textarea").value'));await click('#shClose');
+    for(const s of accepted)assert.deepEqual(out.sessions.find(x=>x.id===s.id),s);
+  });
   await test('T22',async()=>{const dimensions=[];for(const width of [360,390]){await h.width(width);for(const url of [old,page]){const revision=url===old?'before':'after';await start('リセット推定',0,url);await grid('レア役');if(url===page)dimensions.push(await measure('#shBody'));await shot('rare',width,revision);await click('#shClose');await openHit();if(url===page)await chip(200);await shot('hit-single',width,revision);if(url===page){await button('複数候補');for(const n of [50,100,150,250,300,400,500,600])await chip(n);dimensions.push(await measure('#shBody'))}await shot('hit-multiple',width,revision);await click('#shClose');await hit('AT直撃',url===old?'レア役':'リプレイ');await shot('at',width,revision);if(url===page){await grid('獲得枚数示唆');dimensions.push(await measure('#shBody'))}await shot('over',width,revision);if(url===page)await click('#shClose');await click('#bUtil');await shot('menu',width,revision);if(url===page){await button('リセット判定');dimensions.push(await measure('#shBody'));await shot('reset-judge',width,revision)}else await shot('reset-judge',width,revision);await click('#shClose');await shot('log',width,revision);if(url===page){assert.match(await text('#log .hit-marks'),/R\?/);dimensions.push(await measure('#log'))}}}fs.writeFileSync(path.join(shots,'dimensions.json'),JSON.stringify(dimensions,null,2))});
 }finally{fs.writeFileSync(path.join(h.artifacts,'results.json'),JSON.stringify(results,null,2));await h.close()}
 console.log(`PASS ${results.filter(r=>r.ok).length} / FAIL ${results.filter(r=>!r.ok).length}`);

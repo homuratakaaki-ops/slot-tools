@@ -1044,7 +1044,8 @@ function validSession(c){
   if(MACHINES[c.machineId]?.kiteiChoices){
     const candidates=v=>Array.isArray(v)&&v.length>=2&&v.every((n,i)=>Number.isInteger(n)&&n>=50&&n<=600&&(i===0||v[i-1]<n));
     if(Object.hasOwn(c.setup||{},"prevCzKiteiCands")&&!candidates(c.setup.prevCzKiteiCands))return false;
-    if(!c.events.every(e=>(!Object.hasOwn(e,"kiteiCands")||candidates(e.kiteiCands))&&(e.type!=="extra"||!Object.hasOwn(e.sel||{},"from")||typeof e.sel.from==="string")))return false;
+    if(Object.hasOwn(c.setup||{},"prevCzKiteiG")&&Object.hasOwn(c.setup||{},"prevCzKiteiCands"))return false;
+    if(!c.events.every(e=>(!Object.hasOwn(e,"kiteiCands")||candidates(e.kiteiCands)&&!Object.hasOwn(e,"kiteiG"))&&(e.type!=="extra"||!Object.hasOwn(e.sel||{},"from")||typeof e.sel.from==="string")))return false;
   }
   if(c.endAt!=null&&!dateOk(c.endAt))return false;
   if(c.machineId==="vivy"){
