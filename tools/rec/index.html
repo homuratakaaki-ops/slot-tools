@@ -3106,7 +3106,7 @@ function showHanbetsu(sess){
   if(r.trophyHistory.length){title('トロフィーの履歴');const table=mk('table'),thead=mk('thead'),tr=mk('tr');tr.append(mk('th','','当日総回転数'),mk('th','','トロフィー'));thead.append(tr);table.append(thead);const body=mk('tbody');for(const h of r.trophyHistory){const row=mk('tr');row.append(mk('td','',h.totalG==null?'―':h.totalG.toLocaleString('ja-JP')+'G'),mk('td','',h.trophy));body.append(row)}table.append(body);screen.append(table)}
   title('当選履歴');const history=mk('div');history.dataset.hbHistory='';
   for(const h of r.hitHistory){const card=mk('div','hb-card'),line=mk('div','hb-row'),name=mk('div');if(h.mark.reset)name.append(mk('span','hb-mark',h.mark.reset));name.append(h.hit);
-    const via=({'レミニセンス':'CZ経由','大喰いの利世':'上位CZ経由','EP後':'EP経由','引き戻し':'引き戻し','天井':'天井','死神後':'死神後'})[h.via]||('直撃（'+(['リプレイ','レア役'].includes(h.via)?h.via:'不明')+'）');
+    const via=({'レミニセンス':'CZ経由','大喰いの利世':'上位CZ経由','EP後':'EP経由','引き戻し':'引き戻し','天井':'天井','死神後':'死神後'})[h.via]||(h.direct?'直撃（'+(['リプレイ','レア役'].includes(h.via)?h.via:'不明')+'）':h.via);
     line.append(name,mk('span',h.hit==='AT'?'hb-small':h.result==='成功'?'hb-success':h.result==='失敗'?'hb-failure':'hb-unknown',h.hit==='AT'?via:h.result==='不明'?'結果不明':h.result));card.append(line,mk('div','hb-small','実'+(h.realG??'―')+'G ／ 液晶'+(h.lcdG??'―')+'G'));
     if(h.kiteiCands?.length)card.append(mk('div','hb-small','規定'+h.kiteiCands.join('G・')+'G候補'));else if(h.kiteiG!=null)card.append(mk('div','hb-small','規定'+h.kiteiG+'G'));history.append(card);
   }screen.append(history);
