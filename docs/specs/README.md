@@ -43,6 +43,9 @@
 | `rec-common-ui-1-instructions-v01.md` | tools/rec 共通UI改修 段1の実装指示書 v0.1（featureブランチ→テスト版→本体の順に、それぞれ夢爽の承認で反映） |
 | `rec-common-ui-2-spec-v01.md` | tools/rec 共通UI改修 段2の仕様書 v0.1（着席・打ち始め画面の並び替え：機種の選択中表示・店名｜台番号・レートは開いて変える・2列の数字欄・下端固定の打ち始める・未入力表示）。**段2の正本** |
 | `rec-common-ui-2-instructions-v01.md` | tools/rec 共通UI改修 段2の実装指示書 v0.1（featureブランチ→テスト版→本体の順に、それぞれ夢爽の承認で反映） |
+| `rec-common-ui-3-skeleton-v01.md` | tools/rec 共通UI改修 段3（メニュー再構成）の骨格書 v0.1 |
+| `rec-common-ui-3-spec-v01.md` | tools/rec 共通UI改修 段3の仕様書 v0.1（右上「移動」とページ移動カード、下「実戦メニュー」に整理・重複の削除）。**段3の正本** |
+| `rec-common-ui-3-instructions-v01.md` | tools/rec 共通UI改修 段3の実装指示書 v0.1（featureブランチ→テスト版→本体の順に、それぞれ夢爽の承認で反映） |
 | `tokyoghoul-nisshi-stats-skeleton-v02.md` | 東京喰種 第1号 rec 登録側＋稼働日誌の自動集計の骨格書 v0.2（夢爽裁可 11/28） |
 | `tokyoghoul-stats-1-spec-v01.md` | 東京喰種 第1号 段1（rec 登録側：前回CZの契機・G数、CZ当選の規定G数、通常時に戻ったG数、着席項目の後修正、構造化書き出し）の仕様書 v0.1 |
 | `tokyoghoul-stats-1-instructions-v01.md` | 東京喰種 第1号 段1の実装指示書 v0.1（featureブランチの push まで） |

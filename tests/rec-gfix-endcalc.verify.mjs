@@ -18,7 +18,7 @@ async function start(){
 }
 async function digits(expr,scope){for(const k of expr)await button(k,scope)}
 async function gfix(){await click('[data-cnt="realG"]');await click('#kpClear');await digits('72','#kpKeys');await click('#kpOk')}
-async function finish(){await click('#bUtil');await button('やめる（終了して記録する）')}
+async function finish(){await click('#bUtil');await button('やめる・記録する')}
 async function sum(){await click('#shBody input');await digits('800＋728','#calcKeys');await click('#calcOk')}
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await snapshot('FAIL-'+id)}}
 let original;

@@ -32,7 +32,8 @@ async function send(method,params={}){const id=++seq;return new Promise((resolve
 async function ev(code){const r=await send('Runtime.evaluate',{expression:`(async()=>{${code}})()`,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value}
 async function open(page){await send('Page.navigate',{url:origin+page});for(let i=0;i<160;i++){if(await ev(page.includes('/rec/')?'return !!window.__rec?.ready;':page.includes('nisshi')?'return typeof recPlay==="function";':'return location.pathname==="/empty";').catch(()=>false))return;await pause(50)}throw Error('起動待ち '+page)}
 const click=selector=>ev(`const b=document.querySelector(${JSON.stringify(selector)});if(!b)throw Error('missing '+${JSON.stringify(selector)});b.click();`);
-const button=(label,scope='#shBody')=>ev(`const b=[...document.querySelectorAll(${JSON.stringify(scope)}+' button')].find(b=>b.textContent===${JSON.stringify(label)});if(!b)throw Error('missing button '+${JSON.stringify(label)});b.click();`);
+// Match the rendered entry on both the production and not-yet-rebuilt test page.
+const button=(label,scope='#shBody,#navMenu')=>ev(`const labels={"やめる（終了して記録する）":"やめる・記録する","お金の履歴を直す":"お金の履歴"};const b=[...document.querySelectorAll(${JSON.stringify(scope)})].flatMap(n=>[...n.querySelectorAll('button')]).find(b=>b.getClientRects().length&&(b.textContent===${JSON.stringify(label)}||b.textContent===labels[${JSON.stringify(label)}]));if(!b)throw Error('missing button '+${JSON.stringify(label)});b.click();`);
 const number=async n=>{await click('#kpClear');for(const d of String(n))await button(d,'#kpKeys');await click('#kpOk')};
 let page='/tools/rec/index.html',key='slot-tools-rec',fixture;
 const cond={id:'c20',kind:'slot',lend:46,exchPer1000:52,exch:19.23,label:'20スロ',replayUnit:50,replayLimit:{mode:'fixed',value:500}};
@@ -176,7 +177,7 @@ try{
     await test('V107-1d',async()=>{for(const name of ['未登録店','']){await seed(state());await manualStart(name);assert.equal((await registeredPrompts()).length,0);assert.ok(await ev('return !!__rec.S.cur'))}const d=state();d.stores[0].conds=[];await seed(d);await manualStart('A店');assert.equal((await registeredPrompts()).length,0)});
     await test('V107-1e',async()=>{
       await seed(state());await click('#stAccount');await button('店舗を選ばずに始める');await ev('document.querySelector("#stShop").value="A店";document.querySelector("#stMachine").value=""');await click('#stStart');await click('#stStart');assert.equal((await registeredPrompts()).length,0);
-      await click('#hdMenu');await button('新しく打ち始める');await manualStart('A店');assert.equal((await registeredPrompts()).length,1);
+      await click('#hdMenu');await button('ノートを開く');await click('#hdMenu');await button('新しく打ち始める');await manualStart('A店');assert.equal((await registeredPrompts()).length,1);
       await seed(state());await click('#stAccount');await button('店舗を選ばずに始める');await manualStart('A店');assert.equal((await registeredPrompts()).length,0);assert.equal(await ev('return __rec.S.cur.storeId'),undefined);
     });
     await test('V107-1f',async()=>{await seed(state());await start();assert.equal((await registeredPrompts()).length,0);assert.equal(await ev('return __rec.S.cur.storeId'),'a')});

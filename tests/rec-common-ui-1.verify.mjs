@@ -1,3 +1,4 @@
+function oldMenu(){return ev('return ["/tools/rec/ui1-before.html"].includes(location.pathname)')}
 // All mutations in the comparison journeys use rendered controls, never app functions.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -46,7 +47,7 @@ async function end(machine){
   if(machine==='hibireturn')await button('白');
   await button(machine==='karakuri2'?'幕間チャンスへ（AT後）':machine==='hibireturn'?'終了する（32G中へ）':'終了する');
 }
-async function quit(){await click('#bUtil');await button('やめる（終了して記録する）');await input('#shBody input',350);await button('終了する');assert.equal((await state()).cur,null)}
+async function quit(){await click('#bUtil');await button((await oldMenu())?'やめる（終了して記録する）':'やめる・記録する');await input('#shBody input',350);await button('終了する');assert.equal((await state()).cur,null)}
 async function output(id){await click('#'+id);const v=await ev('return document.querySelector("#shBody textarea").value');await close();return id==='nExpText'?v:normalize(JSON.parse(v))}
 async function journey(machine,url){
   await start(machine,url,'試験店','123');const states=[];
@@ -100,8 +101,8 @@ try{
   await test('header-and-money-entrypoints',async()=>{
     await start('generic',current,'試験店','123');assert.equal(await text('#hdTitle'),'汎用試験');assert.equal(await text('#hdSub'),'試験店 123番 ・ 13:05〜');
     const sheets=[];for(const id of ['bStock','bStockCell']){await click('#'+id);sheets.push(await text('#sheet'));await close()}assert.equal(sheets[0],sheets[1]);
-    for(const label of ['ノートを開く','店舗・貯玉管理']){await click('#hdMenu');await button(label);assert.equal(await ev('return document.querySelector("#hdSub").getClientRects().length'),0);await click('#hdMenu');await button('記録に戻る');assert.equal(await text('#hdSub'),'試験店 123番 ・ 13:05〜')}
-    await click('#bUtil');await button('打ち始めの情報を直す');await ev(`document.querySelectorAll('#shBody input')[2].id='ui1Shop'`);await input('#ui1Shop','変更店');await button('この内容で直す');assert.equal(await text('#hdSub'),'変更店 123番 ・ 13:05〜');assert.equal(await text('#hdTitle'),'汎用試験');
+    for(const label of ['ノートを開く','店舗・貯玉管理']){await click('#hdMenu');await button(label);assert.equal(await ev('return document.querySelector("#hdSub").getClientRects().length'),0);await click('#hdMenu');await button((await oldMenu())?'記録に戻る':'実戦画面に戻る');assert.equal(await text('#hdSub'),'試験店 123番 ・ 13:05〜')}
+    await click('#bUtil');await button((await oldMenu())?'打ち始めの情報を直す':'打ち始めの情報');await ev(`document.querySelectorAll('#shBody input')[2].id='ui1Shop'`);await input('#ui1Shop','変更店');await button('この内容で直す');assert.equal(await text('#hdSub'),'変更店 123番 ・ 13:05〜');assert.equal(await text('#hdTitle'),'汎用試験');
     await quit();assert.equal(await ev('return document.querySelector("#hdSub").getClientRects().length'),0);await click('#hdMenu');await button('新しく打ち始める');assert.equal(await ev('return document.querySelector("#hdSub").getClientRects().length'),0);
   });
   await test('badge-state-colors',async()=>{

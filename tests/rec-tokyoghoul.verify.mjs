@@ -37,7 +37,7 @@ export async function harness(pages, name='tokyoghoul') {
     await open('/empty');await ev(`localStorage.removeItem(${JSON.stringify(key)});await new Promise((r,j)=>{const q=indexedDB.deleteDatabase(${JSON.stringify(key)});q.onsuccess=r;q.onerror=j});localStorage.setItem(${JSON.stringify(key)},${JSON.stringify(JSON.stringify(data))});`);await open(page);
   }
   const click=selector=>ev(`const b=document.querySelector(${JSON.stringify(selector)});if(!b)throw Error('missing '+${JSON.stringify(selector)});b.click();`);
-  const button=(label,scope='#shBody,#shFoot')=>ev(`const b=[...document.querySelectorAll(${JSON.stringify(scope)})].flatMap(n=>[...n.querySelectorAll('button')]).find(b=>b.getClientRects().length&&b.childNodes[0]?.textContent===${JSON.stringify(label)});if(!b)throw Error('missing button '+${JSON.stringify(label)}+' in '+document.querySelector('#shBody').textContent);b.click();`);
+  const button=(label,scope='#shBody,#shFoot,#navMenu')=>ev(`const b=[...document.querySelectorAll(${JSON.stringify(scope)})].flatMap(n=>[...n.querySelectorAll('button')]).find(b=>b.getClientRects().length&&(b.childNodes[0]?.textContent===${JSON.stringify(label)}||b.textContent===${JSON.stringify(label)}||[...b.children].some(n=>n.tagName==='SPAN'&&n.childNodes[0]?.textContent===${JSON.stringify(label)})));if(!b)throw Error('missing button '+${JSON.stringify(label)}+' in '+document.querySelector('#shBody').textContent);b.click();`);
   const input=(selector,value)=>ev(`const i=document.querySelector(${JSON.stringify(selector)});if(!i)throw Error('missing input '+${JSON.stringify(selector)});i.value=${JSON.stringify(String(value))};i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));`);
   const field=(key,value)=>input('[data-field="'+key+'"]',value);
   const snapshot=async name=>{await pause(100);const r=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(artifacts,name+'.png'),Buffer.from(r.data,'base64'))};
@@ -57,6 +57,7 @@ export async function harness(pages, name='tokyoghoul') {
 }
 
 async function main(){
+
   const source=fs.readFileSync(path.join(root,'tools/rec/index.html'),'utf8'),built=buildTestPage(source,'8d041ce');
   const page='/tools/rec/tg-test.html',h=await harness({[page]:built});
   const {ev,seed,click,button,input,field,snapshot,width}=h,results=[];
@@ -91,7 +92,7 @@ async function main(){
   const savedState=()=>ev('return JSON.parse(localStorage.getItem("slot-tools-rec-tg-test")).cur');
   async function previousEd(){await cards();await button('前回のEDを直す');await button('1回目のED')}
   async function twoEds(){await start();await hit();await grid('エンディング');await cards();await plus('edWhiteW');await close();await end({next:'有馬ジャッジメントへ（エンディング後）'});await fail();await hit();await grid('エンディング')}
-  async function quit(){await click('#bUtil');await button('やめる（終了して記録する）');await input('#shBody input',0);await button('終了する')}
+  async function quit(){await click('#bUtil');await button('やめる・記録する');await input('#shBody input',0);await button('終了する')}
   let edSession;
   try{
     await test('rare-counter-hint-tokyoghoul-hidden',async()=>{

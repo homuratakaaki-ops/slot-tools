@@ -175,7 +175,7 @@ try{
     for(let i=0;i<2;i++){await click('#bReplay');if(page.includes('/old/'))await custom(46);}
     await click('#bUtil');
     if(page.includes('/old/')){await button('#shBody','残数調整',true);await number(500);}
-    else{await button('#shBody','クレジットを入れる',true);for(const d of '500')await button('#calcKeys',d);await click('#calcOk');}
+    else{await click('#umCredit');for(const d of '500')await button('#calcKeys',d);await click('#calcOk');}
     diffs.push((await state()).diff);
   }
   assert.deepEqual(diffs,['+308','+308枚']);
