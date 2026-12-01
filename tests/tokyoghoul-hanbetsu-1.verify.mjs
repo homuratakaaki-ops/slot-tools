@@ -92,7 +92,9 @@ try{
     const report=await ev('const rows=rawPlays.filter(p=>p.source==="rec"),a=PlayStats.aggregate(rows),cz=PlayStats.czRows(rows);return {count:rows.length,unknown:a.atCauses["不明"],legacy:a.atCauses["直撃（契機不明）"],groups:cz.groups}');assert.equal(report.count,envelopes.length);assert.equal(report.unknown,0);assert.equal(report.legacy,1);assert.ok(report.groups.some(g=>g.kiteiLabel==='規定200・300G候補'));
     await click('[data-page="analysis"]');await click('[data-filter-toggle]');await input('#machine-search','東京喰種');await click('[data-filter="machine"]');await click('[data-stats-tab="detail"]');
     await ev('document.querySelectorAll(".stats-content details").forEach(d=>{if(!d.open)d.querySelector("summary").click()})');
-    assert.match(await text('.stats-content'),/規定200・300G候補/,'§6-4/ T19: 日誌のCZ表は候補を描画しない。statsMatches以外は変更禁止');
+    assert.match(await text('.stats-content'),/レミニセンス／規定G数／規定200・300G候補/);
+    await ev('await mutate(d=>{const p=d.plays.find(p=>p.source==="rec");p.raw.setup={...p.raw.setup,lastHit:"czFail",prevCzTrig:"規定G数",prevCzKiteiCands:[200,300]};delete p.raw.setup.prevCzKiteiG;delete p.raw.setup.prevCzLcdG;delete p.statsFix})');
+    await click('[data-stats-tab="history"]');assert.match(await text('.stats-history'),/前回CZ ／規定G数 ／規定G数：200・300G候補/);
   });
   await test('T20',async()=>{
     await ev('const p=structuredClone(rawPlays.find(p=>p.source==="rec"));await mutate(d=>{d.plays=[[200,300],[100,200]].map((a,i)=>{const q=structuredClone(p);q.id="filter-"+i;q.sourceId=q.id;q.raw.setup={lastHit:"czFail",prevCzTrig:"規定G数",prevCzKiteiCands:a};delete q.statsFix;return q})})');

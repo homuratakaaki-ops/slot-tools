@@ -124,7 +124,9 @@ async function main(){
       for(const w of [390,360]){
         await width(w);await start();const normal=await ev('return {width:innerWidth,scroll:document.documentElement.scrollWidth,buttons:[...document.querySelectorAll("#gridRows button")].map(b=>b.getBoundingClientRect().height)}');assert.equal(normal.width,w);assert.ok(normal.scroll<=w);assert.ok(normal.buttons.every(h=>h>=44));fs.writeFileSync(path.join(h.artifacts,'v04-normal-'+w+'-dimensions.json'),JSON.stringify(normal,null,2));await snapshot('v04-normal-'+w);await grid('レア役');
         const rows=await ev('return [...document.querySelectorAll("#shBody .opts")].map(row=>[...row.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect(),s=getComputedStyle(b);return {text:b.textContent,cls:b.className,x:r.x,y:r.y,h:r.height,color:s.color,bg:s.backgroundColor}}))');
-        for(const row of rows){assert.equal(row.length,6);for(let i=0;i<6;i++){assert.ok(row[i].cls.includes('tone-'+roles[i][2]));assert.ok(row[i].h>=44)}assert.equal(new Set(row.map(b=>b.y)).size,2);assert.equal(row[0].y,row[2].y);assert.equal(row[3].y,row[5].y)}
+        assert.equal(rows.length,2);const row=rows[0];assert.equal(row.length,6);for(let i=0;i<6;i++){assert.ok(row[i].cls.includes('tone-'+roles[i][2]));assert.ok(row[i].h>=44)}assert.equal(new Set(row.map(b=>b.y)).size,2);assert.equal(row[0].y,row[2].y);assert.equal(row[3].y,row[5].y);
+        assert.deepEqual(rows[1].map(b=>b.text),['残り10G','残り20G','残り30G','精神世界中の弱🍒ハズレ']);assert.ok(rows[1].every(b=>b.h>=44));
+        assert.doesNotMatch(await ev('return document.querySelector("#shBody").textContent'),/回数を直す/);
         assert.deepEqual(rows[0].map(b=>b.text),roles.map(r=>r[1]));
         assert.equal(await ev('return innerWidth'),w);assert.ok(await ev('return document.documentElement.scrollWidth<=innerWidth&&document.querySelector("#shBody").scrollWidth<=document.querySelector("#shBody").clientWidth'));
         fs.writeFileSync(path.join(h.artifacts,'v04-rares-'+w+'-dimensions.json'),JSON.stringify(rows,null,2));await snapshot('v04-rares-'+w);
@@ -132,11 +134,11 @@ async function main(){
       await width(390);
     });
     await test('v04-persistence-and-unrelated-undo',async()=>{
-      await start();await grid('レア役');await button('🍉');await grid('🍉加算');await button('+100');await grid('前兆');await button('前兆ステージ');
+      await start();await grid('レア役');await button('🍉');await grid('レア役');await button('残り10G');assert.equal((await state()).events.at(-1).sel.key,'g13');await grid('🍉加算');await button('+100');await grid('前兆');await button('前兆ステージ');
       const before=await state();await grid('メモ');await input('#shBody textarea','独立操作');await button('記録する');await undo();
       assert.deepEqual((await state()).rare,before.rare);assert.equal((await state()).lcdG,before.lcdG);assert.equal((await state()).zenchou,1);assert.deepEqual((await state()).events,before.events);
       await h.open('/empty');await h.open(page);assert.deepEqual((await state()).rare,before.rare);assert.equal((await state()).lcdG,before.lcdG);assert.equal((await state()).zenchou,1);assert.deepEqual((await state()).events,before.events);
-      await grid('前兆ステージ');await grid('レア役');await button('🍉 1');await click('#kpClear');await button('3','#kpKeys');await click('#kpOk');assert.equal((await state()).rare.melon.n,3);await undo();assert.equal((await state()).rare.melon.n,1);
+      await grid('前兆ステージ');const beforeSpirit=await state();await grid('レア役');await button('残り30G');assert.equal((await state()).events.at(-1).sel.key,'g33');assert.match(await ev('return document.querySelector("#log").textContent'),/精神世界：残り30G/);await undo();assert.deepEqual((await state()).events,beforeSpirit.events);assert.equal((await state()).rare.melon.n,1);
     });
     await test('v04-zenchou-undo',async()=>{
       await start();const base=await state();
