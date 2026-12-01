@@ -3053,8 +3053,7 @@ function summarizeHints(sess){
     if(r.strong){out["レア役"]=out["レア役"]||{};out["レア役"]["弱"+r.label]=v.w||0;out["レア役"]["強"+r.label]=v.s||0}else{out["レア役"]=out["レア役"]||{};out["レア役"][r.label]=(v.n||0)+(r.track?"（当"+(v.hit||0)+"）":"")}});
   return out;
 }
-// The checker keeps RATES private. Read that declaration from the same resource,
-// without evaluating source or copying its numbers into this page.
+// 参考値はチェッカーが公開する refRates（RATES から作られる）だけを読む。形が想定外なら出さない。
 function loadHanbetsuReferences(){
   const rates=window.CheckerConfigs?.tokyo_ghoul?.refRates,out={};
   if(!Array.isArray(rates))return out;
