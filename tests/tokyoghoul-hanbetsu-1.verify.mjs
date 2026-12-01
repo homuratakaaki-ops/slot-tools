@@ -7,7 +7,7 @@ import {harness,root} from './rec-tokyoghoul.verify.mjs';
 const page='/tools/rec/index.html',old='/base/tools/rec/index.html';
 const source=fs.readFileSync(path.join(root,page),'utf8');
 const base=execFileSync('git',['-c','safe.directory='+root,'show','fb174ed:tools/rec/index.html'],{cwd:root,encoding:'utf8'});
-const h=await harness({[page]:source,[old]:base,'/tools/rec/no-stats.html':source.replace('<script src="../../js/play-stats.js"></script>','')},'hanbetsu-1');
+const h=await harness({[page]:source,[old]:base,'/tools/rec/no-stats.html':source.replace('<script src="../../js/play-stats.js?v=20261202"></script>','')},'hanbetsu-1');
 const {ev,click,button,input,send}=h,results=[],samples=[];
 const shots=process.env.TG_HANBETSU_SHOTS||path.join(root,'scratchpad/tokyoghoul-hanbetsu-1-compare');fs.mkdirSync(shots,{recursive:true});
 await send('Page.addScriptToEvaluateOnNewDocument',{source:`{const D=Date;window.Date=class extends D{constructor(...a){super(...(a.length?a:['2026-12-01T03:00:00.000Z']))}static now(){return 1796094000000}};let n=1;Math.random=()=>((n++*16807)%2147483647)/2147483647;let u=1;crypto.randomUUID=()=> '00000000-0000-4000-8000-'+String(u++).padStart(12,'0');crypto.getRandomValues=a=>{for(let i=0;i<a.length;i++)a[i]=(n++*31)%256;return a}}`});
