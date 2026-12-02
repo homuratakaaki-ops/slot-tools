@@ -6,6 +6,12 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync,spawnSync} from 'node:child_process';
 // 2026-11-02: allow only the specified orphan spacer insertion and engine cache query.
+const beforeTgRefs=(file,source)=>{
+  if(file!=='checker-data/tokyo_ghoul.js')return source;
+  const line='    refRates:RATES.map(([key,label,desc,ref])=>({key,label,desc,ref})),\n';
+  assert.equal(source.split(line).length-1,1,'Tokyo Ghoul refRates must occur exactly once');
+  return source.replace(line,'');
+};
 const beforeOrphan=s=>s.replace("      // drawDetailCard の maxRows=20 に対応：省略を終えた最終の行で、見出しが左の列の最後（index 19）に来たら\n      // spacer を入れて右の列の先頭へ送る。「ほか」行込みで40行を超えたら同じ優先順で1項目だけ追加で省略し、やり直す（最大2回）。\n      function finish(rows,moreCount){\n        for(let retry=0;;retry++){\n          if(rows[19]&&rows[19].type==='section')rows.splice(19,0,{type:'spacer',hot:false,value:0});\n          if(rows.length+(moreCount>0?1:0)<=maxRows||retry>=2)break;\n          if(!removeOne(prepared,false)&&!removeOne(prepared,true))break;\n          moreCount++;\n          prepared=prepared.filter(sec=>sec.items.length>0);\n          rows=build(prepared);\n        }\n        if(moreCount>0)rows.push({type:'more',text:'ほか '+moreCount+'項目',hot:false,value:0});\n        return rows;\n      }\n","").replace("if(rows.length<=maxRows)return finish(rows,0);","if(rows.length<=maxRows)return rows;").replace("      return finish(rows,moreCount);\n","      if(moreCount>0)rows.push({type:'more',text:'ほか '+moreCount+'項目',hot:false,value:0});\n      return rows;\n").replace("        if(row.type==='spacer')return;\n","").replaceAll('checker-engine.js?v=20261102-orphan','checker-engine.js?v=20260924');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
@@ -118,7 +124,7 @@ for(const name of ['gameSection'])assert.equal(source.match(new RegExp('  functi
 // tenten.js は 10/21 のリールロック記録追加（tests/tenten-1021.verify.mjs で検証）で変更済み。
 // mogumogu.js は 10/21 のED中の巻物・CZ種別の内訳の追加（tests/mogumogu-1021.verify.mjs で検証）で変更済み。
 // tonski.js は 10/21 の333G到達時の女神の舞の記録追加（tests/tonski-1021.verify.mjs で検証）で変更済み。
-for(const p of ['checker-engine.js','checker-bayes.js',...fs.readdirSync(path.join(root,'checker-data')).filter(f=>f.endsWith('.js')&&!f.endsWith('-test.js')&&!['paripi.js','mhsunbreak.js','toaru2.js','kanokari.js','ricorico.js','garei_zero_re.js','mahoako.js','tenten.js','mogumogu.js','tonski.js','seiya12.js','ragnador.js','garo.js','ggo.js','godzieva2.js','vivy.js','vvv2.js'].includes(f)).map(f=>'checker-data/'+f)])assert.equal(beforeOrphan(read(p)),baseline(p),p+' unchanged');
+for(const p of ['checker-engine.js','checker-bayes.js',...fs.readdirSync(path.join(root,'checker-data')).filter(f=>f.endsWith('.js')&&!f.endsWith('-test.js')&&!['paripi.js','mhsunbreak.js','toaru2.js','kanokari.js','ricorico.js','garei_zero_re.js','mahoako.js','tenten.js','mogumogu.js','tonski.js','seiya12.js','ragnador.js','garo.js','ggo.js','godzieva2.js','vivy.js','vvv2.js'].includes(f)).map(f=>'checker-data/'+f)])assert.equal(beforeOrphan(beforeTgRefs(p,read(p))),baseline(p),p+' unchanged');
 for(const p of ['checker-data/paripi.js','paripi-checker.html','paripi-guide.html','checkers.html','sitemap.xml','index.html','docs/ARCHITECTURE.md','tests/paripi-st-end.verify.mjs','tests/new-1005-four-machines.test.mjs','tests/new-1005-public.verify.mjs','tests/new-1005-four-machines.browser.mjs'])assert.ok(!read(p).includes('\r'),p+' LF');
 console.log('PASS input HTML / blocks / chart bytes vs c914173; common files and all other machine data unchanged; LF');
 
