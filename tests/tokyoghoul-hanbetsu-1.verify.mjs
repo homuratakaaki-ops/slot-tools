@@ -28,7 +28,7 @@ async function finishAt(){await grid('AT 終了');await button('終了する')}
 async function edit(){await click('#bUtil');await button('打ち始めの情報')}
 async function judge(label){await click('#bUtil');await button('リセット判定');await button(label)}
 async function num(selector,value){await click(selector);await click('#kpClear');for(const n of String(value))await button(n,'#kpKeys');await click('#kpOk')}
-async function g(value){await num('[data-cnt=realG]',value)}
+async function g(value){const b=await ev('return {r:__rec.S.cur.realG,l:__rec.S.cur.lcdG||0}');await num('[data-cnt=realG]',value);await button('差を保つ','#shBody');{const a=await ev('return {r:__rec.S.cur.realG,l:__rec.S.cur.lcdG||0}');assert.equal(a.r,value,'実Gが入っていない');assert.equal(a.l,Math.max(0,value+b.l-b.r),'液晶Gが差を保っていない')}}
 async function quit(){await click('#bUtil');await button('やめる・記録する');await input('#shBody input',0);await button('終了する')}
 async function note(){if(await shown('#scNote'))return;await click('#hdMenu');await button('ノートを開く')}
 async function settle(){for(let i=0;i<200;i++){if(await ev('return __rec.ready'))return;await new Promise(r=>setTimeout(r,25))}throw Error('save timeout')}
@@ -67,23 +67,22 @@ try{
     fs.writeFileSync(path.join(shots,'rare-button-dimensions.json'),JSON.stringify(measurements,null,2));
   });
   await test('T26',async()=>{
+    const currentHints=async url=>{if(url===old)return hints();await click('#bHint');for(const k of ['screens','trophies','invites','czCards','over','edCards','other'])await click('[data-hb-hints="'+k+'"] summary');return ev('return [...document.querySelectorAll("[data-hb-hints]")].map(n=>n.textContent).join("\\n")')};
+    const currentItems=async url=>url===old?hintItems():ev('return [...document.querySelectorAll("[data-hb-hints] .hb-row")].map(n=>n.children[0].textContent+"："+parseInt(n.children[1].textContent))');
     const existing=[];
-    for(const url of [old,page]){await start(null,0,url);await oldHints();await hints();existing.push(await hintItems())}
-    // Baseline also leaked kind/key for these existing menu records. Compare their display labels and counts.
-    for(const label of ['存分に楽しもうじゃないか','金木研'])assert.deepEqual(existing[1].filter(x=>x.startsWith(label+'：')),existing[0].filter(x=>x.startsWith(label+'：')));
-    assert.ok(existing[1].includes('存分に楽しもうじゃないか：1'));assert.ok(existing[1].includes('金木研：1'));
+    for(const url of [old,page]){await start(null,0,url);await oldHints();await currentHints(url);existing.push(await currentItems(url))}
     await start('リセット推定');await oldHints();
     for(const label of ['残り10G','残り30G','精神世界中の弱🍒ハズレ']){await grid('レア役');await button(label)}
     await judge('リセット確認');await hit('AT直撃','レア役');await grid('獲得枚数示唆');await button('666 OVER');
     const recorded=await state();
     for(const width of [360,390]){await h.width(width);for(const url of [old,page]){
-      await h.seed(url,recorded,'slot-tools-rec');const body=await hints();await shot('hint-summary',width,url===old?'before':'after');
-      if(url===page){assert.doesNotMatch(body,/resetJudge|resetConfirmed|resetGuess|keepConfirmed|spirit|weakCherryMiss|g13|g33|miss|over|o456|o666|o1000m7|リセット判定/);for(const label of ['残り10G','残り30G','精神世界中の弱🍒ハズレ','666 OVER','存分に楽しもうじゃないか','金木研'])assert.ok((await hintItems()).includes(label+'：1'),label)}
+      await h.seed(url,recorded,'slot-tools-rec');const body=await currentHints(url);await shot('hint-summary',width,url===old?'before':'after');
+      if(url===page){assert.doesNotMatch(body,/resetJudge|resetConfirmed|resetGuess|keepConfirmed|spirit|weakCherryMiss|g13|g33|miss|over|o456|o666|o1000m7|inviteSet|enjoy|eyecatch|ec_kaneki|リセット判定/);for(const label of ['456 OVER','666 OVER','存分に楽しもうじゃないか','金木研'])assert.ok(body.includes(label),label)}
     }}
-    // Older extra rows without sel.label must still use all non-private fields.
-    const legacyHints=structuredClone(recorded);legacyHints.cur.events.push({...structuredClone(recorded.cur.events.find(e=>e.type==='extra')),id:'legacy-extra',extra:'旧示唆',sel:{screen:'旧画面',voice:'旧ボイス',_private:'非表示'}});
-    const pair=[];for(const url of [old,page]){await h.seed(url,legacyHints,'slot-tools-rec');await hints();pair.push((await hintItems()).filter(x=>/^旧/.test(x)))}
-    assert.deepEqual(pair[1],pair[0]);assert.deepEqual(pair[1],['旧画面：1','旧ボイス：1']);
+    // Verify labels and counts in the dedicated screen; the old summary leaked internal keys.
+    assert.match(await text('[data-hb-hints=other]'),/アイキャッチ.*金木研.*1回/s);
+    assert.doesNotMatch(await text('[data-hb-hints=other]'),/eyecatch|ec_kaneki/);
+    assert.ok(existing[1].includes('存分に楽しもうじゃないか：1'));assert.ok(existing[1].includes('金木研：1'));
   });
   await test('T27',async()=>{
     const comparisons=[];

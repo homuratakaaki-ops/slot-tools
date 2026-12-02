@@ -177,7 +177,7 @@ async function main(){
       assert.equal((await state()).hit.label,'有馬ジャッジメント');assert.match(await summary(),/獲得枚数 \+1,240／画面の獲得 1,245枚/);await snapshot('judgement-390');
     });
     await test('example-3',async()=>{await success(1470);assert.equal((await state()).hit.label,'CCGの死神');await end({next:'ATへ（死神後）'});await end({cr:2300});assert.match(await summary(),/獲得枚数 \+830/);assert.match(await summary(),/AT初当たり 1回/)});
-    await test('example-4',async()=>{await start();await hit();await duel('有馬貴将');await end({next:'有馬ジャッジメントへ（有馬勝利）'});const n=(await state()).c3;await fail();assert.equal((await state()).c3,n);assert.equal((await state()).nextMark,'有馬失敗後');await click('[data-cnt=realG]');await click('#kpClear');await button('1','#kpKeys');await button('1','#kpKeys');await button('2','#kpKeys');await click('#kpOk');await hit('レミニセンス');assert.equal((await state()).events.at(-1).afterMark,'有馬失敗後');assert.equal((await state()).nextMark,null)});
+    await test('example-4',async()=>{await start();await hit();await duel('有馬貴将');await end({next:'有馬ジャッジメントへ（有馬勝利）'});const n=(await state()).c3;await fail();assert.equal((await state()).c3,n);assert.equal((await state()).nextMark,'有馬失敗後');{const b=await ev('return {r:__rec.S.cur.realG,l:__rec.S.cur.lcdG||0}');await click('[data-cnt=realG]');await click('#kpClear');await button('1','#kpKeys');await button('1','#kpKeys');await button('2','#kpKeys');await click('#kpOk');await button('差を保つ','#shBody');{const a=await ev('return {r:__rec.S.cur.realG,l:__rec.S.cur.lcdG||0}');assert.equal(a.r,112,'実Gが入っていない');assert.equal(a.l,Math.max(0,112+b.l-b.r),'液晶Gが差を保っていない')}}await hit('レミニセンス');assert.equal((await state()).events.at(-1).afterMark,'有馬失敗後');assert.equal((await state()).nextMark,null)});
     await test('example-5',async()=>{await start();await hit();await end();await hit('AT直撃',null,'引き戻し');assert.match(await summary(),/AT初当たり 2回/);assert.match(await summary(),/引き戻し 1/)});
     await test('example-6',async()=>{await start();await hit();await grid('エンディング');await cards();await plus('edWhiteW');await plus('edWhiteW');await close();await quit();edSession=await ev('return structuredClone(__rec.S.sessions.at(-1))');await start({sessions:[edSession]});await hit();await grid('エンディング');await cards();assert.equal(await ev('return document.querySelector("[data-total=edWhiteW]").textContent'),'累計 2')});
     await test('example-7',async()=>{await plus('edWhiteW');await plus('edWhiteW');await minus('edWhiteW');assert.equal((await state()).edRuns[0].counts.edWhiteW,1);await close();await end({next:'有馬ジャッジメントへ（エンディング後）'});await fail();await hit();await grid('エンディング');await cards();await button('前回のEDを直す');await button('1回目のED');await plus('edWhiteW');await button('直した内容を記録');assert.equal((await state()).events.at(-1).type,'edFix');assert.equal((await state()).edRuns[0].counts.edWhiteW,2);await undo();assert.equal((await state()).edRuns[0].counts.edWhiteW,1)});
@@ -261,8 +261,8 @@ async function main(){
         Object.assign(data.cur.events.at(-1),{bitesTable:'A',bitesStage:3,text});
         await seed(page,data);assert.deepEqual((await state()).events.at(-1),data.cur.events.at(-1));
         assert.ok((await ev('return document.querySelector("#log").textContent')).includes(text));
-        await click('#bHint');await button('記録のまとめ');
-        assert.match(await ev('return document.querySelector("#shBody").textContent'),/ヤモリ 勝ち1／負け0 BITES 200/);await close();
+        await click('#bHint');await ev('[...document.querySelectorAll("#scHanbetsu summary")].find(n=>n.textContent==="実戦のまとめ").click()');
+        assert.match(await ev('return document.querySelector("#scHanbetsu details:last-of-type").textContent'),/ヤモリ 勝ち1／負け0 BITES 200/);await click('#scHanbetsu .hb-back');
         assert.match(await summary(),/ヤモリ 勝ち1／負け0 BITES 200/);assert.equal(await ev('return __rec.validSession(__rec.S.cur)'),true);
       }
     });
@@ -413,7 +413,7 @@ async function main(){
       await hit('レミニセンス',0);await grid('レミニセンス 終了');await button('成功');await input('#shBody textarea','成功メモ');await button('成功を記録');assert.equal((await state()).events.at(-2).note,'成功メモ');assert.equal((await state()).events.at(-2).cr,null);
       await grid('エンディング');await cards();await plus('edWhiteW');await input('#shBody textarea','保存メモ');await close();await grid('メモ');await input('#shBody textarea','別操作');await button('記録する');await cards();await plus('edWhiteW');await close();await undo();assert.equal((await state()).edRuns[0].counts.edWhiteW,2);
       await h.open('/empty');await h.open(page);assert.equal((await state()).edRuns[0].counts.edWhiteW,2);assert.equal((await state()).edRuns[0].note,'保存メモ');
-      await click('#bHint');await button('記録のまとめ');assert.match(await ev('return document.querySelector("#shBody").textContent'),/その日のその台/);
+      await click('#bHint');await ev('[...document.querySelectorAll("#scHanbetsu summary")].find(n=>n.textContent==="実戦のまとめ").click()');assert.match(await ev('return document.querySelector("#scHanbetsu details:last-of-type").textContent'),/その日のその台/);
     });
     await test('definition-and-import-types',async()=>{
       const d=await ev('return __rec.MACHINES.tokyoghoul');assert.deepEqual(d.extras[0].items.map(x=>x.groups[0].options.length),[10,9,7,14]);assert.equal(d.edCards.cats.length,14);assert.equal(d.checker,undefined);

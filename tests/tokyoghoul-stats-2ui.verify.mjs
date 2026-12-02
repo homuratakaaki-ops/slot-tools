@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -38,7 +39,7 @@ async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __er
 let comparisonCount=0;
 try{
  await open();await ev(`const i=document.querySelector('#file-import'),dt=new DataTransfer();dt.items.add(new File([${JSON.stringify(JSON.stringify({sessions:[...Object.values(fixtures).filter(x=>x?.id),{...fixtures.P2,id:'other',machine:'架空機種B',machineId:'generic',mid:undefined}],entries:[]}))}],'synthetic.json',{type:'application/json'}));i.files=dt.files;i.dispatchEvent(new Event('change'));`);await wait('document.querySelector("#preview").open&&!document.querySelector("#import-confirm").disabled');await click('#import-confirm');await wait('!document.querySelector("#preview").open');
- await test('U1',async()=>{const source=fs.readFileSync(path.join(root,'js/play-stats.js'),'utf8'),strip=s=>Buffer.from(s.replace(/  function importConfirmed\([\s\S]*?(?=  const api=)/,'').replace('effectiveSetup,importConfirmed,','effectiveSetup,'));const bytes=strip(source),baseline=strip(execFileSync('git',['-c','safe.directory='+root,'show','0bed3a7:js/play-stats.js'],{encoding:'utf8'}));assert.equal(crypto.createHash('md5').update(bytes).digest('hex'),crypto.createHash('md5').update(baseline).digest('hex'));assert.deepEqual(bytes,baseline)});
+ await test('U1',async()=>{const source=fs.readFileSync(path.join(root,'js/play-stats.js'),'utf8'),prefix=s=>s.split('  function tgHanbetsu(')[0].replace(/  \/\/ Read-only projection of rec sessions\. Trials never cross a session boundary\.\n$/,'').split('  const api=')[0],strip=s=>Buffer.from(prefix(s).replace(/  function importConfirmed\([\s\S]*?(?=  function hitMarks\(|$)/,''));const bytes=strip(source),baseline=strip(execFileSync('git',['-c','safe.directory='+root,'show','0bed3a7:js/play-stats.js'],{encoding:'utf8'}));const ctx={};vm.runInNewContext(source,ctx);for(const key of ['enabled','defs','defFor','extract','aggregate','czRows','effectiveSetup','importConfirmed','hitMarks'])assert.ok(Object.hasOwn(ctx.PlayStats,key),key);assert.equal(crypto.createHash('md5').update(bytes).digest('hex'),crypto.createHash('md5').update(baseline).digest('hex'));assert.deepEqual(bytes,baseline)});
  await test('U2',async()=>{
   await analyze(old);const before=await ev('const s=document.querySelector("#tg-stats");return {targets:s.querySelector("p").innerText,tables:[...s.querySelectorAll("table")].map(t=>[...t.querySelectorAll("tbody tr")].map(r=>[...r.cells].map(c=>c.innerText)))}');
   await analyze();await ev('document.querySelectorAll(".stats-content details").forEach(d=>{if(!d.open)d.querySelector("summary").click()})');const values=await ev('return Object.fromEntries([...document.querySelectorAll("[data-stat]")].map(x=>[x.dataset.stat,x.innerText]))');
