@@ -357,7 +357,7 @@ textarea{min-height:80px;resize:vertical}
 #scHanbetsu .hb-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
 #scHanbetsu .hb-counts .hb-card{text-align:center;padding:12px 4px;font-size:12px}
 #scHanbetsu .hb-number{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
-#scHanbetsu .hb-counts .hb-number{display:block}
+#scHanbetsu .hb-counts .hb-number{display:block;font-size:22px;overflow-wrap:anywhere}
 #scHanbetsu .hb-small{font-size:12px;color:var(--dim);line-height:1.6}
 #scHanbetsu .hb-bar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
 #scHanbetsu .hb-bar span{display:block;height:100%;background:var(--ok)}
@@ -367,7 +367,9 @@ textarea{min-height:80px;resize:vertical}
 #scHanbetsu details[open]>summary::before{content:'⌄'}
 #scHanbetsu summary span:first-of-type{flex:1}
 #scHanbetsu .hb-hint{padding:10px;border:1px solid var(--line);border-radius:8px;margin:6px 0}
-#scHanbetsu .hb-strong{border-color:var(--accent)}
+#scHanbetsu [hidden]{display:none}
+#scHanbetsu .hb-toggle{width:100%;margin:8px 0}
+#scHanbetsu .hb-confirmed strong{font-size:20px}
 #scHanbetsu table{width:100%;border-collapse:collapse;font-size:14px}
 #scHanbetsu th,#scHanbetsu td{text-align:left;padding:10px 4px;border-bottom:1px solid var(--line)}
 #scHanbetsu .hb-success{color:var(--ok)}#scHanbetsu .hb-failure{color:var(--hot)}#scHanbetsu .hb-unknown{color:var(--dim)}
@@ -3082,8 +3084,19 @@ function showHanbetsu(sess){
   if(r.sessions>1)head.append(mk('div','hb-small',r.sessions+'件の記録を合算'));screen.append(head);
   const reset=mk('div','hb-row hb-reset');reset.append(mk('span','','リセット判定'),mk('strong','',r.reset));screen.append(reset);
   const title=t=>screen.append(mk('h2','',t)),pct=(win,reach)=>reach?(100*win/reach).toFixed(1)+'%':'―';
+  const hintGroups=[['screens','AT終了画面'],['trophies','トロフィー'],['invites','招待状'],['czCards','CZ終了カード'],['over','獲得枚数示唆'],['edCards','EDカード']];
+  const confirmed=new Map();
+  for(const [k] of hintGroups)for(const o of r.options[k])if(r.hints[k][o.k]>0&&/濃厚|否定/.test(o.h||'')){
+    if(!confirmed.has(o.h))confirmed.set(o.h,[]);
+    confirmed.get(o.h).push(o.l+' '+r.hints[k][o.k]+'回');
+  }
+  if(confirmed.size){const section=mk('section','hb-confirmed');section.append(mk('h2','','確定している設定'));
+    for(const [hint,items] of [...confirmed].sort((a,b)=>Number(!a[0].includes('濃厚'))-Number(!b[0].includes('濃厚')))){
+      const card=mk('div','hb-card');card.append(mk('strong','',hint),mk('div','hb-small',items.join(' ／ ')));section.append(card);
+    }screen.append(section);
+  }
   title('主要実戦データ');const counts=mk('div','hb-counts');
-  for(const [k,label] of [['cz','通常CZ'],['upperCz','上位CZ'],['at','AT初当たり']]){const card=mk('div','hb-card',label);card.append(mk('span','hb-number',r.counts[k]+'回'));counts.append(card)}screen.append(counts);
+  for(const [k,label] of [['cz','通常CZ'],['upperCz','上位CZ'],['at','AT初当たり']]){const card=mk('div','hb-card',label);card.append(mk('span','hb-number',r.probabilities[k]==null||r.probabilities[k]===0?'―':'1/'+r.probabilities[k].toFixed(1)),mk('div','hb-small',r.counts[k]+'回'));if(r.probabilityExcluded)card.append(mk('div','hb-small','G数が合わない記録'+r.probabilityExcluded+'件は確率から除外'));counts.append(card)}screen.append(counts);
   title('CZ成功率');for(const [name,c] of Object.entries(r.czRate)){
     const card=mk('div','hb-card'),row=mk('div','hb-row'),right=mk('div'),reach=c.success+c.failure;
     right.append(mk('strong','hb-number',c.count?pct(c.success,reach):'未実施'));if(c.count)right.append(mk('div','hb-small',c.success+'/'+reach+'回'));
@@ -3091,25 +3104,39 @@ function showHanbetsu(sess){
     if(c.unknown)card.append(mk('div','hb-small','不明'+c.unknown+'回'));screen.append(card);
   }
   title('設定差のある項目');const refs=loadHanbetsuReferences();
-  for(const [k,label] of [['weakCherryCz','弱🍒CZ当選率'],['spirit33','残り30G選択率'],['atReturn','AT引き戻し当選率'],['cz100','100G以内のCZ以上当選率']]){
+  for(const [k,label] of [['weakCherryCz','精神世界中の弱🍒CZ当選率'],['spirit33','精神世界の残り30G選択率'],['atReturn','AT引き戻し当選率'],['cz100','100G以内のCZ以上当選率']]){
     const c=r.rates[k],card=mk('div','hb-card'),line=mk('div','hb-row');card.dataset.hbRate=k;card.append(mk('div','',label));line.append(mk('strong','hb-number',pct(c.win,c.reach)),mk('span','hb-small',c.recorded?c.win+'/'+c.reach+'回':'未記録'));card.append(line);
     if(k==='cz100')card.append(mk('div','hb-small','規定Gで確定：'+c.winFixed+'/'+c.reachFixed+'回'));
     if(refs[k]){const ref=mk('div','hb-small',refs[k]);ref.dataset.hbReference=k;card.append(ref)}screen.append(card);
   }
+  const addToggle=(detail,hidden,refresh=()=>{})=>{
+    if(!hidden.length)return;
+    let expanded=false;const button=mk('button','hb-toggle');
+    const update=()=>{hidden.forEach(row=>{row.hidden=!expanded});button.textContent=expanded?'出ていないものを隠す':'出ていないものも表示（'+hidden.length+'件）';button.setAttribute('aria-expanded',String(expanded));refresh()};
+    button.addEventListener('click',()=>{expanded=!expanded;update()});detail.append(button);update();
+  };
   title('設定示唆');
-  for(const [k,label] of [['screens','AT終了画面'],['trophies','トロフィー'],['invites','招待状'],['czCards','CZ終了カード'],['over','獲得枚数示唆'],['edCards','EDカード']]){
+  for(const [k,label] of hintGroups){
     const opts=r.options[k],values=r.hints[k],total=Object.values(values).reduce((a,b)=>a+b,0),denom=opts.filter(o=>!['none','unseen'].includes(o.k)&&!['なし','見逃した','未入力'].includes(o.l)).reduce((n,o)=>n+(values[o.k]||0),0);
     let brief=total?'計'+total+'回':'未記録';
     if(k==='trophies'){const best=['rainbow','ghoul','gold','silver','bronze','black','none','unseen'].find(key=>values[key]);if(best)brief=opts.find(o=>o.k===best)?.l+'×'+values[best]}
     if(k==='over'&&total)brief=opts.filter(o=>values[o.k]).map(o=>o.l.replace(/ /g,'')+'×'+values[o.k]).join('・');
     const detail=mk('details'),summary=mk('summary');detail.dataset.hbHints=k;summary.append(mk('span','',label),mk('span','hb-small',brief));detail.append(summary);
     if(!total)detail.append(mk('div','hb-small','未記録'));
-    for(const o of opts){const row=mk('div','hb-hint'+(/濃厚|否定/.test(o.h||'')?' hb-strong':'')),line=mk('div','hb-row'),n=values[o.k]||0,excluded=['none','unseen'].includes(o.k)||['なし','見逃した','未入力'].includes(o.l);line.append(mk('span','',o.l),mk('span','',n+'回'+(!excluded&&denom?' ('+pct(n,denom)+')':'')));row.append(line);if(o.h)row.append(mk('div','hb-small',o.h));detail.append(row)}screen.append(detail);
+    const hidden=[];
+    for(const o of opts){const row=mk('div','hb-hint'),line=mk('div','hb-row'),n=values[o.k]||0,excluded=['none','unseen'].includes(o.k)||['なし','見逃した','未入力'].includes(o.l);line.append(mk('span','',o.l),mk('span','',n+'回'+(!excluded&&denom?' ('+pct(n,denom)+')':'')));row.append(line);if(o.h)row.append(mk('div','hb-small',o.h));detail.append(row);if(n<1)hidden.push(row)}addToggle(detail,hidden);screen.append(detail);
   }
   const other=mk('details'),otherHead=mk('summary'),otherTotal=r.otherHints.reduce((n,item)=>n+Object.values(item.counts).reduce((a,b)=>a+b,0),0);
   other.dataset.hbHints='other';otherHead.append(mk('span','','その他の示唆'),mk('span','hb-small',otherTotal?'計'+otherTotal+'回':'未記録'));other.append(otherHead);
   if(!otherTotal)other.append(mk('div','hb-small','未記録'));
-  for(const item of r.otherHints){if(!Object.keys(item.counts).length)continue;other.append(mk('h3','',item.label));for(const [label,n] of Object.entries(item.counts)){const row=mk('div','hb-row hb-hint');row.append(mk('span','',label),mk('span','',n+'回'));other.append(row)}}screen.append(other);
+  const otherHidden=[],otherSections=[];
+  const otherDefs=(d.extras?.find(x=>x.type==='menu'&&x.label==='示唆')?.items||[]).filter(x=>x.kind!=='inviteSet');
+  for(const item of r.otherHints){const section=mk('div'),rows=[];section.append(mk('h3','',item.label));
+    const labels=[...new Set([...(otherDefs.find(x=>x.label===item.label)?.groups?.[0]?.options||[]).map(o=>o.l),...Object.keys(item.counts)])];
+    for(const label of labels){const n=item.counts[label]||0,row=mk('div','hb-row hb-hint');row.append(mk('span','',label),mk('span','',n+'回'));section.append(row);rows.push(row);if(n<1)otherHidden.push(row)}
+    other.append(section);otherSections.push({section,rows});
+  }
+  addToggle(other,otherHidden,()=>otherSections.forEach(({section,rows})=>{section.hidden=rows.every(row=>row.hidden)}));screen.append(other);
   if(r.trophyHistory.length){title('トロフィーの履歴');const table=mk('table'),thead=mk('thead'),tr=mk('tr');tr.append(mk('th','','当日総回転数'),mk('th','','トロフィー'));thead.append(tr);table.append(thead);const body=mk('tbody');for(const h of r.trophyHistory){const row=mk('tr');row.append(mk('td','',h.totalG==null?'―':h.totalG.toLocaleString('ja-JP')+'G'),mk('td','',h.trophy));body.append(row)}table.append(body);screen.append(table)}
   title('当選履歴');const history=mk('div');history.dataset.hbHistory='';
   for(const h of r.hitHistory){const card=mk('div','hb-card'),line=mk('div','hb-row'),name=mk('div');if(h.mark.reset)name.append(mk('span','hb-mark',h.mark.reset));name.append(h.hit);
