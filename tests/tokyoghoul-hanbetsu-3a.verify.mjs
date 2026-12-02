@@ -10,7 +10,7 @@ const adapter='<script>\n(()=>{const S={},storageStarting=false,flushBusy=false,
 const h=await harness({['/tools/nisshi/']:fs.readFileSync(path.join(root,diary),'utf8').replaceAll('\n})();\n</script>','\n})(); \n</script>')+adapter,[rec]:fs.readFileSync(path.join(root,rec),'utf8'),[oldRec]:base('tools/rec/index.html'),[oldDiary]:base('tools/nisshi/index.html').replaceAll('\n})();\n</script>','\n})(); \n</script>')+adapter},'hanbetsu-3a');
 const {ev,click,input,button,send}=h,results=[],shots=process.env.TG_HANBETSU3A_SHOTS||path.join(root,'scratchpad/tokyoghoul-hanbetsu-3a-compare');fs.mkdirSync(shots,{recursive:true});
 const shotPrefix='addition-'+Date.now()+'-';
-await send('Page.addScriptToEvaluateOnNewDocument',{source:"const RealDate=Date;window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:['2026-12-02T12:00:00Z']))}static now(){return 1796212800000}};"});
+await send('Page.addScriptToEvaluateOnNewDocument',{source:"window.__writes=[];for(const [proto,methods] of [[Storage.prototype,['setItem','removeItem','clear']],[IDBObjectStore.prototype,['put','add','delete','clear']],[IDBDatabase.prototype,['createObjectStore','deleteObjectStore']]])for(const method of methods){const original=proto[method];proto[method]=function(...args){__writes.push(method);return original.apply(this,args)}};const RealDate=Date;window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:['2026-12-02T12:00:00Z']))}static now(){return 1796212800000}};"});
 const wait=async code=>{for(let i=0;i<200;i++){if(await ev('return '+code).catch(()=>false))return;await new Promise(r=>setTimeout(r,30))}throw Error('wait '+code)};
 async function navigate(url){await h.open('/empty');const origin=await ev('return location.origin');await send('Page.navigate',{url:origin+url});await wait('typeof db!=="undefined"&&!!db&&!!document.querySelector("#app button")')}
 async function analyze(url=diary,machine='L東京喰種'){await navigate(url);await click('[data-page=analysis]');await click('[data-filter-toggle]');if(machine){await input('#machine-search',machine);await click('[data-filter=machine][value='+JSON.stringify(machine)+']')}await click('[data-filter-toggle]')}
@@ -20,7 +20,8 @@ async function hb(key,value){if(!await ev('return document.querySelector("[data-
 const unit=key=>click('[data-hb-unit='+key+']'),groups=()=>ev('return [...document.querySelectorAll(".hb-list tbody tr")].map(r=>r.innerText)');
 const fresh=()=>({sessions:[],cur:null,settings:{lend:46},stores:[],entries:[],ledger:{ver:1,events:[],quarantine:[]}});
 async function settle(){await wait('__rec.ready')}
-async function storage(){return ev(`const data={local:Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])),dbs:[]};for(const info of (await indexedDB.databases()).sort((a,b)=>a.name.localeCompare(b.name))){const db=await new Promise((r,j)=>{const q=indexedDB.open(info.name);q.onsuccess=()=>r(q.result);q.onerror=j}),stores={};for(const name of [...db.objectStoreNames]){stores[name]=await new Promise((r,j)=>{const q=db.transaction(name,'readonly').objectStore(name).getAll();q.onsuccess=()=>r(q.result);q.onerror=j})}db.close();data.dbs.push({name:info.name,stores})}return JSON.stringify(data)`) }
+async function reloadGuard(){await ev('window.__beforeGuardReload=true');await click('#missingDefinition button');await wait('!window.__beforeGuardReload&&!!window.__rec?.ready')}
+async function storage(){return ev(`const data={local:Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])),dbs:[]};for(const info of (await indexedDB.databases()).sort((a,b)=>a.name.localeCompare(b.name))){const db=await new Promise((r,j)=>{const q=indexedDB.open(info.name);q.onsuccess=()=>r(q.result);q.onerror=j}),stores={};for(const name of [...db.objectStoreNames]){stores[name]=await new Promise((r,j)=>{const store=db.transaction(name,'readonly').objectStore(name),q=store.getAll(),keys=store.getAllKeys();keys.onsuccess=()=>r({keys:keys.result,values:q.result});q.onerror=j;keys.onerror=j})}db.close();data.dbs.push({name:info.name,version:info.version,stores})}return JSON.stringify(data)`) }
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
 async function shot(name,selector){await ev('await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');const clip=await ev(`const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height,scale:1}`);const image=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip});fs.writeFileSync(path.join(shots,shotPrefix+name+'.png'),Buffer.from(image.data,'base64'))}
 let fixture,rows,recText;
@@ -90,22 +91,50 @@ try{
       await all();assert.match(await text(),/機種の定義を読み込めませんでした/);
     }finally{await send('Network.setBlockedURLs',{urls:[]})}
   });
-  await test('A1-existing-record-audit',async()=>{
-    const audit=[];
-    for(const mode of ['cur','note']){
-      const data={...fresh(),cur:mode==='cur'?fixture:null,sessions:mode==='note'?[{...fixture,endAt:'2026-12-10T08:00:00Z'}]:[]};
-      const runs=[];
-      for(const blocked of [false,true]){await send('Network.setBlockedURLs',{urls:blocked?['*js/defs/tokyoghoul.js*']:[]});
-        try{await h.seed(rec,data,'slot-tools-rec');await settle();if(mode==='note'){await click('#hdMenu');await button('ノートを開く');await click('#nList details>summary')}
-          const loaded=await ev('return JSON.stringify('+ (mode==='cur'?'__rec.S.cur':'__rec.S.sessions[0]') +')');
-          const stored=await storage();
-          const ui=await ev('return document.querySelector('+JSON.stringify(mode==='cur'?'#scMain':'#nList')+').innerText');
-          const envelope=await ev('return __rec.toEnvelope('+ (mode==='cur'?'__rec.S.cur':'__rec.S.sessions[0]') +')');
-          runs.push({blocked,loaded,stored,ui,envelope,errors:await ev('return __errs')});
-        }finally{await send('Network.setBlockedURLs',{urls:[]})}
-      }
-      audit.push({mode,stateEqual:runs[0].loaded===runs[1].loaded,storageEqual:runs[0].stored===runs[1].stored,runs});
-    }fs.writeFileSync(path.join(shots,shotPrefix+'missing-definition-audit.json'),JSON.stringify(audit,null,2));
+  await test('A5-rec-storage-guard',async()=>{
+    for(const mode of ['cur','cur-no-idb','local-note','idb-note','outbox']){
+      await h.open('/empty');
+      await ev('localStorage.clear();await new Promise((r,j)=>{const q=indexedDB.deleteDatabase("slot-tools-rec");q.onsuccess=r;q.onerror=j})');
+      const ended={...fixture,endAt:'2026-12-10T08:00:00Z'},data={...fresh(),cur:mode.startsWith('cur')?fixture:null,sessions:mode==='local-note'?[ended]:[]};
+      if(mode==='outbox'){delete data.sessions;Object.assign(data,{gen:0,version:3,sessionsIn:'idb',outbox:{put:[ended],del:[]}})}
+      await ev('localStorage.setItem("slot-tools-rec",'+JSON.stringify(JSON.stringify(data))+');localStorage.setItem("unrelated"," keep bytes ")');
+      // 版1のDBを安全確認で更新しない。無関係ストアも比較する。
+      if(mode!=='cur-no-idb')await ev('await new Promise((r,j)=>{const q=indexedDB.open("slot-tools-rec",1);q.onupgradeneeded=()=>{q.result.createObjectStore("sessions",{keyPath:"id"});q.result.createObjectStore("sentinel")};q.onerror=j;q.onsuccess=()=>{const d=q.result,t=d.transaction(["sessions","sentinel"],"readwrite");t.objectStore("sentinel").put({keep:"unchanged"},"key");'+(mode==='idb-note'?'t.objectStore("sessions").put('+JSON.stringify(ended)+');':'')+'t.oncomplete=()=>{d.close();r()};t.onerror=j}})');
+      const before=await storage();
+      await send('Network.setBlockedURLs',{urls:['*js/defs/tokyoghoul.js*']});
+      try{
+        await h.open(rec);await settle();assert.equal(await storage(),before);assert.deepEqual(await ev('return __writes'),[]);
+        assert.equal(await ev('return document.body.innerText.trim()'),'機種の定義を読み込めませんでした。再読み込みしてください\n\n再読み込み');
+        assert.equal(await ev('return [...document.querySelectorAll("button,a,input,select,textarea")].filter(e=>e.getClientRects().length).length'),1);
+        await ev('document.dispatchEvent(new Event("visibilitychange"));window.dispatchEvent(new StorageEvent("storage",{key:"slot-tools-rec",newValue:JSON.stringify({gen:999})}))');assert.equal(await storage(),before);assert.deepEqual(await ev('return __writes'),[]);await h.snapshot('A5-'+mode);
+        await reloadGuard();assert.equal(await storage(),before);assert.deepEqual(await ev('return __writes'),[]);
+      }finally{await send('Network.setBlockedURLs',{urls:[]})}
+      await reloadGuard();await wait('!!window.SlotToolsDefs?.tokyoghoul&&__rec.ready');
+      if(mode.startsWith('cur')){assert.equal(await ev('return __rec.S.cur.machineId'),'tokyoghoul');await click('#bHint')}
+      else{await click('#hdMenu');await button('ノートを開く');await click('#nList details>summary');await button('設定判別まとめ','#nList')}
+      assert.ok(await ev('return document.querySelector("#scHanbetsu").getClientRects().length>0'));
+    }
+  });
+  await test('A5-other-machine',async()=>{
+    await send('Network.setBlockedURLs',{urls:['*js/defs/tokyoghoul.js*']});
+    try{await h.seed(rec,fresh(),'slot-tools-rec');await input('#stMachine','架空機種');await click('#stStart');await settle();assert.equal(await ev('return __rec.S.cur.machineId'),'generic');await button('メモ','#gridRows');await input('#shBody textarea','定義なしでも記録');await button('記録する');assert.match(await ev('return document.querySelector("#log").innerText'),/定義なしでも記録/);assert.match(await ev('return localStorage.getItem("slot-tools-rec")'),/定義なしでも記録/)}finally{await send('Network.setBlockedURLs',{urls:[]})}
+  });
+  for(const legacy of [false,true])await test('A5-diary-storage-guard'+(legacy?'-legacy':''),async()=>{
+    await importRows();await h.open('/empty');
+    if(legacy){
+      const saved=JSON.parse(await storage()).dbs.find(d=>d.name==='slot-tools-nisshi').stores;
+      await ev('await new Promise((r,j)=>{const q=indexedDB.deleteDatabase("slot-tools-nisshi");q.onsuccess=r;q.onerror=j});const saved='+JSON.stringify(saved)+';await new Promise((r,j)=>{const q=indexedDB.open("slot-tools-nisshi",1);q.onupgradeneeded=()=>{for(const [name,keyPath] of Object.entries({plays:"id",days:"date",stores:"id",tagDefs:"id",imports:"id",meta:"key"})){const s=q.result.createObjectStore(name,{keyPath});for(const row of saved[name].values)s.put(row)}};q.onerror=j;q.onsuccess=()=>{q.result.close();r()}})');
+    }
+    // 起動時の既定値補完も永続化しないことを確かめる。
+    await ev('const q=indexedDB.open("slot-tools-nisshi");await new Promise((r,j)=>{q.onerror=j;q.onsuccess=()=>{const d=q.result,t=d.transaction("meta","readwrite");t.objectStore("meta").delete("aimSeeded");t.oncomplete=()=>{d.close();r()};t.onerror=j}})');
+    const before=await storage();await send('Network.setBlockedURLs',{urls:['*js/defs/tokyoghoul.js*']});
+    try{await all();assert.match(await text(),/機種の定義を読み込めませんでした。再読み込みしてください/);assert.equal(await storage(),before);
+      for(const key of ['overview','detail','history','hanbetsu']){await tab(key);assert.equal(await storage(),before)}
+      assert.deepEqual(await ev('return __writes'),[]);
+      if(!legacy)await ev('try{await mutate(d=>{d.plays.find(p=>p.raw.machineId==="tokyoghoul").diary="blocked"});throw Error("write allowed")}catch(e){if(e.message!==missingDefinitionMessage)throw e}');assert.equal(await storage(),before);
+      await ev('const i=document.querySelector("#file-import"),dt=new DataTransfer();dt.items.add(new File(['+JSON.stringify(JSON.stringify({sessions:[{...fixture,endAt:fixture.startAt}],entries:[]}))+'],"guard.json",{type:"application/json"}));i.files=dt.files;i.dispatchEvent(new Event("change"))');
+      await wait('document.querySelector("#notice").textContent.includes("機種の定義を読み込めませんでした")');assert.equal(await storage(),before);
+    }finally{await send('Network.setBlockedURLs',{urls:[]})}
   });
   await test('T15',async()=>{const measurements=[];for(const width of [360,390]){await h.width(width);await all();await click('[data-hb-conditions]>summary');for(const key of ['all','shop','dai','date']){await unit(key);if(!await ev('return [...document.querySelectorAll("[data-hb-band-toggle]")].find(x=>x.dataset.hbBandToggle==="1000").getAttribute("aria-expanded")==="true"'))await click('[data-hb-band-toggle="1000"]');await ev('document.querySelectorAll(".hb-view details>summary").forEach(x=>x.click())');await shot('diary-'+key+'-'+width,'#tg-hanbetsu');const m=await ev('const s=document.querySelector("#tg-hanbetsu");return {width:innerWidth,scroll:document.documentElement.scrollWidth,small:[...s.querySelectorAll("button,summary,input:not([type=checkbox]),select,.filter-checks label")].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<44).map(e=>e.outerHTML),table:s.querySelector(".hb-list")?{wrap:s.querySelector(".hb-list").parentElement.clientWidth,scroll:s.querySelector(".hb-list").parentElement.scrollWidth,sticky:getComputedStyle(s.querySelector(".hb-list th")).position}:null}');assert.ok(m.scroll<=width);assert.deepEqual(m.small,[]);if(m.table){assert.ok(m.table.scroll>m.table.wrap);assert.equal(m.table.sticky,'sticky')}measurements.push(m)}}fs.writeFileSync(path.join(shots,'measurements.json'),JSON.stringify(measurements,null,2))});
 }finally{fs.writeFileSync(path.join(shots,'results.json'),JSON.stringify(results,null,2));await h.close()}

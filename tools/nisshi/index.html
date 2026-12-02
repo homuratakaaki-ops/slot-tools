@@ -280,9 +280,46 @@ function baseReconcile(oldPlays,batch){
 }
 let db,plays=[],imports=[],page={name:'home'},pending=null,busy=false,previewVersion=0,persistence='確認中',storageInfo=null,channel=null;
 function notice(message){$('notice').textContent=message}
+const missingDefinitionMessage='機種の定義を読み込めませんでした。再読み込みしてください';
+function containsTokyoGhoul(value){
+  if(!value||typeof value!=='object')return false;
+  return value.machineId==='tokyoghoul'||value.machineDef==='tokyoghoul'||Object.entries(value).some(([key,v])=>key==='tokyoghoul'||containsTokyoGhoul(v));
+}
+function protectTokyoGhoul(before,after){
+  if(window.SlotToolsDefs?.tokyoghoul)return;
+  // raw・envelope・手集計・手動統合の退避にも同じ保護を適用する。
+  for(const name of Object.keys(STORE_KEYS)){
+    const key=STORE_KEYS[name],old=new Map((before[name]||[]).map(r=>[r[key],r])),next=new Map((after[name]||[]).map(r=>[r[key],r]));
+    for(const id of new Set([...old.keys(),...next.keys()]))if((containsTokyoGhoul(old.get(id))||containsTokyoGhoul(next.get(id)))&&stable(old.get(id))!==stable(next.get(id)))throw Error(missingDefinitionMessage);
+  }
+}
 function saveFailure(error){if($('preview').open)$('preview').close();notice('保存できませんでした。設定から書き出して記録を保管してください。'+(error?.message?' '+error.message:''))}
-function openDatabase(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;for(const [name,keyPath] of Object.entries(STORE_KEYS)){if(d.objectStoreNames.contains(name))continue;const s=d.createObjectStore(name,{keyPath});if(name==='plays')for(const k of ['date','machine','shop','source'])s.createIndex(k,k);if(name==='imports')s.createIndex('at','at')}};req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();notice('保存形式が更新されました。ページを再読み込みしてください')};resolve(req.result)};req.onerror=()=>reject(req.error);req.onblocked=()=>notice('別のタブを閉じてから再読み込みしてください')})}
-function readStores(names){return new Promise((resolve,reject)=>{const tx=db.transaction(names,'readonly'),out={};for(const name of names){const req=tx.objectStore(name).getAll();req.onsuccess=()=>out[name]=req.result}tx.oncomplete=()=>resolve(out);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('読み込みが中断されました'))})}
+async function openDatabase(){
+  if(!window.SlotToolsDefs?.tokyoghoul){
+    // 旧版DBのストア追加も書き込みなので、既存データを先に読み取り専用で確かめる。
+    const existing=await new Promise((resolve,reject)=>{
+      const q=indexedDB.open(DB_NAME);let absent=false;
+      q.onupgradeneeded=()=>{absent=true;q.transaction.abort()};
+      q.onerror=()=>absent?resolve(null):reject(q.error);
+      q.onblocked=()=>reject(Error(missingDefinitionMessage));
+      q.onsuccess=()=>resolve(q.result);
+    });
+    if(existing){
+      try{
+        const names=[...existing.objectStoreNames];
+        const protectedData=names.length&&await new Promise((resolve,reject)=>{
+          const tx=existing.transaction(names,'readonly');let found=false;
+          for(const name of names){const q=tx.objectStore(name).getAll();q.onsuccess=()=>{found||=containsTokyoGhoul(q.result)}}
+          tx.oncomplete=()=>resolve(found);tx.onabort=()=>reject(tx.error);
+        });
+        if(protectedData){existing.onversionchange=()=>existing.close();return existing}
+      }catch(error){existing.close();throw error}
+      existing.close();
+    }
+  }
+  return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;for(const [name,keyPath] of Object.entries(STORE_KEYS)){if(d.objectStoreNames.contains(name))continue;const s=d.createObjectStore(name,{keyPath});if(name==='plays')for(const k of ['date','machine','shop','source'])s.createIndex(k,k);if(name==='imports')s.createIndex('at','at')}};req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();notice('保存形式が更新されました。ページを再読み込みしてください')};resolve(req.result)};req.onerror=()=>reject(req.error);req.onblocked=()=>notice('別のタブを閉じてから再読み込みしてください')});
+}
+function readStores(names){return new Promise((resolve,reject)=>{const present=names.filter(n=>db.objectStoreNames.contains(n)),out=Object.fromEntries(names.map(n=>[n,[]]));if(!present.length){resolve(out);return}const tx=db.transaction(present,'readonly');for(const name of present){const req=tx.objectStore(name).getAll();req.onsuccess=()=>out[name]=req.result}tx.oncomplete=()=>resolve(out);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('読み込みが中断されました'))})}
 async function refresh(){await refreshPhase2();render()}
 function planSignature(plan){return stable({all:plan.all.map(comparable),deletes:plan.deletes,counts:plan.counts})}
 function renderPreviewCounts(plan,batch){
@@ -291,6 +328,7 @@ function renderPreviewCounts(plan,batch){
   if(!batch.plays.length&&!batch.restore)$('preview-body').innerHTML+='<p>対象の終了済み記録はありません。</p>';
 }
 async function previewBatch(batch,recFile=null,keepChoice=false){
+  if(!window.SlotToolsDefs?.tokyoghoul&&containsTokyoGhoul(batch))throw Error(missingDefinitionMessage);
   const version=++previewVersion;
   $('import-confirm').disabled=true;
   try{
@@ -321,6 +359,8 @@ function commitPending(){
     const revisionReq=tx.objectStore('meta').get('revision');revisionReq.onsuccess=()=>{if((revisionReq.result?.value??null)!==pendingCopy.revision){changed=true;tx.abort()}};
     const req=tx.objectStore('plays').getAll();req.onsuccess=()=>{try{
       const plan=reconcile(req.result,pendingCopy.batch);resultPlan=plan;if(planSignature(plan)!==pendingCopy.signature){changed=true;tx.abort();return}
+      if(!window.SlotToolsDefs?.tokyoghoul&&(containsTokyoGhoul(pendingCopy.batch)||containsTokyoGhoul(plan.manualMerges)))throw Error(missingDefinitionMessage);
+      protectTokyoGhoul({plays:req.result},{plays:plan.all});
       const at=now();for(const p of plan.writes)tx.objectStore('plays').put({...p,importedAt:p.importedAt||at,updatedAt:at});for(const id of plan.deletes)tx.objectStore('plays').delete(id);
       const store=tx.objectStore('stores'),storeIds=new Set();for(const s of pendingCopy.batch.stores){if(!s||typeof s.id!=='string'||!s.id)throw Error('店舗IDが不正です');if(storeIds.has(s.id))continue;storeIds.add(s.id);const get=store.get(s.id);get.onsuccess=()=>{if(!get.result)store.put(s)}}
       const restored=pendingCopy.batch.restore;if(restored)for(const name of ['days','tagDefs','imports','meta','aliases'])for(const row of restored[name]||[]){if(name==='meta'&&row.key==='revision')continue;const os=tx.objectStore(name),key=row[STORE_KEYS[name]],get=os.get(key);get.onsuccess=()=>os.put({...get.result,...row,...(name==='meta'&&row.key==='manualMerges'?{value:plan.manualMerges}: {})})}
@@ -445,7 +485,7 @@ async function mutate(change,redraw=true){
   await new Promise((resolve,reject)=>{
     const names=Object.keys(STORE_KEYS),tx=db.transaction(names,'readwrite'),data={};let count=0,failure;
     for(const name of names){const req=tx.objectStore(name).getAll();req.onsuccess=()=>{data[name]=req.result;if(++count!==names.length)return;
-      try{const original=clone(data);change(data);putMeta(data,'revision',now()+'-'+crypto.randomUUID());
+      try{const original=clone(data);change(data);protectTokyoGhoul(original,data);putMeta(data,'revision',now()+'-'+crypto.randomUUID());
         for(const store of names){const key=STORE_KEYS[store],before=new Map(original[store].map(r=>[r[key],r])),after=new Set(data[store].map(r=>r[key]));
           for(const r of data[store])if(stable(before.get(r[key]))!==stable(r))tx.objectStore(store).put(r);
           for(const id of before.keys())if(!after.has(id))tx.objectStore(store).delete(id);
@@ -458,7 +498,7 @@ async function mutate(change,redraw=true){
 }
 async function refreshPhase2(){
   let data=await readStores(Object.keys(STORE_KEYS));const normalized=NisshiSchema.normalize(data);
-  if(stable(data.meta)!==stable(normalized.meta)||stable(data.tagDefs)!==stable(normalized.tagDefs)){
+  if((window.SlotToolsDefs?.tokyoghoul||!containsTokyoGhoul(data))&&(stable(data.meta)!==stable(normalized.meta)||stable(data.tagDefs)!==stable(normalized.tagDefs))){
     await new Promise((resolve,reject)=>{const tx=db.transaction(['meta','tagDefs'],'readwrite');for(const n of ['meta','tagDefs'])for(const r of normalized[n])tx.objectStore(n).put(r);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
   }
   data=normalized;rawPlays=data.plays;aliases=data.aliases;metaRows=data.meta;tagDefs=data.tagDefs;dayRows=data.days;stores=data.stores;imports=data.imports;
@@ -720,7 +760,7 @@ function hbMatches(p,f){
 }
 function hbSessions(rows){return rows.map(p=>({...p.raw,events:p.events||[],setup:PlayStats.effectiveSetup(p),startAt:p.startAt,shop:p.shop,dai:p.dai}))}
 function hbAnalysis(list,confirmed){
-  if(!TgHanbetsuView.definition){hbContext=null;return '<section id="tg-hanbetsu">機種の定義を読み込めませんでした</section>'}
+  if(!window.SlotToolsDefs?.tokyoghoul){hbContext=null;return '<section id="tg-hanbetsu">'+missingDefinitionMessage+'</section>'}
   const f=hbState(),fixed=new Set(confirmed.map(r=>String(r.sessionId))),rows=list.filter(p=>PlayStats.defFor(p)?.id==='tokyoghoul'&&!fixed.has(String(p.sourceId))&&hbMatches(p,f));
   const manual=confirmed.filter(r=>hbMatches(list.find(p=>String(p.sourceId)===String(r.sessionId))||r,f)).length;
   const sessions=hbSessions(rows),def=TgHanbetsuView.definition,opts={segment:f.segment},result=items=>PlayStats.tgHanbetsu(hbSessions(items),def,opts);

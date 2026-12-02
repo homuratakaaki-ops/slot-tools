@@ -1004,6 +1004,38 @@ function validEntry(e){
 let idbMode=false,idbCache=new Map(),outbox={put:[],del:[]},flushBusy=false,skipBootSave=false,storageStarting=true,retryAfterFlush=false,idbReadFailed=false;
 // 全保存先の読み込み中は操作を受け付けない。
 document.body.inert=true;
+let definitionBlocked=false;
+async function missingDefinitionBlocksBoot(){
+  if(window.SlotToolsDefs?.tokyoghoul)return false;
+  // load() の検証・退避・移行より前に、生データだけを読む。
+  try{
+    const d=JSON.parse(localStorage.getItem(KEY)||"null");
+    if([d?.cur,...(d?.sessions||[]),...(d?.outbox?.put||[])].some(s=>s?.machineId==="tokyoghoul"))return true;
+    // RecStore.getAll は版更新を伴う。ここでは版を指定せず、未作成DBは作らない。
+    if(indexedDB.databases&&!(await indexedDB.databases()).some(d=>d.name===DB_NAME))return false;
+    return await new Promise((resolve,reject)=>{
+      const q=indexedDB.open(DB_NAME);let absent=false;
+      q.onupgradeneeded=()=>{absent=true;q.transaction.abort()};
+      q.onerror=()=>absent?resolve(false):reject(q.error);
+      q.onblocked=()=>reject(Error("IndexedDB blocked"));
+      q.onsuccess=()=>{
+        const db=q.result;
+        if(!db.objectStoreNames.contains("sessions")){db.close();resolve(false);return}
+        const tx=db.transaction("sessions","readonly"),r=tx.objectStore("sessions").getAll();
+        tx.oncomplete=()=>{db.close();resolve(r.result.some(s=>s?.machineId==="tokyoghoul"))};
+        tx.onabort=()=>{db.close();reject(tx.error)};
+      };
+    });
+  }catch(e){return true} // 有無を確認できない場合も、退避を含めて書き込まない。
+}
+function showMissingDefinition(){
+  definitionBlocked=true;storageStarting=false;
+  for(const child of document.body.children)child.hidden=true;
+  const panel=document.createElement("main"),message=document.createElement("p"),reload=document.createElement("button");
+  panel.id="missingDefinition";panel.className="shell";message.textContent="機種の定義を読み込めませんでした。再読み込みしてください";
+  reload.className="wide";reload.textContent="再読み込み";reload.addEventListener("click",()=>location.reload());
+  panel.append(message,reload);document.body.append(panel);document.body.inert=false;
+}
 function brokenData(raw,rows){
   loadBroken=rows===undefined?raw:JSON.stringify({localStorage:raw,idbSessions:rows});   // 「元データを書き出す」用。IndexedDB の分はメモリにだけ持つ
   // 退避キーには localStorage の元の文字列だけを書く（IndexedDB の中身まで入れると容量不足が再発する）
@@ -1082,7 +1114,7 @@ async function load(){
   await flushOutbox();
 }
 function save(opts){
-  if(loadBroken||staleShown||storageStarting)return;   // 読めなかったデータの上に書かない
+  if(definitionBlocked||loadBroken||staleShown||storageStarting)return;   // 読めなかったデータの上に書かない
   const boot=opts&&opts.boot;
   if(boot&&skipBootSave)return;
   if(!boot){
@@ -1289,7 +1321,7 @@ function acctPut(type,a,day,amount){
   S.ledger.events.push(e);return e;
 }
 function acctAutoDeposit(){
-  if(storageStarting||loadBroken||staleShown||skipBootSave)return;
+  if(definitionBlocked||storageStarting||loadBroken||staleShown||skipBootSave)return;
   let changed=false;
   for(const a of acctAccounts()){
     const base=acctBase(a);if(!base)continue;
@@ -3952,6 +3984,7 @@ el("stStart").addEventListener("click",()=>{
 
 /* ---------- 起動 ---------- */
 (async()=>{
+if(await missingDefinitionBlocksBoot()){showMissingDefinition();return}
 await load();
 storageStarting=false;document.body.inert=false;
 if(!S.settings)S.settings={};
@@ -3976,7 +4009,7 @@ el("staleReload").addEventListener("click",()=>location.reload());
 el("staleExport").addEventListener("click",()=>dlJson({sessions:S.sessions,cur:S.cur,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,note:"このタブの内容（別タブと競合したため保存されていない分）"},"jissen-thistab-"+ymd(nowISO()).replace(/\//g,"")+".json"));
 el("storeExport").addEventListener("click",()=>dlJson({sessions:S.sessions,cur:S.cur,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY},"jissen-backup-"+ymd(nowISO()).replace(/\//g,"")+".json"));
 // 他のタブが保存したら、このタブは古い
-window.addEventListener("storage",e=>{if(e.key!==KEY||!e.newValue)return;try{const g=(JSON.parse(e.newValue)||{}).gen;if(typeof g==="number"&&(g>saveGen||(!saveOK&&g>=saveGen)))staleTab()}catch(x){}});
+window.addEventListener("storage",e=>{if(definitionBlocked||storageStarting||e.key!==KEY||!e.newValue)return;try{const g=(JSON.parse(e.newValue)||{}).gen;if(typeof g==="number"&&(g>saveGen||(!saveOK&&g>=saveGen)))staleTab()}catch(x){}});
 })();
 </script>
 </body>
