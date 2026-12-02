@@ -165,10 +165,13 @@
     const otherHints=otherItems.map(item=>({label:item.label,counts:{}}));
     const rate=()=>({win:0,reach:0,recorded:false});
     const out={otherHints,sessions:rows.length,reset:({resetConfirmed:'リセット確認済み',resetGuess:'リセット推定',resetNoAt:'リセット後・AT未当選（途中から）',keepConfirmed:'据え置き確認',unknown:'不明'})[rows[0]?.setup?.seatState]||'未入力',counts:{cz:0,upperCz:0,at:0},czRate:{'レミニセンス':count(),'大喰いの利世':count()},rates:{weakCherryCz:rate(),spirit33:rate(),atReturn:rate(),cz100:{...rate(),winFixed:0,reachFixed:0}},hints:Object.fromEntries(Object.entries(options).map(([k,v])=>[k,Object.fromEntries(v.map(o=>[o.k,0]))])),options,spirit:{g13:0,g23:0,g33:0},hits:{hitCz:0,hitHighCz:0,hitEpisode:0,hitDirect:0},trophyHistory:[],hitHistory:[],summaryLines:[]};
+    let probabilityG=0;const probabilityCounts={cz:0,upperCz:0,at:0};out.probabilityExcluded=0;
     const addHint=(group,key,label)=>{const k=key||options[group].find(o=>o.l===label)?.k;if(k)out.hints[group][k]=(out.hints[group][k]||0)+1};
     for(const s of rows){
       const events=s.events||[],marks=hitMarks(events,{...s.setup,startRealG:s.startRealG});
       const parsed=extract({source:'rec',raw:s,events},defs.tokyoghoul);
+      if(parsed.normalG===null)out.probabilityExcluded++;
+      else{probabilityG+=parsed.normalG;probabilityCounts.cz+=parsed.cz['レミニセンス'].count;probabilityCounts.upperCz+=parsed.cz['大喰いの利世'].count;probabilityCounts.at+=parsed.at}
       let normal=(number(s.startRealG)??0)<=100,firstAt=false;
       for(const h of parsed.hits){
         const e=events[h.index],mark=marks[h.index];
@@ -220,6 +223,7 @@
       for(const run of s.edRuns||[])for(const [k,v] of Object.entries(run.counts||{}))out.hints.edCards[k]=(out.hints.edCards[k]||0)+v;
       out.summaryLines.push((s.summaryLines||[]).slice());
     }
+    out.probabilities=Object.fromEntries(Object.entries(probabilityCounts).map(([k,n])=>[k,n?probabilityG/n:null]));
     out.rates.spirit33.win=out.spirit.g33;out.rates.spirit33.reach=Object.values(out.spirit).reduce((a,b)=>a+b,0);
     for(const r of Object.values(out.rates))r.recorded=r.reach>0;
     out.hitHistory.sort((a,b)=>new Date(a.at)-new Date(b.at));out.trophyHistory.sort((a,b)=>new Date(a.at)-new Date(b.at));

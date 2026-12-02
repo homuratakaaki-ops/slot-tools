@@ -60,3 +60,18 @@ test('otherHints uses menu definitions, merges sessions, excludes setting hints 
   assert.ok(!Object.hasOwn(stats.tgCheckerState(r),'otherHints'));assert.equal(JSON.stringify(events),before);
   assert.ok(stats.tgHanbetsu([],def).otherHints.every(x=>Object.keys(x.counts).length===0));
 });
+
+test('probabilities exclude inconsistent sessions but preserve all counts',()=>{
+  const good=s([hit(100),end('レミニセンス'),hit(200,'レア役',{hit:'大喰いの利世'}),end('大喰いの利世'),hit(300,'レア役',{hit:'AT'})]);
+  const bad={...s([hit(50),end('レミニセンス'),hit(20,'レア役',{hit:'AT'})]),startRealG:100};
+  assert.equal(stats.extract({source:'rec',raw:bad,events:bad.events}).normalG,null);
+  const before=JSON.stringify([good,bad]),r=stats.tgHanbetsu([good,bad],def);
+  assert.deepEqual(r.probabilities,{cz:600,upperCz:600,at:600});assert.equal(r.probabilityExcluded,1);
+  assert.deepEqual(r.counts,{cz:2,upperCz:1,at:2});assert.equal(JSON.stringify([good,bad]),before);
+  const all=stats.tgHanbetsu([bad],def);assert.deepEqual(all.probabilities,{cz:null,upperCz:null,at:null});assert.equal(all.probabilityExcluded,1);
+  for(const rows of [[],[s([],100)]]){const empty=stats.tgHanbetsu(rows,def);assert.deepEqual(empty.probabilities,{cz:null,upperCz:null,at:null});assert.equal(empty.probabilityExcluded,0)}
+  const rows=[good,s([hit(50)]),s([],150)],sum=stats.aggregate(rows.map(raw=>({source:'rec',raw,events:raw.events})));
+  const valid=stats.tgHanbetsu(rows,def);assert.deepEqual(valid.probabilities,{cz:400,upperCz:800,at:800});
+  assert.deepEqual(valid.probabilities,{cz:sum.probabilities['レミニセンス'],upperCz:sum.probabilities['大喰いの利世'],at:sum.probabilities.at});
+  const {probabilities,probabilityExcluded,...legacy}=r;assert.deepEqual(stats.tgCheckerState(r),stats.tgCheckerState(legacy));
+});
