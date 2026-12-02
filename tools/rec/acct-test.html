@@ -470,9 +470,9 @@ textarea{min-height:80px;resize:vertical}
 
 <script src="../../js/rec-store.js?v=20261031"></script>
 <script src="../../js/machine-master.js?v=20261127"></script>
-<script src="../../js/play-stats-test.js"></script>
-<script src="../../js/defs/tokyoghoul.js"></script>
-<script src="../../js/tg-hanbetsu-view-test.js"></script>
+<script src="../../js/play-stats.js?v=20261203"></script>
+<script src="../../js/defs/tokyoghoul.js?v=20261203"></script>
+<script src="../../js/tg-hanbetsu-view.js?v=20261203"></script>
 <script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>
 <script>
 (function(){
@@ -2976,7 +2976,7 @@ function showHanbetsu(sess){
   head.append(back,mk('div','hb-small',['L東京喰種',Number(date[1])+'月'+Number(date[2])+'日',sess.shop,sess.dai?sess.dai+'番':''].filter(Boolean).join('｜')));
   if(r.sessions>1)head.append(mk('div','hb-small',r.sessions+'件の記録を合算'));screen.append(head);
   TgHanbetsuView.render(screen,{sessions,def:d,result:r,hm,outSheet,toast});
-  const diary=mk('button','hb-output','過去データ分析（稼働日誌）');diary.addEventListener('click',()=>{const query=new URLSearchParams({view:'tg-hanbetsu'});if(sess.shop&&sess.dai){query.set('shop',sess.shop);query.set('dai',sess.dai)}location.href='../nisshi/test.html?'+query});screen.append(diary);
+  const diary=mk('button','hb-output','過去データ分析（稼働日誌）');diary.addEventListener('click',()=>{const query=new URLSearchParams({view:'tg-hanbetsu'});if(sess.shop&&sess.dai){query.set('shop',sess.shop);query.set('dai',sess.dai)}location.href='../nisshi/?'+query});screen.append(diary);
 }
 function showHintSummary(sess){
   const o=summarizeHints(sess);
