@@ -61,6 +61,9 @@
 | `tokyoghoul-hanbetsu-2-skeleton-v02.md` | 東京喰種 設定判別まとめ 段2（専用画面・テキスト出力）の骨格書 v0.2（夢爽裁可 12/2） |
 | `tokyoghoul-hanbetsu-2-spec-v01.md` | 東京喰種 設定判別まとめ 段2（専用画面：リセット判定・主要データ・CZ成功率・設定差4項目・示唆・トロフィー履歴・当選履歴、テキスト出力、play-stats.js に tgHanbetsu・tgCheckerState）の仕様書 v0.1。**段2の正本** |
 | `tokyoghoul-hanbetsu-2-instructions-v01.md` | 東京喰種 設定判別まとめ 段2の実装指示書 v0.1（featureブランチ→テスト版→本体の順に、それぞれ夢爽の承認で反映） |
+| `tokyoghoul-hanbetsu-3-skeleton-v02.md` | 東京喰種 設定判別まとめ 段3（稼働日誌の過去データ分析・店舗イベントタグ）の骨格書 v0.2（夢爽裁可 12/2） |
+| `tokyoghoul-hanbetsu-3a-spec-v01.md` | 東京喰種 設定判別まとめ 段3a（稼働日誌の設定判別タブ：絞り込み・店／台番号／日付ごとの一覧・トロフィーの回転数帯・記録ツールからの入口、js/tg-hanbetsu-view.js への共通化）の仕様書 v0.1。**段3aの正本** |
+| `tokyoghoul-hanbetsu-3a-instructions-v01.md` | 東京喰種 設定判別まとめ 段3aの実装指示書 v0.1（featureブランチ→テスト版→本体の順に、それぞれ夢爽の承認で反映） |
 | `vivy-rec-spec-v1.md` | tools/rec Vivy専用記録（MACHINES.vivy）の仕様書 v1.0（骨格書 v0.2 夢爽裁可 11/29）。**Vivy記録の正本** |
 | `vivy-rec-instructions-v01.md` | tools/rec Vivy専用記録の実装指示書 v0.1（featureブランチの push まで） |
 | `rec-common-skeleton-v03.md` | tools/rec 共通改修（機種マスター・店舗の利用順・開始時再プレイ欄の廃止・クレジット電卓）の骨格書 v0.3（夢爽裁可 11/26） |

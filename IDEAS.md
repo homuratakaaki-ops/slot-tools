@@ -498,6 +498,7 @@ RB中のキャラ紹介が全15パターン判明し、エンディング中の�
 - [x] 東京喰種 第1号 段2-UI：稼働日誌の集計をスマホ向けに（概要・詳細・履歴の3タブ、絞り込みの折りたたみと条件の帯、0回の項目の折りたたみ、履歴の縦カード）。集計・保存は変えない。指示書 docs/specs/tokyoghoul-stats-2ui-instructions-v01.md
 - [x] 東京喰種 設定判別まとめ 段1：記録入力の改修（精神世界・獲得枚数示唆・規定Gチップと複数候補・リセット判定・R/100の印）（12/1）。仕様 docs/specs/tokyoghoul-hanbetsu-1-spec-v01.md（ccbcf0e で本番反映）
 - [x] 東京喰種 設定判別まとめ 段2：専用画面（リセット判定・主要データ・CZ成功率・設定差4項目・示唆・トロフィー履歴・当選履歴）とテキスト出力（12/2）。仕様 docs/specs/tokyoghoul-hanbetsu-2-spec-v01.md（6b21a28 で本番反映）
+- [ ] 東京喰種 設定判別まとめ 段3a：稼働日誌の設定判別タブ（絞り込み・店／台番号／日付ごとの一覧・トロフィーの回転数帯・記録ツールからの入口）（12/2）。仕様 docs/specs/tokyoghoul-hanbetsu-3a-spec-v01.md
 - [x] tools/nisshi UI・分析改修（上部3ボタン・取り込みをトップへ・月間／当日収支・月間カレンダー、分析の複数チェック条件・お気に入りショートカット、東京喰種の集計の見せ方、追補 v0.2 の日付で区切った台の一覧・機種は検索で選ぶ・CZ の行名）：main 5b14db7 で本番反映（2026-11-30、マージコミット 84d4edf、テスト版 tools/nisshi/test.html は削除）。正本 docs/specs/nisshi-ui-v2-spec-v01.md と追補 docs/specs/nisshi-ui-v2-addendum-v02.md
 - [x] tools/rec 共通改修（機種マスター・店舗の利用順・開始時再プレイ欄の廃止・クレジット電卓）：骨格書 v0.3 裁可（11/26）。段1〜段3 本番反映済み。新台は js/machine-master.js の末尾に1行足す。正本 docs/specs/rec-common-skeleton-v03.md
 - [~] tools/rec 貯メダルの表示を店ごとに「払い出せる枚数」に（店舗の条件 cond.stockView・表示だけ切り替え、計算は総数のまま）：main 反映済み（11/27）、push は夢爽の承認待ち。指示書 docs/specs/rec-stock-view-instructions-v01.md

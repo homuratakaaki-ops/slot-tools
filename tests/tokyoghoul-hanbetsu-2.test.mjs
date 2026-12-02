@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import '../js/play-stats.js';
+import '../js/defs/tokyoghoul.js';
 const stats=globalThis.PlayStats;
 const html=fs.readFileSync(new URL('../tools/rec/index.html',import.meta.url),'utf8');
 // Evaluate only the literal machine definitions, never the application or storage.
 const start=html.indexOf('const MACHINES='),defsEnd=html.indexOf('\n};',start)+3;
-const def=vm.runInNewContext(html.slice(start,defsEnd)+';MACHINES.tokyoghoul');
+const def=vm.runInNewContext(html.slice(start,defsEnd)+';MACHINES.tokyoghoul',{window:{SlotToolsDefs:globalThis.SlotToolsDefs}});
 const s=(events=[],realG=0,setup={})=>({machineId:'tokyoghoul',startAt:'2026-12-02T00:00:00Z',startRealG:0,realG,events,setup});
 const hit=(realG,trig='レア役',extra={})=>({type:'hitStart',hit:'レミニセンス',trig,realG,lcdG:realG,...extra});
 const end=(name='AT',extra={})=>({type:'hitEnd',hit:name,mode:'normal',...extra});
