@@ -151,7 +151,7 @@
     return marks;
   }
   // Read-only projection of rec sessions. Trials never cross a session boundary.
-  function tgHanbetsu(sessions,def={}){
+  function tgHanbetsu(sessions,def={}, {segment='all'}={}){
     const rows=sessions.slice().sort((a,b)=>new Date(a.startAt)-new Date(b.startAt));
     const atDef=def.hits?.find(h=>h.label==='AT'),options={
       screens:atDef?.atEnd?.groups?.find(g=>g.key==='screen')?.options||[],
@@ -169,11 +169,13 @@
     const addHint=(group,key,label)=>{const k=key||options[group].find(o=>o.l===label)?.k;if(k)out.hints[group][k]=(out.hints[group][k]||0)+1};
     for(const s of rows){
       const events=s.events||[],marks=hitMarks(events,{...s.setup,startRealG:s.startRealG});
+      const accepts=tgSegment(s,segment);
       const parsed=extract({source:'rec',raw:s,events},defs.tokyoghoul);
       if(parsed.normalG===null)out.probabilityExcluded++;
       else{probabilityG+=parsed.normalG;probabilityCounts.cz+=parsed.cz['レミニセンス'].count;probabilityCounts.upperCz+=parsed.cz['大喰いの利世'].count;probabilityCounts.at+=parsed.at}
       let normal=(number(s.startRealG)??0)<=100,firstAt=false;
       for(const h of parsed.hits){
+        if(!accepts(h.index))continue;
         const e=events[h.index],mark=marks[h.index];
         out.hitHistory.push({at:e.at,hit:e.hit,via:e.trig||'不明',direct:e.via==='AT直撃',result:h.result,realG:h.realG,lcdG:h.lcdG,kiteiG:h.kiteiG,...(h.kiteiCands?{kiteiCands:h.kiteiCands.slice()}:{}),mark:{...mark}});
         if(e.trig==='精神世界中の弱🍒'){out.rates.weakCherryCz.win++;out.rates.weakCherryCz.reach++}
@@ -183,18 +185,21 @@
           if(k)out.hits[k]++;else if(e.via==='AT直撃'&&!['引き戻し','天井'].includes(e.trig))out.hits.hitDirect++;
         }
       }
-      out.counts.cz+=parsed.cz['レミニセンス'].count;out.counts.upperCz+=parsed.cz['大喰いの利世'].count;out.counts.at+=parsed.at;
-      for(const k of Object.keys(out.czRate))for(const field of ['count','success','failure','unknown'])out.czRate[k][field]+=parsed.cz[k][field];
+      for(const h of parsed.hits.filter(h=>accepts(h.index))){
+        if(h.hit==='レミニセンス')out.counts.cz++;if(h.hit==='大喰いの利世')out.counts.upperCz++;if(h.hit==='AT'&&events[h.index].trig!=='死神後')out.counts.at++;
+        if(out.czRate[h.hit]){const bucket=out.czRate[h.hit];bucket.count++;bucket[h.result==='成功'?'success':h.result==='失敗'?'failure':'unknown']++}
+      }
       events.forEach((e,i)=>{
         if(e.type==='hitStart'){normal=false;if(e.hit==='AT')firstAt=true}
         const handoff=e.op!=null&&events.slice(i+1).some(x=>x.op===e.op&&x.type==='hitStart');
         if(e.type==='hitEnd'&&e.mode==='normal'&&!handoff){
           normal=true;
-          if(e.hit==='AT'){
+          if(e.hit==='AT'&&accepts(i)){
             const next=events.slice(i+1).find(x=>x.type==='hitStart');
             if(next||number(s.realG)>=35){out.rates.atReturn.reach++;if(next?.hit==='AT'&&next.trig==='引き戻し')out.rates.atReturn.win++}
           }
         }
+        if(!accepts(i))return;
         if(e.type==='hitEnd'&&e.hit==='AT'){
           addHint('screens',e.keys?.screen,e.sel?.screen);addHint('trophies',e.keys?.trophy,e.sel?.trophy);
           const trophy=e.sel?.trophy||options.trophies.find(o=>o.k===e.keys?.trophy)?.l||'未入力';
@@ -219,15 +224,33 @@
         }
       });
       const resetPending=['resetConfirmed','resetGuess','resetNoAt'].includes(s.setup?.seatState)&&!firstAt;
-      if(normal&&!resetPending&&number(s.realG)>=101)out.rates.cz100.reach++;
-      for(const run of s.edRuns||[])for(const [k,v] of Object.entries(run.counts||{}))out.hints.edCards[k]=(out.hints.edCards[k]||0)+v;
+      if(accepts(events.length)&&normal&&!resetPending&&number(s.realG)>=101)out.rates.cz100.reach++;
+      for(const run of (s.edRuns||[]).filter(run=>segment==='all'||accepts(events.findIndex(e=>e.edId===run.id))))for(const [k,v] of Object.entries(run.counts||{}))out.hints.edCards[k]=(out.hints.edCards[k]||0)+v;
       out.summaryLines.push((s.summaryLines||[]).slice());
     }
-    out.probabilities=Object.fromEntries(Object.entries(probabilityCounts).map(([k,n])=>[k,n?probabilityG/n:null]));
+    out.probabilities=Object.fromEntries(Object.entries(probabilityCounts).map(([k,n])=>[k,segment==='all'&&n?probabilityG/n:null]));
     out.rates.spirit33.win=out.spirit.g33;out.rates.spirit33.reach=Object.values(out.spirit).reduce((a,b)=>a+b,0);
     for(const r of Object.values(out.rates))r.recorded=r.reach>0;
     out.hitHistory.sort((a,b)=>new Date(a.at)-new Date(b.at));out.trophyHistory.sort((a,b)=>new Date(a.at)-new Date(b.at));
     return out;
+  }
+  // Membership is based on original event indices; hit results and marks retain full context.
+  function tgSegment(session,segment='all'){
+    const events=session.events||[],reset=['resetConfirmed','resetNoAt','resetGuess'].includes(session.setup?.seatState),first=events.findIndex(e=>e.type==='hitStart'&&e.hit==='AT');
+    return index=>segment==='all'||(segment==='reset')===(reset&&(first<0||index<=first));
+  }
+  function tgTrophyBands(sessions,def={}, {segment='all'}={}){
+    const kinds=['bronze','silver','gold','ghoul','rainbow','black'],labels=['銅','銀','金','喰柄','虹','黒'],options=def.hits?.find(h=>h.label==='AT')?.atEnd?.groups?.find(g=>g.key==='trophy')?.options||[];
+    const bands=[],empty=lower=>({lower,upper:lower+999,confirmed:0,appeared:0,rate:null,types:Object.fromEntries(kinds.map(k=>[k,0]))});let missing=0;
+    for(const session of sessions){const accepts=tgSegment(session,segment);(session.events||[]).forEach((e,i)=>{
+      if(!accepts(i)||e.type!=='hitEnd'||e.hit!=='AT'||!e.sel?.trophy)return;
+      const label=e.sel.trophy,key=e.keys?.trophy||options.find(o=>o.l===label)?.k||(label==='なし'?'none':kinds[labels.indexOf(label)]),g=number(e.totalG);
+      if(g!==null&&g>=0)while(bands.length<=Math.floor(g/1000))bands.push(empty(bands.length*1000));
+      if(key!=='none'&&!kinds.includes(key))return;
+      if(g===null||g<0){missing++;return}
+      const band=bands[Math.floor(g/1000)];band.confirmed++;if(key!=='none'){band.appeared++;band.types[key]++}band.rate=band.appeared/band.confirmed;
+    })}
+    return {bands,missing};
   }
   // Display-only interpretation; aggregate counts and checker exports remain unchanged.
   function tgConfirmedSettings(result){
@@ -264,7 +287,7 @@
     const keys={screens:['kaneki','amonMado','suzuyaShinohara','rize','fueguchi','yomoItoriUta','kanekiKirishima','anteiku'],trophies:['bronze','silver','gold','ghoul','rainbow'],invites:['evenDinner','strangeScent','bookworm','booksGood','sorry','enjoy','specialNight'],czCards:['suzuya','owl','arima'],over:['o456','o666','o1000m7'],edCards:['edWhiteW','edWhiteS','edBlueW','edBlueS','edRedW','edRedS','edBrz1','edBrz2','edBrz3','edBrz4','edSilver','edGold4','edGold5','edRainbow']};
     return {games:0,...Object.fromEntries(Object.entries(keys).map(([group,ks])=>[group,Object.fromEntries(ks.map(k=>[k,result.hints[group]?.[k]||0]))])),rates:Object.fromEntries(['weakCherryCz','atReturn','cz100'].flatMap(k=>[[k+'r',result.rates[k].reach],[k+'w',result.rates[k].win]])),spirit:{...result.spirit},hits:{...result.hits},img:null,iconChoice:null};
   }
-  const api={enabled,defs,defFor,extract,aggregate,czRows,effectiveSetup,importConfirmed,hitMarks,tgHanbetsu,tgCheckerState,tgConfirmedSettings};
+  const api={enabled,defs,defFor,extract,aggregate,czRows,effectiveSetup,importConfirmed,hitMarks,tgHanbetsu,tgCheckerState,tgConfirmedSettings,tgTrophyBands};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.PlayStats=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

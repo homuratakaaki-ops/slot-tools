@@ -23,6 +23,33 @@ textarea{width:100%;min-height:110px;font:inherit;color:inherit;background:var(-
 .filter-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.filter-checks .check{margin:0;min-width:0}.analysis-conditions{display:grid;gap:8px}.analysis-conditions fieldset{margin:0}.favorite-row{display:flex;align-items:center;gap:8px}.favorite-row>span{flex:1;min-width:0}
 #tg-stats .stats-cz{table-layout:fixed}#tg-stats .stats-cz th:first-child{width:31%}#tg-stats .stats-cz td,#tg-stats .stats-cz th{padding:8px 2px}#tg-stats .stats-cz small{display:block}#tg-stats .stats-cz .stats-outcomes td{text-align:left;padding-top:0}
 .day-heading{font-size:14px;color:var(--dim);margin:16px 0 6px}.day-heading.saturday{color:#7fb2e5}.day-heading.sunday{color:var(--negative)}.day-entry{display:block;width:100%;text-align:left;padding:8px 10px;margin:6px 0;background:var(--panel)}.day-entry-main{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.day-entry-title{min-width:0}.day-entry-money{white-space:nowrap;flex-shrink:0}.day-entry small{display:block;margin-top:4px}.filter-checks .filter-hint{grid-column:1/-1;margin:0}
+#tg-hanbetsu .hb-view button,#tg-hanbetsu .hb-view summary{min-height:44px}
+#tg-hanbetsu .hb-view h2{font-size:16px;margin:22px 0 10px}
+#tg-hanbetsu .hb-view .hb-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tg-hanbetsu .hb-view .hb-reset{margin-top:18px}.hb-reset strong{color:var(--accent);font-size:18px;text-align:right;max-width:68%}
+#tg-hanbetsu .hb-view .hb-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#tg-hanbetsu .hb-view .hb-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
+#tg-hanbetsu .hb-view .hb-counts .hb-card{text-align:center;padding:12px 4px;font-size:12px}
+#tg-hanbetsu .hb-view .hb-number{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+#tg-hanbetsu .hb-view .hb-counts .hb-number{display:block;font-size:22px;overflow-wrap:anywhere}
+#tg-hanbetsu .hb-view .hb-small{font-size:12px;color:var(--dim);line-height:1.6}
+#tg-hanbetsu .hb-view .hb-bar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+#tg-hanbetsu .hb-view .hb-bar span{display:block;height:100%;background:var(--ok)}
+#tg-hanbetsu .hb-view details{border-bottom:1px solid var(--line)}
+#tg-hanbetsu .hb-view summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;cursor:pointer}
+#tg-hanbetsu .hb-view summary::before{content:'›';color:var(--accent)}
+#tg-hanbetsu .hb-view details[open]>summary::before{content:'⌄'}
+#tg-hanbetsu .hb-view summary span:first-of-type{flex:1}
+#tg-hanbetsu .hb-view .hb-hint{padding:10px;border:1px solid var(--line);border-radius:8px;margin:6px 0}
+#tg-hanbetsu .hb-view [hidden]{display:none}
+#tg-hanbetsu .hb-view .hb-toggle{width:100%;margin:8px 0}
+#tg-hanbetsu .hb-view .hb-confirmed strong{font-size:20px}
+#tg-hanbetsu .hb-view table{width:100%;border-collapse:collapse;font-size:14px}
+#tg-hanbetsu .hb-view th,#tg-hanbetsu .hb-view td{text-align:left;padding:10px 4px;border-bottom:1px solid var(--line)}
+#tg-hanbetsu .hb-view .hb-success{color:var(--ok)}#tg-hanbetsu .hb-view .hb-failure{color:var(--hot)}#tg-hanbetsu .hb-view .hb-unknown{color:var(--dim)}
+#tg-hanbetsu .hb-view .hb-mark{color:var(--accent);border:1px solid var(--accent);padding:1px 4px;margin-right:6px;border-radius:4px}
+#tg-hanbetsu .hb-view .hb-output{width:100%;margin-top:20px;border-color:var(--accent);color:var(--accent)}
+#tg-hanbetsu{--ok:var(--positive);--hot:var(--negative);overflow-wrap:anywhere;min-width:0}#tg-hanbetsu .hb-units{flex-wrap:wrap;margin:12px 0}#tg-hanbetsu input,#tg-hanbetsu select{max-width:100%;min-width:0}#tg-hanbetsu .hb-list{min-width:1100px}#tg-hanbetsu .hb-list th:first-child{position:sticky;left:0;background:var(--panel);z-index:1;min-width:110px;max-width:170px;white-space:normal}#tg-hanbetsu .hb-list button{width:100%;white-space:normal}#tg-hanbetsu tr[data-hb-row],#tg-hanbetsu tr[data-hb-band]{cursor:pointer}#tg-hanbetsu .hb-bands{min-width:420px}#tg-hanbetsu button,#tg-hanbetsu summary,#tg-hanbetsu select,#tg-hanbetsu input:not([type=checkbox]){min-height:44px}#tg-hanbetsu .filter-checks label{min-height:44px}
 </style>
 </head>
 <body><div class="shell"><header><h1>稼働日誌</h1><small>UI nisshi3</small></header><div id="notice" role="status"></div><main id="app"><p>記録を読み込んでいます…</p></main></div>
@@ -31,6 +58,8 @@ textarea{width:100%;min-height:110px;font:inherit;color:inherit;background:var(-
 <script src="../../js/rec-store.js?v=20261031"></script>
 <script src="../../js/machine-master.js?v=20261127"></script>
 <script src="../../js/play-stats.js?v=20261202b"></script>
+<script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>
+<script src="../../js/tg-hanbetsu-view.js"></script>
 <script>
 'use strict';
 // 日誌の旧形式補完と、表示・候補判定の共通規則。元の機種名・店名は変更しない。
@@ -348,7 +377,7 @@ function sourceSheet(){
 function settingsView(){const bytes=n=>Number(n).toLocaleString('ja-JP')+' bytes';return back()+`<h2>設定</h2>${phase2Settings()}${confirmedSettings()}<button class="file" id="choose-import">ファイルから取り込む</button><button class="file" id="export">書き出し</button><button class="file" id="choose-restore">復元</button><section class="panel"><h3>保存容量</h3><p>${storageInfo?bytes(storageInfo.usage||0)+' / '+bytes(storageInfo.quota||0):'取得できません'}</p><p class="muted">容量はこのサイト全体の使用量です。</p><p>永続化：${esc(persistence)}</p></section><h2>取り込みの履歴</h2>${[...imports].sort((a,b)=>b.at.localeCompare(a.at)).map(i=>`<div class="panel"><small>${esc(new Date(i.at).toLocaleString('ja-JP'))}</small><div>${esc((Array.isArray(i.from)?i.from:[i.from||'']).join('・'))}</div>${Object.entries(i.counts||{}).map(([s,c])=>`<div class="muted">${esc(SOURCE_LABELS[s]||s)}：新規 ${zero(c.new)} ／ 更新 ${zero(c.updated)} ／ 変化なし ${zero(c.unchanged)} ／ まとめた元記録 ${zero(c.merged)}</div>`).join('')}</div>`).join('')||'<p class="empty">まだ取り込んでいません。</p>'}`}
 function render(){
   let html='';switch(page.name){case 'home':html=homeView();break;case 'history':html=historyView();break;case 'day':{const list=plays.filter(p=>p.date===page.date);html=back()+`<h2>${esc(page.date)}</h2>`+summary(list)+cards(list)+dayExtras(page.date);break}case 'detail':html=detailView();break;case 'analysis':html=analysisView();break;case 'group':{const list=plays.filter(p=>page.ids.includes(p.id));html=back()+`<h2>${esc(page.title||'未記録')}</h2>`+summary(list)+dayList(list,page.hide);break}case 'settings':html=settingsView();break;default:html=phase2View();break}
-  $('app').innerHTML=html;prepareNumbers($('app'));
+  $('app').innerHTML=html;prepareNumbers($('app'));hbMount();
 }
 $('app').addEventListener('click',async event=>{const b=event.target.closest('button');if(!b)return;try{
   await flushDiary();
@@ -381,7 +410,7 @@ $('rec-source-choice').addEventListener('change',async event=>{
 $('import-confirm').addEventListener('click',commitPending);
 $('import-cancel').addEventListener('click',()=>{if(!busy){previewVersion++;pending=null;$('preview').close()}});
 $('preview').addEventListener('cancel',event=>{if(busy)event.preventDefault();else{previewVersion++;pending=null}});
-async function init(){try{db=await openDatabase();if('BroadcastChannel' in window){channel=new BroadcastChannel(DB_NAME);channel.onmessage=event=>{if(event.data?.type==='updated')flushDiary().then(()=>refresh()).catch(e=>notice('記録を読み直せませんでした。'+e.message))}}await refresh();try{persistence=navigator.storage?.persist?(await navigator.storage.persist()?'許可されています':'許可されていません'):'このブラウザでは確認できません'}catch{persistence='確認できません'}await updateStorage()}catch(error){saveFailure(error);$('app').innerHTML='<p>記録を開けませんでした。再読み込みしてください。</p>'}}
+async function init(){try{db=await openDatabase();if('BroadcastChannel' in window){channel=new BroadcastChannel(DB_NAME);channel.onmessage=event=>{if(event.data?.type==='updated')flushDiary().then(()=>refresh()).catch(e=>notice('記録を読み直せませんでした。'+e.message))}}await refresh();hbReadURL();render();try{persistence=navigator.storage?.persist?(await navigator.storage.persist()?'許可されています':'許可されていません'):'このブラウザでは確認できません'}catch{persistence='確認できません'}await updateStorage()}catch(error){saveFailure(error);$('app').innerHTML='<p>記録を開けませんでした。再読み込みしてください。</p>'}}
 </script>
 <script>
 'use strict';
@@ -576,7 +605,7 @@ function statsTable(headers,rows){return `<div class="table-wrap"><table><thead>
 const statsNumber=n=>n==null?'—':Number(n.toFixed(1)).toLocaleString('ja-JP');
 const statsRate=(n,d)=>d?`${n}/${d}（${(100*n/d).toFixed(1)}%）`:'—';
 function statsSummary(a){
-  const probability=key=>a.probabilities[key]==null?'—':'1/'+statsNumber(a.probabilities[key])+'G';
+  const probability=key=>a.probabilities[key]==null?'—':a.normalG===0?'―':'1/'+statsNumber(a.probabilities[key])+'G';
   const rows=[['通常G',statsNumber(a.normalG)+'G']];
   for(const [key,label] of [['total','CZ合算'],['レミニセンス','通常CZ（レミニセンス）'],['大喰いの利世','上位CZ（大喰いの利世）']]){const c=a.cz[key];rows.push([label,c.count+'回'],[label+'確率',probability(key)],[label+'成功率',statsRate(c.success,c.success+c.failure)+` ／成功${c.success}・失敗${c.failure}・不明${c.unknown}`])}
   rows.push(['AT初当たり',a.at+'回'],['AT初当たり確率',probability('at')],...Object.entries(a.atCauses).map(([k,v])=>['AT '+k,v+'回']),['EP',a.ep+'回'],['有馬ジャッジメント',`${a.judge.count}回 ／成功${a.judge.success}・失敗${a.judge.failure}・不明${a.judge.unknown}`],['有馬成功率',statsRate(a.judge.success,a.judge.success+a.judge.failure)],['有馬失敗後のCZ',a.afterJudgeCz+'回'],['実差枚 合計',a.medalCount?statsNumber(a.medalTotal)+'枚':'—'],['実差枚 平均',statsNumber(a.medalAverage)+(a.medalCount?'枚':'')],['勝率',statsRate(a.wins,a.medalCount)],['差枚の確定台数／未確定',`${a.medalCount}台／${a.medalUnknown}台`],['印',`推定あり ${a.estimated}件 ／補正あり ${a.corrected}件 ／G数の不整合 ${a.inconsistent}件`]);
@@ -603,7 +632,7 @@ function statsCleanFilters(def){
   return f;
 }
 const statsValue=(key,value)=>`<span data-stat="${esc(key)}">${esc(value)}</span>`;
-const statsProbability=(a,key)=>a.probabilities[key]==null?'—':'1/'+statsNumber(a.probabilities[key])+'G';
+const statsProbability=(a,key)=>a.probabilities[key]==null?'—':a.normalG===0?'―':'1/'+statsNumber(a.probabilities[key])+'G';
 const statsPercent=(n,d)=>statsRate(n,d).match(/（(.+)）/)?.[1]||'—';
 const statsOutcomes=c=>`成功${c.success}・失敗${c.failure}・不明${c.unknown}`;
 function statsOverview(a,display){
@@ -666,7 +695,69 @@ function statsAnalysis(list){
   });
   const a=PlayStats.aggregate(filtered,def,confirmed),cz=PlayStats.czRows(filtered,def,confirmed);
   const filters=statsFilterView(def,display,list,f),tab=page.statsTab||'overview';
-  return `<section id="tg-stats"><h2>${esc(display.title)}</h2><div class="panel"><p>${statsValue('targets',`対象：自動 ${a.automatic}台 ／確定値 ${a.confirmed}台 ／対象外${a.excluded}件（汎用で記録した台など）`)}</p><div class="stats-conditions">条件：${filters.chips}</div><div class="row spread"><button data-stats-toggle aria-expanded="${!!page.statsFiltersOpen}">絞り込み ${page.statsFiltersOpen?'▲':'▼'}</button><button data-stats-clear="all">すべて解除</button></div></div>${page.statsFiltersOpen?`<div class="stats-filters">${filters.fields}</div>`:''}<div class="stats-tabs">${[['overview','概要'],['detail','詳細'],['history','履歴']].map(([key,label])=>`<button data-stats-tab="${key}" aria-pressed="${tab===key}">${label}</button>`).join('')}</div><div class="stats-content">${tab==='detail'?statsBreakdown(a,cz,display):tab==='history'?(a.confirmed?`<p class="muted">手集計の台（${a.confirmed}台）は履歴に出ません</p>`:'')+statsHistory(cz,display):statsOverview(a,display)}</div><p class="muted">打った台の記録から数えた値です。機種そのものの確率ではありません。</p></section>`;
+  return `<section id="tg-stats"><h2>${esc(display.title)}</h2><div class="panel"><p>${statsValue('targets',`対象：自動 ${a.automatic}台 ／確定値 ${a.confirmed}台 ／対象外${a.excluded}件（汎用で記録した台など）`)}</p><div class="stats-conditions">条件：${filters.chips}</div><div class="row spread"><button data-stats-toggle aria-expanded="${!!page.statsFiltersOpen}">絞り込み ${page.statsFiltersOpen?'▲':'▼'}</button><button data-stats-clear="all">すべて解除</button></div></div>${page.statsFiltersOpen?`<div class="stats-filters">${filters.fields}</div>`:''}<div class="stats-tabs">${[['overview','概要'],['detail','詳細'],['history','履歴'],['hanbetsu','設定判別']].map(([key,label])=>`<button data-stats-tab="${key}" aria-pressed="${tab===key}">${label}</button>`).join('')}</div><div class="stats-content">${tab==='hanbetsu'?hbAnalysis(filtered,confirmed):tab==='detail'?statsBreakdown(a,cz,display):tab==='history'?(a.confirmed?`<p class="muted">手集計の台（${a.confirmed}台）は履歴に出ません</p>`:'')+statsHistory(cz,display):statsOverview(a,display)}</div><p class="muted">打った台の記録から数えた値です。機種そのものの確率ではありません。</p></section>`;
+}
+
+// Setting analysis is a read-only projection. UI state lives only on page.
+let hbContext=null;
+const hbState=()=>page.hanbetsu??={segment:'all',unit:'all',days:[],digits:[],weekdays:[]};
+function hbMatches(p,f){
+  const date=String(p.date||''),day=Number(date.slice(8,10)),weekday=new Date(date+'T12:00:00+09:00').getUTCDay();
+  if(f.from&&date<f.from||f.to&&date>f.to)return false;
+  if(f.days?.length&&!f.days.includes(String(day)))return false;
+  if(f.digits?.length&&!f.digits.includes(String(day%10)))return false;
+  if(f.weekdays?.length&&!f.weekdays.includes(String(weekday)))return false;
+  const dais=String(f.dai||'').split(',').map(s=>s.trim()).filter(Boolean);
+  return page.filters?.shop?.length!==1||!dais.length||dais.includes(String(p.dai??''));
+}
+function hbSessions(rows){return rows.map(p=>({...p.raw,events:p.events||[],setup:PlayStats.effectiveSetup(p),startAt:p.startAt,shop:p.shop,dai:p.dai}))}
+function hbAnalysis(list,confirmed){
+  const f=hbState(),fixed=new Set(confirmed.map(r=>String(r.sessionId))),rows=list.filter(p=>PlayStats.defFor(p)?.id==='tokyoghoul'&&!fixed.has(String(p.sourceId))&&hbMatches(p,f));
+  const manual=confirmed.filter(r=>hbMatches(list.find(p=>String(p.sourceId)===String(r.sessionId))||r,f)).length;
+  const sessions=hbSessions(rows),def=TgHanbetsuView.definition,opts={segment:f.segment},result=items=>PlayStats.tgHanbetsu(hbSessions(items),def,opts);
+  const checks=(key,values)=>`<fieldset><legend>${({days:'日にち',digits:'日の一の位',weekdays:'曜日'})[key]}</legend><div class="filter-checks">${values.map(([v,l])=>`<label class="check"><input type="checkbox" data-hb-filter="${key}" value="${v}" ${f[key]?.includes(String(v))?'checked':''}>${l}</label>`).join('')}</div></fieldset>`;
+  const unitLabels={all:'全部',shop:'店ごと',dai:'店・台番号ごと',date:'日付ごと'},segments={all:'全体',reset:'初回ATまで',after:'それ以降'},week=['日','月','火','水','木','金','土'];
+  const chips=[];if(f.from||f.to)chips.push((f.from||'')+'〜'+(f.to||''));for(const [key,label] of [['days','日にち'],['digits','日の一の位'],['weekdays','曜日']])if(f[key]?.length)chips.push(label+'：'+f[key].map(v=>key==='weekdays'?week[v]:v).join('・'));if(page.filters?.shop?.length===1&&f.dai)chips.push('台番号：'+f.dai);if(f.segment!=='all')chips.push(segments[f.segment]);
+  let html=`<section id="tg-hanbetsu">${page.hbEntry?'<p class="muted">記録ツールの新しい記録は、日誌に取り込んでから反映されます</p>':''}${manual?`<p>手集計の${manual}台は含みません（出来事の記録が無いため）</p>`:''}${chips.length?`<div class="stats-conditions">${chips.map(c=>`<span>${esc(c)}</span>`).join(' ／ ')}</div>`:''}<details data-hb-conditions ${f.open?'open':''}><summary>設定判別の条件</summary><div class="form-grid">${[['from','開始日'],['to','終了日']].map(([key,label])=>`<label>${label}<input type="date" data-hb-filter="${key}" value="${esc(f[key]||'')}"></label>`).join('')}</div>${checks('days',Array.from({length:31},(_,i)=>[i+1,i+1]))}${checks('digits',Array.from({length:10},(_,i)=>[i,i]))}${checks('weekdays',[1,2,3,4,5,6,0].map(i=>[i,week[i]]))}${page.filters?.shop?.length===1?`<label>台番号（カンマ区切り）<input data-hb-filter="dai" value="${esc(f.dai||'')}"></label>`:''}<label>リセット区間<select data-hb-filter="segment">${Object.entries(segments).map(([key,label])=>option(key,label,f.segment)).join('')}</select></label></details><div class="row hb-units">${Object.entries(unitLabels).map(([key,label])=>`<button data-hb-unit="${key}" aria-pressed="${f.unit===key}">${label}</button>`).join('')}</div>`;
+  const groups=new Map();for(const p of rows){const parts=f.unit==='date'?[p.date]:f.unit==='dai'?[p.shop||'店名なし',String(p.dai||'台番号なし')]:[p.shop||'店名なし'],key=JSON.stringify(parts);if(!groups.has(key))groups.set(key,{key,label:parts.join(' ／ '),rows:[]});groups.get(key).rows.push(p)}
+  const grouped=[...groups.values()].sort((a,b)=>f.unit==='date'?b.label.localeCompare(a.label):b.rows.length-a.rows.length||a.label.localeCompare(b.label,'ja'));
+  const selected=f.unit==='all'?rows:groups.get(f.selected)?.rows;
+  if(selected){if(f.unit!=='all')html+=`<button data-hb-back>← 一覧へ</button><h3>${esc(groups.get(f.selected).label)}</h3>`;html+='<div class="hb-view"></div>'}
+  else{
+    const pct=r=>r.reach?`${(100*r.win/r.reach).toFixed(1)}%（${r.win}/${r.reach}）`:'―',prob=n=>n>0?'1/'+n.toFixed(1):'―';
+    html+='<div class="table-wrap"><table class="hb-list"><thead><tr>'+['区分','記録の件数','通常G','通常CZ確率','AT初当たり確率','弱🍒CZ','残り30G','引き戻し','100G以内（推定込み）','確定している設定'].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>';
+    grouped.forEach((group,i)=>{const r=result(group.rows),normalG=PlayStats.aggregate(group.rows).normalG,values=[r.sessions,statsNumber(normalG)+'G',prob(r.probabilities.cz),prob(r.probabilities.at),pct(r.rates.weakCherryCz),pct(r.rates.spirit33),pct(r.rates.atReturn),pct(r.rates.cz100),PlayStats.tgConfirmedSettings(r).rows[0]?.hint||''];html+=`<tr data-hb-row="${i}"><th><button data-hb-group="${esc(group.key)}">${esc(group.label)}</button></th>${values.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`});html+='</tbody></table></div>';if(f.segment!=='all')html+='<p class="muted">区間指定中は確率を出しません</p>';
+  }
+  const trophy=PlayStats.tgTrophyBands(sessions,def,opts),labels={bronze:'銅',silver:'銀',gold:'金',ghoul:'喰柄',rainbow:'虹',black:'黒'};
+  html+='<h3>トロフィーの出現（当日総回転数帯）</h3><div class="table-wrap"><table class="hb-bands"><thead><tr><th>総回転数帯</th><th>確認回数</th><th>出現回数</th><th>出現率</th></tr></thead><tbody>';
+  for(const band of trophy.bands){html+=`<tr data-hb-band="${band.lower}"><th><button data-hb-band-toggle="${band.lower}" aria-expanded="${f.band===band.lower}">${band.lower.toLocaleString('ja-JP')}〜${band.upper.toLocaleString('ja-JP')}</button></th><td>${band.confirmed}</td><td>${band.appeared}</td><td>${band.rate===null?'―':(100*band.rate).toFixed(1)+'%'}</td></tr>${f.band===band.lower?`<tr><td colspan="4">${Object.entries(labels).map(([k,l])=>l+' '+band.types[k]+'回').join(' ／ ')}</td></tr>`:''}`}
+  html+=`</tbody></table></div><p>総回転数の入っていない回：確認${trophy.missing}回</p><p class="muted">出現率だけで店長カスタムの有無は決められません</p></section>`;
+  hbContext=selected?{sessions:hbSessions(selected),def,result:result(selected),segment:f.segment}:null;return html;
+}
+function hbMount(){
+  const container=document.querySelector('#tg-hanbetsu .hb-view');
+  if(container&&hbContext)TgHanbetsuView.render(container,{...hbContext,showSummary:false,toast:notice,outSheet:(_title,text)=>{
+    editSheet.innerHTML=`<h2>テキスト出力</h2><textarea readonly aria-label="テキスト出力">${esc(text)}</textarea><button data-hb-copy>コピー</button><button data-hb-close>閉じる</button>`;
+    editSheet.querySelector('[data-hb-close]').onclick=()=>editSheet.close();editSheet.querySelector('[data-hb-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(text);notice('コピーしました')}catch{notice('コピーできませんでした')}};editSheet.showModal();
+  }});
+  const conditions=document.querySelector('[data-hb-conditions]');if(conditions)conditions.ontoggle=()=>{hbState().open=conditions.open};
+}
+$('app').addEventListener('change',event=>{const key=event.target.dataset.hbFilter;if(!key)return;const f=hbState(),e=event.target;f[key]=e.type==='checkbox'?(e.checked?unique([...(f[key]||[]),e.value]):(f[key]||[]).filter(v=>v!==e.value)):e.value;delete f.selected;render()});
+$('app').addEventListener('click',event=>{
+  const b=event.target.closest('[data-hb-unit],[data-hb-group],[data-hb-back],[data-hb-band-toggle],[data-hb-row],[data-hb-band]');if(!b)return;const f=hbState();
+  if(b.dataset.hbUnit){f.unit=b.dataset.hbUnit;delete f.selected}
+  else if(b.dataset.hbGroup)f.selected=b.dataset.hbGroup;
+  else if(b.hasAttribute('data-hb-back'))delete f.selected;
+  else if(b.hasAttribute('data-hb-row')){b.querySelector('button').click();return}
+  else{const n=Number(b.dataset.hbBandToggle??b.dataset.hbBand);f.band=f.band===n?null:n}
+  render();
+});
+function hbReadURL(){
+  const url=new URL(location.href);if(url.searchParams.get('view')!=='tg-hanbetsu')return;
+  const shop=url.searchParams.get('shop'),dai=url.searchParams.get('dai');
+  page={name:'analysis',filters:{machine:['L東京喰種']},statsTab:'hanbetsu',hbEntry:true};
+  if(shop&&dai){page.filters.shop=[repName('shop',shop)];Object.assign(hbState(),{dai,unit:'dai'})}
+  for(const key of ['view','shop','dai'])url.searchParams.delete(key);history.replaceState(null,'',url.pathname+url.search+url.hash);
 }
 
 let confirmedPending=null,confirmedError='',confirmedRead=0;
