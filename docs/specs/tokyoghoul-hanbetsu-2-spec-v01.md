@@ -5,7 +5,7 @@
 - 依頼：ネネ「設定判別まとめ画面 改修追加依頼書 v0.1」（画面案は夢爽承認済み）、元依頼書 §7〜§11
 - 基準：main `db92498`
 - 対象ファイル：`tools/rec/index.html`、`js/play-stats.js`（関数の追加だけ）、`tests/`
-- 触らないもの：保存データの形（項目の追加も含めて一切変えない）、`checker-data/`・チェッカー各ページ（rec から読み込むだけ）、稼働日誌、他機種の設定判別シート・まとめ、`js/rec-store.js`・`js/machine-master.js`
+- 触らないもの：保存データの形（項目の追加も含めて一切変えない）、チェッカー各ページ。`checker-data/tokyo_ghoul.js` は、RATES から作る refRates の1行の追加だけ（チェッカーの画面・保存・文面は変えない）、稼働日誌、他機種の設定判別シート・まとめ、`js/rec-store.js`・`js/machine-master.js`
 
 > **要するに**：東京喰種の「設定判別」から、ネネの画面案どおりの専用画面を開けるようにします。数字は全部、今ある記録から毎回計算します。テキスト出力は設定判別カウンターの文面関数をそのまま使います。
 
@@ -98,7 +98,7 @@
 | hits.hitCz／hitHighCz／hitEpisode／hitDirect | ATの当選の行の契機：レミニセンス／大喰いの利世／EP後／AT直撃（`via`「AT直撃」で契機が引き戻し・天井でないもの） |
 
 - 文面：`window.CheckerConfigs.tokyo_ghoul.template({S: tgCheckerState(result)})`。rec の index.html で `<script src="../../checker-data/tokyo_ghoul.js?v=20261202">` を読み込む（読み込みに失敗したら「テキスト出力」を押したときに「文面を作れませんでした」と出すだけで、画面は表示する）
-- checker-data/tokyo_ghoul.js は変えない
+- checker-data/tokyo_ghoul.js は、RATES から作る refRates の1行の追加だけ。チェッカーの画面・保存・文面は変えない
 
 ---
 
@@ -147,7 +147,7 @@
 9. 実戦のまとめ（折りたたみ・初期は閉じる）：今の「記録のまとめ」の行。記録が2件以上なら記録ごとに見出し
 10. テキスト出力：ボタン（金色の枠）→ シートに文面を表示、「コピー」ボタン。コピーできたらトースト
 
-- 参考値はチェッカーの `RATES`（「設1:40.3%⇔設6:64.4%」）から読み、表示用に整える。画面に数値を書き写さない
+- 参考値は `CheckerConfigs.tokyo_ghoul.refRates`（RATES から作る）から読み、表示用に整える。画面に数値を書き写さない。読めないときは参考値の行を出さない
 - 色：既存のダーク＋金。横棒は成功率＝緑系。数字は全角でなく半角
 
 ---
