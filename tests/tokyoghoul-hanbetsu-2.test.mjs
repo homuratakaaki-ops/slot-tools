@@ -75,3 +75,37 @@ test('probabilities exclude inconsistent sessions but preserve all counts',()=>{
   assert.deepEqual(valid.probabilities,{cz:sum.probabilities['レミニセンス'],upperCz:sum.probabilities['大喰いの利世'],at:sum.probabilities.at});
   const {probabilities,probabilityExcluded,...legacy}=r;assert.deepEqual(stats.tgCheckerState(r),stats.tgCheckerState(legacy));
 });
+
+function confirmedFixture(hints){
+  const r=stats.tgHanbetsu([],def);
+  for(const [group,hint] of hints){
+    let o=r.options[group].find(o=>o.h===hint);
+    // Only 5/6 denials are absent in the real definitions; exercise them as synthetic inputs.
+    if(!o){assert.ok(['設定5否定','設定6否定','設定1以外'].includes(hint));o={k:hint,l:'仮定義 '+hint,h:hint};r.options[group]=[...r.options[group],o]}
+    r.hints[group][o.k]=(r.hints[group][o.k]||0)+1;
+  }
+  return r;
+}
+const labels=r=>stats.tgConfirmedSettings(r).rows.map(x=>x.hint);
+const recorded=[['trophies','設定2以上濃厚'],['over','設定4以上濃厚'],['invites','設定2否定']];
+test('2c confirmed 1-6 and no mutation of aggregate/checker state',()=>{
+  const cases=[
+    [recorded,['設定4以上濃厚'],false],
+    [[...recorded,['edCards','設定5否定']],['設定4以上濃厚','設定5否定'],false],
+    [[['czCards','偶数設定濃厚'],['over','設定4以上濃厚']],['偶数設定濃厚','設定4以上濃厚'],false],
+    [[['over','設定6濃厚'],['edCards','設定6否定']],['設定6濃厚','設定6否定'],true],
+    [[['trophies','次回トロフィー出現濃厚']],[],false],
+    [[['invites','設定4否定'],['invites','設定2否定'],['screens','設定1否定'],['invites','設定3否定']],['設定1否定','設定2否定','設定3否定','設定4否定'],false]
+  ];
+  for(const [hints,expected,conflict] of cases){const r=confirmedFixture(hints),before=JSON.stringify(r),checker=stats.tgCheckerState(r);assert.deepEqual(labels(r),expected);assert.equal(stats.tgConfirmedSettings(r).conflict,conflict);assert.equal(JSON.stringify(r),before);assert.deepEqual(stats.tgCheckerState(r),checker)}
+});
+test('2c minimum cardinality, deterministic equal-range ties, grouping and annotated six',()=>{
+  const r=confirmedFixture([['trophies','設定2以上濃厚'],['trophies','設定3以上濃厚'],['screens','設定4以上濃厚'],['over','設定4以上濃厚'],['over','設定4以上濃厚'],['czCards','偶数設定濃厚'],['over','設定6濃厚（993枚獲得時）']]);
+  assert.deepEqual(labels(r),['設定6濃厚（993枚獲得時）']);
+  r.hints.over.o1000m7=0;assert.deepEqual(labels(r),['設定4以上濃厚','偶数設定濃厚']);
+  assert.deepEqual(stats.tgConfirmedSettings(r).rows[0].items,[{label:'金木＆霧嶋',count:1},{label:'456 OVER',count:2}]);
+  const ties=confirmedFixture([['screens','設定6濃厚'],['over','設定6濃厚（993枚獲得時）']]);assert.deepEqual(labels(ties),['設定6濃厚']);
+  const conflict=confirmedFixture([...recorded,['screens','設定6濃厚'],['edCards','設定6否定']]);assert.equal(stats.tgConfirmedSettings(conflict).rows.length,5);
+  const excludes=confirmedFixture([['screens','高設定期待度UP(弱)'],['czCards','モードB以上濃厚'],['invites','設定1以外']]);assert.deepEqual(labels(excludes),[]);
+  assert.deepEqual(labels(stats.tgHanbetsu([],def)),[]);
+});

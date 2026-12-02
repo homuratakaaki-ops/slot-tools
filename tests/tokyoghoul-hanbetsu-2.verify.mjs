@@ -7,9 +7,10 @@ import {execFileSync} from 'node:child_process';
 import {harness,root} from './rec-tokyoghoul.verify.mjs';
 const page='/tools/rec/index.html',old='/base/tools/rec/index.html',missing='/tools/rec/no-checker.html';
 const source=fs.readFileSync(path.join(root,page),'utf8'),base=execFileSync('git',['-c','safe.directory='+root,'show','db92498:tools/rec/index.html'],{cwd:root,encoding:'utf8'});
+const pre2c='/base/tools/rec/pre2c.html',pre2cSource=execFileSync('git',['-c','safe.directory='+root,'show','f0376c5:tools/rec/index.html'],{cwd:root,encoding:'utf8'});
 const shots=process.env.TG_HANBETSU2_SHOTS||path.join(root,'scratchpad/tokyoghoul-hanbetsu-2-compare');fs.mkdirSync(shots,{recursive:true});
-const shotRun='2b-'+Date.now();
-const h=await harness({[page]:source,[old]:base,[missing]:source.replace('<script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>','')},'hanbetsu-2');
+const shotRun='2c-'+Date.now();
+const h=await harness({[page]:source,[old]:base,[pre2c]:pre2cSource,[missing]:source.replace('<script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>','')},'hanbetsu-2');
 const {ev,click,button,input,send}=h,results=[];
 await send('Page.addScriptToEvaluateOnNewDocument',{source:`{const D=Date;window.Date=class extends D{constructor(...a){super(...(a.length?a:['2026-12-02T03:00:00.000Z']))}static now(){return 1796180400000}};let n=1;Math.random=()=>((n++*16807)%2147483647)/2147483647;let u=1;crypto.randomUUID=()=> '00000000-0000-4000-8000-'+String(u++).padStart(12,'0');crypto.getRandomValues=a=>{for(let i=0;i<a.length;i++)a[i]=(n++*31)%256;return a}}`});
 const fresh=()=>({sessions:[],cur:null,settings:{lend:46},stores:[],entries:[],ledger:{ver:1,events:[],quarantine:[]}});
@@ -52,8 +53,8 @@ async function checkerComparison(){
 try{
   await start();fixture=await cur();
   await test('T1',async()=>{await start();await click('#bUtil');await button('打ち始めの情報');await button('リセット推定','#shBody [data-setup-field="seatState"]');await button('この内容で直す');await click('#bUtil');await button('リセット判定');await button('リセット確認');await open();assert.match(await text('#scHanbetsu .hb-reset'),/リセット確認済み/);assert.doesNotMatch(await text('#scHanbetsu'),/resetConfirmed/)});
-  await test('T2',async()=>{await render([hit(),end('レミニセンス','成功'),hit(),end(),hit()]);assert.match(await text('#scHanbetsu'),/50\.0%1\/2回/);assert.match(await text('#scHanbetsu'),/不明1回/);assert.match(await text('.hb-counts'),/通常CZ1\/80\.03回/)});
-  await test('T3',async()=>{await render();assert.match(await text('.hb-counts'),/上位CZ―0回/);assert.match(await text('#scHanbetsu'),/大喰いの利世未実施/)});
+  await test('T2',async()=>{await render([hit(),end('レミニセンス','成功'),hit(),end(),hit()]);assert.doesNotMatch(await text('#scHanbetsu'),/CZ成功率|50\.0%1\/2回|不明1回/);assert.match(await text('.hb-counts'),/通常CZ1\/80\.03回/)});
+  await test('T3',async()=>{await render();assert.match(await text('.hb-counts'),/上位CZ―0回/);assert.doesNotMatch(await text('#scHanbetsu'),/大喰いの利世未実施/)});
   await test('T4',async()=>{await render();for(const k of ['weakCherryCz','spirit33']){assert.match(await rate(k),/―未記録/);assert.doesNotMatch(await rate(k),/0\.0%/)}});
   await test('T5',async()=>{await start();for(const label of ['残り10G','残り30G','精神世界中の弱🍒ハズレ','精神世界中の弱🍒ハズレ']){await grid('レア役');await button(label)}await grid('当選');await button('レミニセンス');await button('精神世界中の弱🍒');await button('当選を記録');await open();assert.match(await rate('spirit33'),/50\.0%1\/2回/);assert.match(await rate('weakCherryCz'),/33\.3%1\/3回/)});
   await test('T6',async()=>{await render([end('AT'),hit(20,'引き戻し',{hit:'AT'})]);assert.match(await rate('atReturn'),/100\.0%1\/1回/)});
@@ -114,9 +115,9 @@ try{
   });
   await test('T30',async()=>{
     const events=[end('AT','',{keys:{screen:'rize'}}),end('AT','',{keys:{screen:'kanekiKirishima'}}),{type:'extra',extra:'示唆',sel:{kind:'inviteSet',key:'enjoy'}},{type:'extra',extra:'示唆',sel:{kind:'inviteSet',key:'enjoy'}}];
-    await render(events);assert.deepEqual(await ev('return [...document.querySelectorAll(".hb-confirmed strong")].map(e=>e.textContent)'),['設定4以上濃厚','設定1否定']);
+    await render(events);assert.deepEqual(await ev('return [...document.querySelectorAll(".hb-confirmed strong")].map(e=>e.textContent)'),['設定4以上濃厚']);
     assert.match(await text('.hb-confirmed .hb-card'),/金木＆霧嶋 1回 ／ 存分に楽しもうじゃないか 2回/);
-    assert.equal(await ev('return document.querySelectorAll(".hb-confirmed .hb-card").length'),2);
+    assert.equal(await ev('return document.querySelectorAll(".hb-confirmed .hb-card").length'),1);
     assert.ok(await ev('return document.querySelector(".hb-confirmed").getBoundingClientRect().top<document.querySelector(".hb-counts").getBoundingClientRect().top'));
     await button('テキスト出力','#scHanbetsu');assert.doesNotMatch(await ev('return document.querySelector("#shBody textarea").value'),/確定している設定|金木＆霧嶋 1回 ／/);await click('#shClose');
     await checkerComparison();await render([end('AT','',{keys:{screen:'kaneki'}})]);assert.equal(await ev('return document.querySelector(".hb-confirmed")'),null);
@@ -143,6 +144,45 @@ try{
       await send('Emulation.setDeviceMetricsOverride',{width:w,height:topHeight,deviceScaleFactor:1,mobile:true});await measure();await shot('upper',w);await h.width(w);
       await click('[data-hb-hints=screens] summary');await ev('document.querySelector("[data-hb-hints=screens]").scrollIntoView({block:"start"});document.querySelector("#scHanbetsu").scrollTop-=document.querySelector(".hb-head").getBoundingClientRect().height+12');await shot('hints-recorded',w);
       await click('[data-hb-hints=screens] .hb-toggle');await ev('document.querySelector("[data-hb-hints=screens]").scrollIntoView({block:"start"});document.querySelector("#scHanbetsu").scrollTop-=document.querySelector(".hb-head").getBoundingClientRect().height+12');await shot('hints-all',w);await measure();
+    }
+  });
+  await test('T34',async()=>{
+    await render([hit(),end('レミニセンス','成功'),hit(90,'レア役',{hit:'大喰いの利世'}),end('大喰いの利世','失敗')]);
+    assert.equal(await ev('return [...document.querySelectorAll("#scHanbetsu h2")].some(e=>e.textContent==="CZ成功率")'),false);
+    assert.equal(await ev('return [...document.querySelectorAll("#scHanbetsu>.hb-card")].some(e=>/レミニセンス|大喰いの利世/.test(e.textContent))'),false);
+    assert.deepEqual(await ev('const r=PlayStats.tgHanbetsu([__rec.S.cur],__rec.MACHINES.tokyoghoul);return [r.czRate["レミニセンス"].success,r.czRate["大喰いの利世"].failure]'),[1,1]);
+  });
+  // Select real options by their actual h. Missing 5/6 denials are explicitly synthetic.
+  const confirmedCases=[
+    [['trophies','設定2以上濃厚'],['over','設定4以上濃厚'],['invites','設定2否定']],
+    [['trophies','設定2以上濃厚'],['over','設定4以上濃厚'],['invites','設定2否定'],['edCards','設定5否定']],
+    [['czCards','偶数設定濃厚'],['over','設定4以上濃厚']],
+    [['over','設定6濃厚'],['edCards','設定6否定']],
+    [['trophies','次回トロフィー出現濃厚']],
+    [['invites','設定4否定'],['invites','設定2否定'],['screens','設定1否定'],['invites','設定3否定']]
+  ];
+  const expectedConfirmed=[['設定4以上濃厚'],['設定4以上濃厚','設定5否定'],['偶数設定濃厚','設定4以上濃厚'],['設定6濃厚','設定6否定'],[],['設定1否定','設定2否定','設定3否定','設定4否定']];
+  async function prepareConfirmed(index,url=page){
+    await seedCur(sample(),[],url);
+    const data=await ev('const pairs='+JSON.stringify(confirmedCases[index])+';const d=__rec.MACHINES.tokyoghoul,r=PlayStats.tgHanbetsu([],d),events=[],counts={},missing=[];for(const [group,hint] of pairs){let o=r.options[group].find(o=>o.h===hint);if(!o){if(!["設定5否定","設定6否定"].includes(hint))throw Error("Missing actual hint "+hint);missing.push(hint);o={k:"synthetic"+hint,l:"仮定義 "+hint,h:hint};d.edCards.cats.push(o)}if(group==="edCards")counts[o.k]=(counts[o.k]||0)+1;else if(group==="invites"||group==="over")events.push({type:"extra",extra:group==="over"?"獲得枚数示唆":"示唆",sel:{kind:group==="invites"?"inviteSet":undefined,key:o.k}});else events.push({type:"hitEnd",hit:group==="czCards"?"レミニセンス":"AT",mode:"normal",keys:{[({screens:"screen",trophies:"trophy",czCards:"czCard"})[group]]:o.k}})}return {events,counts,missing}');
+    assert.deepEqual(data.missing,index===1?['設定5否定']:index===3?['設定6否定']:[]);
+    // Persist records through the normal save path; definitions stay test-only in this page.
+    await ev('Object.assign(__rec.S.cur,'+JSON.stringify(sample(data.events,{edRuns:[{id:'confirmed',counts:data.counts}]}))+');__rec.save();__rec.render()');await settle();await open();
+  }
+  for(let i=0;i<6;i++)await test('T'+(35+i),async()=>{
+    for(const w of [360,390]){
+      await h.width(w);await prepareConfirmed(i);
+      assert.deepEqual(await ev('return [...document.querySelectorAll(".hb-confirmed strong")].map(e=>e.textContent)'),expectedConfirmed[i]);
+      assert.equal(await ev('return !!document.querySelector(".hb-confirmed")'),i!==4);
+      assert.equal((await text('#scHanbetsu')).includes('示唆が食い違っています（記録を確認してください）'),i===3);
+      await measure();await shot('confirmed-'+(i+1)+(i===1||i===3?'-synthetic':''),w);
+    }
+  });
+  await test('T41',async()=>{
+    for(let i=0;i<6;i++){
+      const outputs=[];
+      for(const url of [pre2c,page]){await prepareConfirmed(i,url);const before=await storage();await button('テキスト出力','#scHanbetsu');outputs.push(await ev('return document.querySelector("#shBody textarea").value'));await click('#shClose');assert.equal(await storage(),before)}
+      assert.equal(outputs[1],outputs[0],'pre-2c text case '+(i+1));
     }
   });
   await test('V1',async()=>{
