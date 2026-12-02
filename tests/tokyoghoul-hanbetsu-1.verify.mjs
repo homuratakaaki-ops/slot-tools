@@ -28,7 +28,7 @@ async function finishAt(){await grid('AT 終了');await button('終了する')}
 async function edit(){await click('#bUtil');await button('打ち始めの情報')}
 async function judge(label){await click('#bUtil');await button('リセット判定');await button(label)}
 async function num(selector,value){await click(selector);await click('#kpClear');for(const n of String(value))await button(n,'#kpKeys');await click('#kpOk')}
-async function g(value){await num('[data-cnt=realG]',value)}
+async function g(value){const b=await ev('return {r:__rec.S.cur.realG,l:__rec.S.cur.lcdG||0}');await num('[data-cnt=realG]',value);await button('差を保つ','#shBody');{const a=await ev('return {r:__rec.S.cur.realG,l:__rec.S.cur.lcdG||0}');assert.equal(a.r,value,'実Gが入っていない');assert.equal(a.l,Math.max(0,value+b.l-b.r),'液晶Gが差を保っていない')}}
 async function quit(){await click('#bUtil');await button('やめる・記録する');await input('#shBody input',0);await button('終了する')}
 async function note(){if(await shown('#scNote'))return;await click('#hdMenu');await button('ノートを開く')}
 async function settle(){for(let i=0;i<200;i++){if(await ev('return __rec.ready'))return;await new Promise(r=>setTimeout(r,25))}throw Error('save timeout')}

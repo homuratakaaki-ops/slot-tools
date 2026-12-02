@@ -27,7 +27,7 @@ const hit=(g=80,trig='レア役',extra={})=>({type:'hitStart',hit:'レミニセ�
 const end=(name='レミニセンス',result='失敗',extra={})=>({type:'hitEnd',hit:name,result,mode:'normal',toG:{realG:0,lcdG:0},...extra});
 function sample(events=[],extra={}){return {...structuredClone(fixture),events:events.map((e,i)=>({at:'2026-12-02T03:'+String(i).padStart(2,'0')+':00.000Z',text:e.type,id:'e'+i,...e})),...extra}}
 async function render(events=[],extra={}){await seedCur(sample(events,extra));await open()}
-async function g(value){await click('[data-cnt=realG]');await click('#kpClear');for(const n of String(value))await button(n,'#kpKeys');await click('#kpOk')}
+async function g(value){const b=await ev('return {r:__rec.S.cur.realG,l:__rec.S.cur.lcdG||0}');await click('[data-cnt=realG]');await click('#kpClear');for(const n of String(value))await button(n,'#kpKeys');await click('#kpOk');await button('差を保つ','#shBody');{const a=await ev('return {r:__rec.S.cur.realG,l:__rec.S.cur.lcdG||0}');assert.equal(a.r,value,'実Gが入っていない');assert.equal(a.l,Math.max(0,value+b.l-b.r),'液晶Gが差を保っていない')}}
 async function recordHit(){await grid('当選');await button('レミニセンス');await button('レア役');await button('当選を記録')}
 async function quit(){await click('#bUtil');await button('やめる・記録する');await input('#shBody input',0);await button('終了する');await settle()}
 async function note(){if(await shown('#scNote'))return;await click('#hdMenu');await button('ノートを開く')}
@@ -84,7 +84,7 @@ try{
     for(const row of refs)assert.equal(await text('[data-hb-reference="'+row.key+'"]'),row.ref.replace('設1:','設定1：').replace('⇔設6:',' ／ 設定6：'));
     for(const invalid of [undefined,null,{},[null],[{key:'cz100',ref:'unexpected'}],[{...refs[0],ref:'unexpected'}],[{...refs[0],ref:'設1:%⇔設6:64.4%'}]]){await back();await ev('window.CheckerConfigs.tokyo_ghoul.refRates='+JSON.stringify(invalid));await open();assert.equal(await ev('return document.querySelectorAll("[data-hb-reference]").length'),0)}
   });
-  await test('T25',async()=>{await start();await open();assert.match(await text('.hb-counts'),/通常CZ―0回/);await back();await g(80);await recordHit();await open();assert.match(await text('.hb-counts'),/通常CZ―1回/)});
+  await test('T25',async()=>{await start();await open();assert.match(await text('.hb-counts'),/通常CZ―0回/);await back();await g(80);await recordHit();await open();assert.match(await text('.hb-counts'),/通常CZ1\/80\.01回/)});
   await test('T33',async()=>{await start();await recordHit();await open();const cards=await ev('return [...document.querySelectorAll(".hb-counts .hb-card")].map(c=>[c.querySelector(".hb-number").textContent,c.querySelector(".hb-small").textContent])');assert.deepEqual(cards[0],['―','1回']);assert.deepEqual(cards[2],['―','0回']);assert.doesNotMatch(await text('.hb-counts'),/1\/0\.0/);assert.equal(await ev('return PlayStats.tgHanbetsu([__rec.S.cur],__rec.MACHINES.tokyoghoul).probabilities.cz'),0);await back()});
   await test('other-hints',async()=>{
     await start();await open();assert.match(await text('[data-hb-hints=other] summary'),/未記録/);assert.equal(await ev('return document.querySelector("[data-hb-hints=other]").open'),false);await back();
