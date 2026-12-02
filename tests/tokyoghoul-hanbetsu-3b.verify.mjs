@@ -65,7 +65,7 @@ try{
   await test('T6',async()=>{const id=await add('specialDays','第5土曜',{kind:'monthlyNthWeekday',n:5,weekday:6});await checkFilter(id,['2026-01-31'])});
   await test('T7',async()=>{const id=await add('specialDays','閏日',{kind:'yearly',month:2,day:29});await checkFilter(id,['2024-02-29'])});
   await test('T8',async()=>{const id=await add('specialDays','期間境界',{kind:'monthlyDays',days:[1,30],from:'2026-06-01',to:'2026-06-30'});await checkFilter(id,['2026-06-01','2026-06-30'])});
-  await test('T9',async()=>{const before=await ev('return JSON.stringify(await readStores(["plays","days","tagDefs","stores","imports","aliases"]))'),metaBefore=await ev('return JSON.stringify((await readStores(["meta"])).meta.filter(m=>m.key!=="dayTags"))');const id=await add('specialDays','過去の日',{kind:'date',date:'2025-07-07'});await checkFilter(id,['2025-07-07']);assert.equal(await ev('return JSON.stringify(await readStores(["plays","days","tagDefs","stores","imports","aliases"]))'),before);assert.equal(await ev('return JSON.stringify((await readStores(["meta"])).meta.filter(m=>m.key!=="dayTags"))'),metaBefore)});
+  await test('T9',async()=>{const before=await ev('return JSON.stringify(await readStores(["plays","days","tagDefs","stores","imports","aliases"]))'),metaBefore=await ev('return JSON.stringify((await readStores(["meta"])).meta.filter(m=>!["dayTags","revision"].includes(m.key)))');const id=await add('specialDays','過去の日',{kind:'date',date:'2025-07-07'});await checkFilter(id,['2025-07-07']);assert.equal(await ev('return JSON.stringify(await readStores(["plays","days","tagDefs","stores","imports","aliases"]))'),before);assert.equal(await ev('return JSON.stringify((await readStores(["meta"])).meta.filter(m=>!["dayTags","revision"].includes(m.key)))'),metaBefore)});
   await test('T10',async()=>{
     await add('shopEvents','旧店の周年',{kind:'monthlyNthWeekday',n:3,weekday:6},'旧店A',['周年']);await page('settings');await click('[data-page=aliases]');await click('[data-action=alias-kind][data-kind=shop]');
     await click('[name=alias-name][value="旧店A"]');await click('[name=alias-name][value="店A"]');await click('[data-action=alias-selected]');await field('#edit-sheet [name=representative]','店A');await click('#edit-sheet button[type=submit]');await wait('!document.querySelector("#edit-sheet").open');
@@ -76,7 +76,9 @@ try{
   await test('T13',async()=>{
     await page('settings');await click('#export');await wait('!!window.__exportBlob');const exported=await ev('return JSON.parse(await __exportBlob.text())'),expected=await stored();assert.deepEqual(exported.meta.find(m=>m.key==='dayTags').value,expected);
     await h.open('/empty');await ev('await new Promise((r,j)=>{const q=indexedDB.deleteDatabase("slot-tools-nisshi");q.onsuccess=r;q.onerror=j})');await navigate();assert.equal(await stored(),undefined);await upload(exported,true);assert.deepEqual(await stored(),expected);
-    await upload(oldExport,true);assert.deepEqual(await stored(),expected);
+  });
+  await test('T19',async()=>{
+    assert.ok(!oldExport.meta.some(m=>m.key==='dayTags'));const expected=await stored();await upload(oldExport,true);assert.deepEqual(await stored(),expected);
   });
   await test('T14',async()=>{await add('specialDays','第3土曜日',{kind:'monthlyNthWeekday',n:3,weekday:6});await navigate();await click('[data-day="2026-12-19"]');const text=await ev('return document.querySelector(".dt-detail").innerText');for(const word of ['第3土曜日','店A','旧イベント日','来店者A'])assert.ok(text.includes(word));assert.ok(!text.includes('店B'));await click('[data-dt-action=jump][data-key=shopEvents]');assert.ok(await ev('return document.querySelector("#edit-sheet").open'));await click('#edit-sheet [data-close]');assert.ok(await ev('return !!document.querySelector("#day-tags")'));await click('[data-back]');assert.equal(await ev('return document.querySelector("#app h2").textContent'),'2026-12-19');assert.ok(await ev('return !!document.querySelector(".dt-detail")'))});
   await test('T15',async()=>{await page('day-tags');await click('[data-dt-action=tab][data-key=specialDays]');await click(`[data-dt-action=edit][data-id="${monthly}"]`);assert.equal(await ev('return document.querySelector("#dt-next").textContent'),'12/11・12/22・1/11');await click('#edit-sheet [data-close]')});
@@ -113,6 +115,49 @@ try{
   await test('filter-or-and-all-machines',async()=>{
     await page('analysis');await filter('specialDay',monthly);await filter('specialDay',yearly);assert.deepEqual(await matched(),['2025-07-07','2026-02-22','2026-07-07','2026-12-11','2026-12-22']);await filter('eventTag',(await stored()).eventTags.find(t=>t.name==='旧イベント日').id);assert.deepEqual(await matched(),[]);
     await page('analysis');await filter('specialDay',monthly);await filter('machine','架空機種');assert.deepEqual(await matched(),['2026-12-11']);
+  });
+  await test('cancel-existing-sheets-no-write',async()=>{
+    await page('day-tags');const before=await storage();
+    for(const key of ['shopEvents','specialDays']){
+      await click('[data-dt-action=tab][data-key='+key+']');await click('[data-dt-action=edit][data-key='+key+']');
+      await field('#edit-sheet [name='+(key==='specialDays'?'name':'note')+']','unsaved change');await click('#edit-sheet [data-close]');assert.equal(await storage(),before);
+    }
+    await click('[data-dt-action=tab][data-key=shopEvents]');await click('[data-dt-action=tags]');await field('.dt-tags input','unsaved change');await click('#edit-sheet [data-close]');assert.equal(await storage(),before);
+  });
+  // The parent is tab B; the same-origin iframe is an independent diary (tab A).
+  for(const operation of ['special-add','special-edit','special-delete','event-edit','tag-edit'])await test('T18-'+operation,async()=>{
+    await page('day-tags');
+    const backup=await ev('return {format:"slot-tools-nisshi",version:2,ver:2,...await readStores(Object.keys(STORE_KEYS))}');
+    const expected=backup.meta.find(m=>m.key==='dayTags').value;
+    await ev('const frame=document.createElement("iframe");frame.id="restore-tab";frame.src='+JSON.stringify(diary)+';frame.style="width:390px;height:844px";document.body.append(frame)');
+    const a=code=>ev('return document.querySelector("#restore-tab").contentWindow.eval('+JSON.stringify('(async()=>{'+code+'})()')+')');
+    const aw=async code=>{for(let i=0;i<200;i++){if(await a('return '+code).catch(()=>false))return;await new Promise(r=>setTimeout(r,30))}throw Error('tab A wait '+code)};
+    const preview=async()=>{
+      await a('const i=document.querySelector("#file-restore"),dt=new DataTransfer();dt.items.add(new File(['+JSON.stringify(JSON.stringify(backup))+'],"restore.json",{type:"application/json"}));i.files=dt.files;i.dispatchEvent(new Event("change"))');
+      await aw('document.querySelector("#preview").open&&!document.querySelector("#import-confirm").disabled');
+    };
+    try{
+      await aw('typeof db!=="undefined"&&!!db&&!!document.querySelector("#app button")');await preview();
+      const revision=await ev('return metaValue("revision")');
+      if(operation==='tag-edit'){
+        await click('[data-dt-action=tags]');await field('.dt-tags input','T18 tag edit');
+      }else{
+        const key=operation==='event-edit'?'shopEvents':'specialDays';await click('[data-dt-action=tab][data-key='+key+']');
+        if(operation==='special-add'){
+          await click('[data-dt-action=add]');await field('#edit-sheet [name=name]','T18 change');await field('#edit-sheet [name=kind]','date');await field('#edit-sheet [name=date]','2026-12-03');
+        }else{
+          await click('[data-dt-action=edit][data-key='+key+']');
+          if(operation!=='special-delete')await field('#edit-sheet [name='+(key==='specialDays'?'name':'note')+']','T18 change');
+        }
+      }
+      await click(operation==='special-delete'?'#dt-delete':'#edit-sheet button[type=submit]');await wait('!document.querySelector("#edit-sheet").open');
+      const changed=await stored(),after=await storage();assert.notDeepEqual(changed,expected);
+      const nextRevision=await ev('return (await readStores(["meta"])).meta.find(m=>m.key==="revision").value');assert.notEqual(nextRevision,revision);assert.match(nextRevision,/-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      await a('document.querySelector("#import-confirm").click()');await aw('!document.querySelector("#preview").open&&!busy');
+      assert.match(await a('return document.querySelector("#notice").textContent'),/ほかのタブで記録が更新されました/);assert.equal(await storage(),after);assert.deepEqual(await stored(),changed);
+      await preview();await a('document.querySelector("#import-confirm").click()');await aw('!document.querySelector("#preview").open&&!busy');
+      assert.match(await a('return document.querySelector("#notice").textContent'),/取り込みました/);assert.deepEqual(await stored(),expected);assert.deepEqual(await a('return __errs'),[]);
+    }finally{await ev('document.querySelector("#restore-tab")?.remove()')}
   });
   await test('build-test-page',async()=>{
     for(const version of ['', '?v=20261203','?v=other-2']){const sample=source.replace(/(src="\.\.\/\.\.\/js\/(?:play-stats|tg-hanbetsu-view|day-rules)\.js)(?:\?v=[^"]*)?/g,'$1'+version),built=buildTestPage(sample);assert.ok(built.includes('day-rules-test.js'));let reversed=built.replace('<title>稼働日誌（テスト版）</title>','<title>稼働日誌</title>').replace("const DB_NAME='slot-tools-nisshi-test',","const DB_NAME='slot-tools-nisshi',");for(const name of ['play-stats','tg-hanbetsu-view','day-rules'])reversed=reversed.replace(`${name}-test.js`,`${name}.js${version}`);assert.equal(reversed,sample)}

@@ -371,7 +371,7 @@ function commitPending(){
       tx.objectStore('imports').put({id:crypto.randomUUID(),at,from:pendingCopy.batch.labels,counts:plan.counts,merged:plan.merged,candidates:plan.candidates,unconverted:totals(plan.affected).unknownCount});
       tx.objectStore('meta').put({key:'revision',value:at});
     }catch(error){tx.abort();reject(error)}};
-    tx.oncomplete=()=>resolve(resultPlan);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(changed?Error('ほかのタブで記録が更新されました。件数を確認し直してください'):tx.error||Error('保存を中断しました'));
+    tx.oncomplete=()=>resolve(resultPlan);tx.onerror=tx.onabort=()=>reject(changed?Error('ほかのタブで記録が更新されました。件数を確認し直してください'):tx.error||Error('保存を中断しました'));
   }).then(async plan=>{pending=null;$('preview').close();channel?.postMessage({type:'updated'});await refresh();notice(`取り込みました。${plan.all.length}台の記録があります。`);updateStorage()}).catch(saveFailure).finally(()=>{busy=false;$('import-confirm').disabled=false;document.querySelectorAll('[name="rec-source"]').forEach(r=>r.disabled=false)});
 }
 async function exportAll(){try{await flushDiary();const data=await readStores(Object.keys(STORE_KEYS)),blob=new Blob([JSON.stringify({format:'slot-tools-nisshi',version:2,ver:2,exportedAt:now(),...data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='nisshi-'+localDate(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(error){notice('書き出せませんでした。'+error.message)}}
@@ -663,7 +663,7 @@ function dayTagsValue(){
 async function saveDayTags(change){
   await new Promise((resolve,reject)=>{
     const tx=db.transaction('meta','readwrite'),store=tx.objectStore('meta'),req=store.get('dayTags');let failure;
-    req.onsuccess=()=>{try{const value=clone(req.result?.value??dayTagsValue());if(value.ver!==1)throw Error('この版の特定日・イベントは編集できません');change(value);store.put({key:'dayTags',value})}catch(e){failure=e;tx.abort()}};
+    req.onsuccess=()=>{try{const value=clone(req.result?.value??dayTagsValue());if(value.ver!==1)throw Error('この版の特定日・イベントは編集できません');change(value);store.put({key:'dayTags',value});store.put({key:'revision',value:now()+'-'+crypto.randomUUID()})}catch(e){failure=e;tx.abort()}};
     tx.oncomplete=resolve;tx.onerror=()=>reject(failure||tx.error);tx.onabort=()=>reject(failure||tx.error);
   });
   channel?.postMessage({type:'updated'});await refreshPhase2();render();
