@@ -331,6 +331,7 @@
       pageCard
     ],
     template:tplText,
+    refRates:RATES.map(([key,label,desc,ref])=>({key,label,desc,ref})),
     compactTemplate:tplText,
     card:{
       title:'L東京喰種',
