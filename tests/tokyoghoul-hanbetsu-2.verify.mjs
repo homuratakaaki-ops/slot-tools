@@ -84,7 +84,8 @@ try{
     for(const row of refs)assert.equal(await text('[data-hb-reference="'+row.key+'"]'),row.ref.replace('設1:','設定1：').replace('⇔設6:',' ／ 設定6：'));
     for(const invalid of [undefined,null,{},[null],[{key:'cz100',ref:'unexpected'}],[{...refs[0],ref:'unexpected'}],[{...refs[0],ref:'設1:%⇔設6:64.4%'}]]){await back();await ev('window.CheckerConfigs.tokyo_ghoul.refRates='+JSON.stringify(invalid));await open();assert.equal(await ev('return document.querySelectorAll("[data-hb-reference]").length'),0)}
   });
-  await test('T25',async()=>{await start();await open();assert.match(await text('.hb-counts'),/通常CZ―0回/);await back();await g(80);await recordHit();await open();assert.match(await text('.hb-counts'),/通常CZ1\/0\.01回/)});
+  await test('T25',async()=>{await start();await open();assert.match(await text('.hb-counts'),/通常CZ―0回/);await back();await g(80);await recordHit();await open();assert.match(await text('.hb-counts'),/通常CZ―1回/)});
+  await test('T33',async()=>{await start();await recordHit();await open();const cards=await ev('return [...document.querySelectorAll(".hb-counts .hb-card")].map(c=>[c.querySelector(".hb-number").textContent,c.querySelector(".hb-small").textContent])');assert.deepEqual(cards[0],['―','1回']);assert.deepEqual(cards[2],['―','0回']);assert.doesNotMatch(await text('.hb-counts'),/1\/0\.0/);assert.equal(await ev('return PlayStats.tgHanbetsu([__rec.S.cur],__rec.MACHINES.tokyoghoul).probabilities.cz'),0);await back()});
   await test('other-hints',async()=>{
     await start();await open();assert.match(await text('[data-hb-hints=other] summary'),/未記録/);assert.equal(await ev('return document.querySelector("[data-hb-hints=other]").open'),false);await back();
     for(const [item,label] of [['アイキャッチ','金木研'],['招待状（規定G数示唆）','今夜のディナーを楽しもう']]){await grid('示唆');await button(item);await button(label)}
