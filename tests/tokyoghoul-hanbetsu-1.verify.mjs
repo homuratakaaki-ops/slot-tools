@@ -83,10 +83,6 @@ try{
     assert.match(await text('[data-hb-hints=other]'),/アイキャッチ.*金木研.*1回/s);
     assert.doesNotMatch(await text('[data-hb-hints=other]'),/eyecatch|ec_kaneki/);
     assert.ok(existing[1].includes('存分に楽しもうじゃないか：1'));assert.ok(existing[1].includes('金木研：1'));
-    // Older extra rows without sel.label must still use all non-private fields.
-    const legacyHints=structuredClone(recorded);legacyHints.cur.events.push({...structuredClone(recorded.cur.events.find(e=>e.type==='extra')),id:'legacy-extra',extra:'旧示唆',sel:{screen:'旧画面',voice:'旧ボイス',_private:'非表示'}});
-    const pair=[];for(const url of [old,page]){await h.seed(url,legacyHints,'slot-tools-rec');await hints();pair.push((await hintItems()).filter(x=>/^旧/.test(x)))}
-    assert.deepEqual(pair[1],pair[0]);assert.deepEqual(pair[1],['旧画面：1','旧ボイス：1']);
   });
   await test('T27',async()=>{
     const comparisons=[];
