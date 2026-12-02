@@ -4009,7 +4009,7 @@ el("staleReload").addEventListener("click",()=>location.reload());
 el("staleExport").addEventListener("click",()=>dlJson({sessions:S.sessions,cur:S.cur,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,note:"このタブの内容（別タブと競合したため保存されていない分）"},"jissen-thistab-"+ymd(nowISO()).replace(/\//g,"")+".json"));
 el("storeExport").addEventListener("click",()=>dlJson({sessions:S.sessions,cur:S.cur,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY},"jissen-backup-"+ymd(nowISO()).replace(/\//g,"")+".json"));
 // 他のタブが保存したら、このタブは古い
-window.addEventListener("storage",e=>{if(definitionBlocked||storageStarting||e.key!==KEY||!e.newValue)return;try{const g=(JSON.parse(e.newValue)||{}).gen;if(typeof g==="number"&&(g>saveGen||(!saveOK&&g>=saveGen)))staleTab()}catch(x){}});
+window.addEventListener("storage",e=>{if(definitionBlocked||e.key!==KEY||!e.newValue)return;try{const g=(JSON.parse(e.newValue)||{}).gen;if(typeof g==="number"&&(g>saveGen||(!saveOK&&g>=saveGen)))staleTab()}catch(x){}});
 })();
 </script>
 </body>
