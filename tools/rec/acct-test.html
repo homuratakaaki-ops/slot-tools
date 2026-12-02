@@ -3085,24 +3085,15 @@ function showHanbetsu(sess){
   const reset=mk('div','hb-row hb-reset');reset.append(mk('span','','リセット判定'),mk('strong','',r.reset));screen.append(reset);
   const title=t=>screen.append(mk('h2','',t)),pct=(win,reach)=>reach?(100*win/reach).toFixed(1)+'%':'―';
   const hintGroups=[['screens','AT終了画面'],['trophies','トロフィー'],['invites','招待状'],['czCards','CZ終了カード'],['over','獲得枚数示唆'],['edCards','EDカード']];
-  const confirmed=new Map();
-  for(const [k] of hintGroups)for(const o of r.options[k])if(r.hints[k][o.k]>0&&/濃厚|否定/.test(o.h||'')){
-    if(!confirmed.has(o.h))confirmed.set(o.h,[]);
-    confirmed.get(o.h).push(o.l+' '+r.hints[k][o.k]+'回');
-  }
-  if(confirmed.size){const section=mk('section','hb-confirmed');section.append(mk('h2','','確定している設定'));
-    for(const [hint,items] of [...confirmed].sort((a,b)=>Number(!a[0].includes('濃厚'))-Number(!b[0].includes('濃厚')))){
-      const card=mk('div','hb-card');card.append(mk('strong','',hint),mk('div','hb-small',items.join(' ／ ')));section.append(card);
+  const confirmed=PlayStats.tgConfirmedSettings(r);
+  if(confirmed.rows.length){const section=mk('section','hb-confirmed');section.append(mk('h2','','確定している設定'));
+    if(confirmed.conflict)section.append(mk('div','','示唆が食い違っています（記録を確認してください）'));
+    for(const {hint,items} of confirmed.rows){
+      const card=mk('div','hb-card');card.append(mk('strong','',hint),mk('div','hb-small',items.map(x=>x.label+' '+x.count+'回').join(' ／ ')));section.append(card);
     }screen.append(section);
   }
   title('主要実戦データ');const counts=mk('div','hb-counts');
   for(const [k,label] of [['cz','通常CZ'],['upperCz','上位CZ'],['at','AT初当たり']]){const card=mk('div','hb-card',label);card.append(mk('span','hb-number',r.probabilities[k]==null||r.probabilities[k]===0?'―':'1/'+r.probabilities[k].toFixed(1)),mk('div','hb-small',r.counts[k]+'回'));if(r.probabilityExcluded)card.append(mk('div','hb-small','G数が合わない記録'+r.probabilityExcluded+'件は確率から除外'));counts.append(card)}screen.append(counts);
-  title('CZ成功率');for(const [name,c] of Object.entries(r.czRate)){
-    const card=mk('div','hb-card'),row=mk('div','hb-row'),right=mk('div'),reach=c.success+c.failure;
-    right.append(mk('strong','hb-number',c.count?pct(c.success,reach):'未実施'));if(c.count)right.append(mk('div','hb-small',c.success+'/'+reach+'回'));
-    row.append(mk('span','',name),right);card.append(row);const bar=mk('div','hb-bar'),fill=mk('span');fill.style.width=(reach?100*c.success/reach:0)+'%';bar.append(fill);card.append(bar);
-    if(c.unknown)card.append(mk('div','hb-small','不明'+c.unknown+'回'));screen.append(card);
-  }
   title('設定差のある項目');const refs=loadHanbetsuReferences();
   for(const [k,label] of [['weakCherryCz','精神世界中の弱🍒CZ当選率'],['spirit33','精神世界の残り30G選択率'],['atReturn','AT引き戻し当選率'],['cz100','100G以内のCZ以上当選率']]){
     const c=r.rates[k],card=mk('div','hb-card'),line=mk('div','hb-row');card.dataset.hbRate=k;card.append(mk('div','',label));line.append(mk('strong','hb-number',pct(c.win,c.reach)),mk('span','hb-small',c.recorded?c.win+'/'+c.reach+'回':'未記録'));card.append(line);

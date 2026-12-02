@@ -229,11 +229,42 @@
     out.hitHistory.sort((a,b)=>new Date(a.at)-new Date(b.at));out.trophyHistory.sort((a,b)=>new Date(a.at)-new Date(b.at));
     return out;
   }
+  // Display-only interpretation; aggregate counts and checker exports remain unchanged.
+  function tgConfirmedSettings(result){
+    const all=63,groups=['screens','trophies','invites','czCards','over','edCards'],byHint=new Map();
+    for(const group of groups)for(const o of result.options[group]||[]){
+      const n=result.hints[group]?.[o.k]||0,hint=o.h||'';if(n<1)continue;
+      let mask,denied=null,m;
+      if((m=/^設定([1-6])以上濃厚$/.exec(hint)))mask=all&~((1<<(Number(m[1])-1))-1);
+      else if(/^設定6濃厚(?:（[^）]*）|\([^)]*\))?$/.test(hint))mask=32;
+      else if(hint==='偶数設定濃厚')mask=42;
+      else if((m=/^設定([1-6])否定$/.exec(hint)))denied=Number(m[1]);
+      else continue;
+      if(!byHint.has(hint))byHint.set(hint,{hint,mask,denied,items:[]});
+      byHint.get(hint).items.push({label:o.l,count:n});
+    }
+    const entries=[...byHint.values()],likely=entries.filter(x=>x.denied===null),denials=entries.filter(x=>x.denied!==null).sort((a,b)=>a.denied-b.denied);
+    const intersection=likely.reduce((mask,x)=>mask&x.mask,all);
+    const remaining=denials.reduce((mask,x)=>mask&~(1<<(x.denied-1)),intersection),conflict=remaining===0;
+    // Minimum cardinality first, definition order breaks ties deterministically.
+    let chosen=[];
+    if(conflict)chosen=likely;
+    else if(likely.length){
+      const search=(size,start,mask,rows)=>{
+        if(!size)return mask===intersection?rows:null;
+        for(let i=start;i<=likely.length-size;i++){const found=search(size-1,i+1,mask&likely[i].mask,[...rows,likely[i]]);if(found)return found}
+        return null;
+      };
+      for(let size=1;size<=likely.length;size++){const found=search(size,0,all,[]);if(found){chosen=found;break}}
+    }
+    const rows=[...chosen,...denials.filter(x=>conflict||!likely.length||(intersection&(1<<(x.denied-1))))];
+    return {conflict,rows:rows.map(({hint,items})=>({hint,items}))};
+  }
   function tgCheckerState(result){
     const keys={screens:['kaneki','amonMado','suzuyaShinohara','rize','fueguchi','yomoItoriUta','kanekiKirishima','anteiku'],trophies:['bronze','silver','gold','ghoul','rainbow'],invites:['evenDinner','strangeScent','bookworm','booksGood','sorry','enjoy','specialNight'],czCards:['suzuya','owl','arima'],over:['o456','o666','o1000m7'],edCards:['edWhiteW','edWhiteS','edBlueW','edBlueS','edRedW','edRedS','edBrz1','edBrz2','edBrz3','edBrz4','edSilver','edGold4','edGold5','edRainbow']};
     return {games:0,...Object.fromEntries(Object.entries(keys).map(([group,ks])=>[group,Object.fromEntries(ks.map(k=>[k,result.hints[group]?.[k]||0]))])),rates:Object.fromEntries(['weakCherryCz','atReturn','cz100'].flatMap(k=>[[k+'r',result.rates[k].reach],[k+'w',result.rates[k].win]])),spirit:{...result.spirit},hits:{...result.hits},img:null,iconChoice:null};
   }
-  const api={enabled,defs,defFor,extract,aggregate,czRows,effectiveSetup,importConfirmed,hitMarks,tgHanbetsu,tgCheckerState};
+  const api={enabled,defs,defFor,extract,aggregate,czRows,effectiveSetup,importConfirmed,hitMarks,tgHanbetsu,tgCheckerState,tgConfirmedSettings};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.PlayStats=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
