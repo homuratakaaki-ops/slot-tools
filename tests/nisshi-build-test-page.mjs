@@ -10,8 +10,8 @@ export function buildTestPage(source) {
   for (const [from, to, count] of [
     ['<title>稼働日誌</title>', '<title>稼働日誌（テスト版）</title>', 1],
     ["const DB_NAME='slot-tools-nisshi',", "const DB_NAME='slot-tools-nisshi-test',", 1],
-    ['<script src="../../js/play-stats.js?v=20261202b"></script>', '<script src="../../js/play-stats-test.js"></script>', 1],
-    ['<script src="../../js/tg-hanbetsu-view.js"></script>', '<script src="../../js/tg-hanbetsu-view-test.js"></script>', 1],
+    ['<script src="../../js/play-stats.js?v=20261203"></script>', '<script src="../../js/play-stats-test.js"></script>', 1],
+    ['<script src="../../js/tg-hanbetsu-view.js?v=20261203"></script>', '<script src="../../js/tg-hanbetsu-view-test.js"></script>', 1],
   ]) {
     assert.equal(source.split(from).length - 1, count, `置換数: ${from}`);
     source = source.replaceAll(from, to);
