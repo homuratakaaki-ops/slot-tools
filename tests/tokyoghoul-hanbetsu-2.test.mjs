@@ -45,3 +45,18 @@ test('legacy labels, corrected ED totals and corresponding hit ends',()=>{
   const r=stats.tgHanbetsu([{...s([hit(10),hit(20),end('レミニセンス',{result:'成功',sel:{czCard:'鈴屋什造'}}),end('AT',{sel:{screen:'金木研',trophy:'金'},totalG:1024})]),edRuns:[{counts:{edWhiteW:2,edGold4:1}}]}],def);
   assert.deepEqual(r.czRate['レミニセンス'],{count:2,success:1,failure:0,unknown:1});assert.equal(r.hints.trophies.gold,1);assert.equal(r.hints.czCards.suzuya,1);assert.equal(r.hints.edCards.edWhiteW,2);assert.equal(r.trophyHistory[0].totalG,1024);
 });
+
+test('otherHints uses menu definitions, merges sessions, excludes setting hints and never exports',()=>{
+  const menu=def.extras.find(x=>x.type==='menu'&&x.label==='示唆'),extended=structuredClone(def);
+  extended.extras.find(x=>x.type==='menu'&&x.label==='示唆').items.push({kind:'future',label:'追加項目',groups:[{key:'v',options:[{k:'futureKey',l:'追加選択肢'}]}]});
+  const extra=(kind,key,label)=>({type:'extra',extra:'示唆',sel:{kind,key,label}});
+  const events=[extra('eyecatch','ec_kaneki'),extra('inviteG','ivg_dinner'),extra('inviteSet','enjoy'),extra('future','futureKey'),{type:'extra',extra:'アイキャッチ',sel:{v:'金木研',_key_v:'ec_kaneki'}},{type:'extra',extra:'ゲーム数前兆',sel:{v:menu.items.find(x=>x.kind==='zenchouG').groups[0].options[0].l}},extra('unknown','ec_kaneki'),{type:'extra',extra:'無関係',sel:{kind:'eyecatch',key:'ec_kaneki'}}];
+  const before=JSON.stringify(events),r=stats.tgHanbetsu([s(events),s([extra('eyecatch',undefined,'金木研')])],extended);
+  assert.equal(r.otherHints.find(x=>x.label==='アイキャッチ').counts['金木研'],3);
+  assert.equal(r.otherHints.find(x=>x.label==='招待状（規定G数示唆）').counts['今夜のディナーを楽しもう'],1);
+  assert.equal(r.otherHints.find(x=>x.label==='追加項目').counts['追加選択肢'],1);
+  assert.equal(Object.values(r.otherHints.find(x=>x.label==='ゲーム数前兆').counts)[0],1);
+  assert.ok(!r.otherHints.some(x=>x.label==='招待状（設定示唆）'));assert.equal(r.hints.invites.enjoy,1);
+  assert.ok(!Object.hasOwn(stats.tgCheckerState(r),'otherHints'));assert.equal(JSON.stringify(events),before);
+  assert.ok(stats.tgHanbetsu([],def).otherHints.every(x=>Object.keys(x.counts).length===0));
+});

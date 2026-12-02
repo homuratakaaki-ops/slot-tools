@@ -160,8 +160,11 @@
       czCards:def.hits?.find(h=>h.label==='レミニセンス')?.czEnd?.groups?.find(g=>g.key==='czCard')?.options||[],
       over:atDef?.overPick?.options||[],edCards:def.edCards?.cats||[]
     };
+    const hintMenu=def.extras?.find(x=>x.type==='menu'&&x.label==='示唆');
+    const otherItems=(hintMenu?.items||[]).filter(x=>x.kind!=='inviteSet');
+    const otherHints=otherItems.map(item=>({label:item.label,counts:{}}));
     const rate=()=>({win:0,reach:0,recorded:false});
-    const out={sessions:rows.length,reset:({resetConfirmed:'リセット確認済み',resetGuess:'リセット推定',resetNoAt:'リセット後・AT未当選（途中から）',keepConfirmed:'据え置き確認',unknown:'不明'})[rows[0]?.setup?.seatState]||'未入力',counts:{cz:0,upperCz:0,at:0},czRate:{'レミニセンス':count(),'大喰いの利世':count()},rates:{weakCherryCz:rate(),spirit33:rate(),atReturn:rate(),cz100:{...rate(),winFixed:0,reachFixed:0}},hints:Object.fromEntries(Object.entries(options).map(([k,v])=>[k,Object.fromEntries(v.map(o=>[o.k,0]))])),options,spirit:{g13:0,g23:0,g33:0},hits:{hitCz:0,hitHighCz:0,hitEpisode:0,hitDirect:0},trophyHistory:[],hitHistory:[],summaryLines:[]};
+    const out={otherHints,sessions:rows.length,reset:({resetConfirmed:'リセット確認済み',resetGuess:'リセット推定',resetNoAt:'リセット後・AT未当選（途中から）',keepConfirmed:'据え置き確認',unknown:'不明'})[rows[0]?.setup?.seatState]||'未入力',counts:{cz:0,upperCz:0,at:0},czRate:{'レミニセンス':count(),'大喰いの利世':count()},rates:{weakCherryCz:rate(),spirit33:rate(),atReturn:rate(),cz100:{...rate(),winFixed:0,reachFixed:0}},hints:Object.fromEntries(Object.entries(options).map(([k,v])=>[k,Object.fromEntries(v.map(o=>[o.k,0]))])),options,spirit:{g13:0,g23:0,g33:0},hits:{hitCz:0,hitHighCz:0,hitEpisode:0,hitDirect:0},trophyHistory:[],hitHistory:[],summaryLines:[]};
     const addHint=(group,key,label)=>{const k=key||options[group].find(o=>o.l===label)?.k;if(k)out.hints[group][k]=(out.hints[group][k]||0)+1};
     for(const s of rows){
       const events=s.events||[],marks=hitMarks(events,{...s.setup,startRealG:s.startRealG});
@@ -196,6 +199,14 @@
         }
         if(e.type==='hitEnd'&&defs.tokyoghoul.cz.includes(e.hit))addHint('czCards',e.keys?.czCard,e.sel?.czCard);
         if(e.type==='extra'){
+          // Current menu: extra=menu label, sel={kind,key,label}; legacy: item label and group fields.
+          const itemIndex=otherItems.findIndex(item=>e.extra===item.label||(e.extra===hintMenu?.label&&e.sel?.kind===item.kind));
+          if(itemIndex>=0){
+            const item=otherItems[itemIndex],group=item.groups?.[0],sel=e.sel||{};
+            const key=sel.key??sel['_key_'+group?.key],label=sel.label??sel[group?.key];
+            const option=group?.options?.find(o=>key!=null?o.k===key:o.l===label);
+            if(option){const counts=otherHints[itemIndex].counts;counts[option.l]=(counts[option.l]||0)+1}
+          }
           if(e.sel?.kind==='inviteSet')addHint('invites',e.sel.key,e.sel.label);
           if(e.extra==='獲得枚数示唆')addHint('over',e.sel?.key,e.sel?.label);
           if(e.extra==='精神世界'){

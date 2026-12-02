@@ -3106,6 +3106,10 @@ function showHanbetsu(sess){
     if(!total)detail.append(mk('div','hb-small','未記録'));
     for(const o of opts){const row=mk('div','hb-hint'+(/濃厚|否定/.test(o.h||'')?' hb-strong':'')),line=mk('div','hb-row'),n=values[o.k]||0,excluded=['none','unseen'].includes(o.k)||['なし','見逃した','未入力'].includes(o.l);line.append(mk('span','',o.l),mk('span','',n+'回'+(!excluded&&denom?' ('+pct(n,denom)+')':'')));row.append(line);if(o.h)row.append(mk('div','hb-small',o.h));detail.append(row)}screen.append(detail);
   }
+  const other=mk('details'),otherHead=mk('summary'),otherTotal=r.otherHints.reduce((n,item)=>n+Object.values(item.counts).reduce((a,b)=>a+b,0),0);
+  other.dataset.hbHints='other';otherHead.append(mk('span','','その他の示唆'),mk('span','hb-small',otherTotal?'計'+otherTotal+'回':'未記録'));other.append(otherHead);
+  if(!otherTotal)other.append(mk('div','hb-small','未記録'));
+  for(const item of r.otherHints){if(!Object.keys(item.counts).length)continue;other.append(mk('h3','',item.label));for(const [label,n] of Object.entries(item.counts)){const row=mk('div','hb-row hb-hint');row.append(mk('span','',label),mk('span','',n+'回'));other.append(row)}}screen.append(other);
   if(r.trophyHistory.length){title('トロフィーの履歴');const table=mk('table'),thead=mk('thead'),tr=mk('tr');tr.append(mk('th','','当日総回転数'),mk('th','','トロフィー'));thead.append(tr);table.append(thead);const body=mk('tbody');for(const h of r.trophyHistory){const row=mk('tr');row.append(mk('td','',h.totalG==null?'―':h.totalG.toLocaleString('ja-JP')+'G'),mk('td','',h.trophy));body.append(row)}table.append(body);screen.append(table)}
   title('当選履歴');const history=mk('div');history.dataset.hbHistory='';
   for(const h of r.hitHistory){const card=mk('div','hb-card'),line=mk('div','hb-row'),name=mk('div');if(h.mark.reset)name.append(mk('span','hb-mark',h.mark.reset));name.append(h.hit);
