@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import {harness,root} from './rec-tokyoghoul.verify.mjs';
 const rec='/tools/rec/index.html',oldRec='/base/tools/rec/index.html',diary='/tools/nisshi/index.html',oldDiary='/base/tools/nisshi/index.html';
@@ -8,6 +9,8 @@ const base=file=>execFileSync('git',['-c','safe.directory='+root,'show','e6daf02
 const adapter='<script>\n(()=>{const S={},storageStarting=false,flushBusy=false,save=null,render=null,showSetup=null,showNote=null,toEnvelope=null,validSession=null,fixSession=null,profit=null,MACHINES={},recordSummary=null,edTotals=null;\n})();\n</script>';
 const h=await harness({['/tools/nisshi/']:fs.readFileSync(path.join(root,diary),'utf8').replaceAll('\n})();\n</script>','\n})(); \n</script>')+adapter,[rec]:fs.readFileSync(path.join(root,rec),'utf8'),[oldRec]:base('tools/rec/index.html'),[oldDiary]:base('tools/nisshi/index.html').replaceAll('\n})();\n</script>','\n})(); \n</script>')+adapter},'hanbetsu-3a');
 const {ev,click,input,button,send}=h,results=[],shots=process.env.TG_HANBETSU3A_SHOTS||path.join(root,'scratchpad/tokyoghoul-hanbetsu-3a-compare');fs.mkdirSync(shots,{recursive:true});
+const shotPrefix='addition-'+Date.now()+'-';
+await send('Page.addScriptToEvaluateOnNewDocument',{source:"const RealDate=Date;window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:['2026-12-02T12:00:00Z']))}static now(){return 1796212800000}};"});
 const wait=async code=>{for(let i=0;i<200;i++){if(await ev('return '+code).catch(()=>false))return;await new Promise(r=>setTimeout(r,30))}throw Error('wait '+code)};
 async function navigate(url){await h.open('/empty');const origin=await ev('return location.origin');await send('Page.navigate',{url:origin+url});await wait('typeof db!=="undefined"&&!!db&&!!document.querySelector("#app button")')}
 async function analyze(url=diary,machine='L東京喰種'){await navigate(url);await click('[data-page=analysis]');await click('[data-filter-toggle]');if(machine){await input('#machine-search',machine);await click('[data-filter=machine][value='+JSON.stringify(machine)+']')}await click('[data-filter-toggle]')}
@@ -19,7 +22,7 @@ const fresh=()=>({sessions:[],cur:null,settings:{lend:46},stores:[],entries:[],l
 async function settle(){await wait('__rec.ready')}
 async function storage(){return ev(`const data={local:Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])),dbs:[]};for(const info of (await indexedDB.databases()).sort((a,b)=>a.name.localeCompare(b.name))){const db=await new Promise((r,j)=>{const q=indexedDB.open(info.name);q.onsuccess=()=>r(q.result);q.onerror=j}),stores={};for(const name of [...db.objectStoreNames]){stores[name]=await new Promise((r,j)=>{const q=db.transaction(name,'readonly').objectStore(name).getAll();q.onsuccess=()=>r(q.result);q.onerror=j})}db.close();data.dbs.push({name:info.name,stores})}return JSON.stringify(data)`) }
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
-async function shot(name,selector){await ev('await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');const clip=await ev(`const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height,scale:1}`);const image=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip});fs.writeFileSync(path.join(shots,name+'.png'),Buffer.from(image.data,'base64'))}
+async function shot(name,selector){await ev('await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');const clip=await ev(`const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height,scale:1}`);const image=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip});fs.writeFileSync(path.join(shots,shotPrefix+name+'.png'),Buffer.from(image.data,'base64'))}
 let fixture,rows,recText;
 const hit=(hit='レミニセンス',trig='レア役')=>({type:'hitStart',hit,trig,realG:100,lcdG:100});
 const end=(hit='レミニセンス',result='失敗',extra={})=>({type:'hitEnd',hit,result,mode:'normal',toG:{realG:0,lcdG:0},...extra});
@@ -36,6 +39,17 @@ try{
       await click('#scHanbetsu .hb-output');const output=await ev('return document.querySelector("#shBody textarea").value');if(recText)assert.equal(output,recText);recText=output;await click('#shClose');assert.equal(await storage(),before);
       for(const width of [360,390]){await h.width(width);const height=await ev('return document.querySelector("#scHanbetsu").scrollHeight');await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});await shot((url===rec?'rec-after':'rec-before')+'-'+width,'#scHanbetsu');await h.width(width)}
     }assert.equal(dom[0],dom[1]);
+  });
+  await test('A1-definition',async()=>{
+    const html=execFileSync('git',['-c','safe.directory='+root,'show','04b2046:tools/rec/index.html'],{encoding:'utf8'}),start=html.indexOf('const MACHINES=');
+    const old=vm.runInNewContext(html.slice(start,html.indexOf('\n};',start)+3)+';MACHINES.tokyoghoul');
+    assert.equal(await ev('return JSON.stringify(__rec.MACHINES.tokyoghoul)'),JSON.stringify(old));
+    assert.equal(await ev('return __rec.MACHINES.tokyoghoul===SlotToolsDefs.tokyoghoul&&TgHanbetsuView.definition===SlotToolsDefs.tokyoghoul'),true);
+  });
+  await test('A1-storage-export',async()=>{
+    const exports=[],stored=[];
+    for(const url of [oldRec,rec]){await seedRec(url);await click('#scHanbetsu .hb-back');await click('#hdMenu');await button('ノートを開く');await click('#nExpJson');exports.push(await ev('return document.querySelector("#shBody textarea").value'));stored.push(await storage());await click('#shClose')}
+    assert.equal(exports[0],exports[1]);assert.equal(stored[0],stored[1]);
   });
   await importRows();
   await test('V1',async()=>{for(const machine of ['架空機種','L東京喰種']){const surfaces=[];for(const url of [oldDiary,diary]){await analyze(url,machine);const before=await storage();const data=[];if(machine==='L東京喰種')for(const key of ['overview','detail','history']){await tab(key);data.push(await ev('return document.querySelector(".stats-content").innerHTML'))}data.push(await ev('return [...document.querySelectorAll("#app>.table-wrap")].map(x=>x.innerHTML).join("\\n")'));assert.equal(await storage(),before);surfaces.push(data)}assert.deepEqual(surfaces[0],surfaces[1])}});
@@ -54,6 +68,45 @@ try{
   await test('T12',async()=>{await navigate(diary);await ev(`await mutate(d=>{const p=d.plays.find(p=>p.sourceId==='3a-a10');p.raw.realG=0;p.events=[{type:'hitStart',hit:'AT',trig:'レア役',realG:0,lcdG:0}];p.raw.events=p.events});`);await analyze();await filter('shop','店A');await click('[data-stats-toggle]');await click('[data-stats-filter=seatState][value=resetConfirmed]');assert.equal(await ev('return document.querySelector("[data-stat=at]").textContent'),'―');await importRows()});
   await test('T13',async()=>{await seedRec();await button('過去データ分析（稼働日誌）','#scHanbetsu');await wait('!!document.querySelector("[data-hb-unit=dai]")');assert.equal(await ev('return location.search'),'');assert.equal(await ev('return document.querySelector("[data-stats-tab=hanbetsu]").getAttribute("aria-pressed")'),'true');assert.equal(await ev('return document.querySelector("[data-hb-unit=dai]").getAttribute("aria-pressed")'),'true');const g=await groups();assert.equal(g.length,1);assert.match(g[0],/店A ／ 100/)});
   await test('T14',async()=>{await all();await filter('shop','店A');await hb('dai','100');await click('.hb-view .hb-output');assert.equal(await ev('return document.querySelector("[aria-label=テキスト出力]").value'),recText);await click('[data-hb-close]')});
+  await test('A4-ED-note',async()=>{
+    await all();assert.doesNotMatch(await text(),/EDの内訳が無い記録/);
+    await ev("await mutate(d=>{delete d.plays.find(p=>p.sourceId==='3a-a10').raw.edRuns})");await all();await click('[data-hb-hints=edCards]>summary');
+    assert.match(await ev('return document.querySelector("[data-hb-hints=edCards]").innerText'),/EDの内訳が無い記録1件/);
+    await importRows();await all();assert.doesNotMatch(await text(),/EDの内訳が無い記録/);
+  });
+  await test('A2-calendar',async()=>{
+    const evidence=[];
+    for(const width of [360,390]){await h.width(width);await all();await click('[data-hb-conditions]>summary');
+      const layout=await ev('return ["days","digits"].map(key=>{const labels=[...document.querySelectorAll(".hb-filter-"+key+" label")];return {key,rects:labels.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right}})}})');
+      for(const {key,rects} of layout){const cols=key==='days'?7:5;assert.equal(rects.filter(r=>r.y===rects[0].y).length,cols);for(const r of rects){assert.ok(r.width>=44&&r.height>=44,JSON.stringify(r));assert.ok(r.x>=0&&r.right<=width,JSON.stringify(r))}for(let i=cols;i<rects.length;i++)assert.ok(rects[i].y>rects[i-cols].y)}
+      assert.ok(await ev('return document.documentElement.scrollWidth<=innerWidth'));await shot('conditions-'+width,'#tg-hanbetsu');evidence.push({width,layout});
+    }fs.writeFileSync(path.join(shots,shotPrefix+'calendar.json'),JSON.stringify(evidence,null,2));
+  });
+  await test('A1-missing-definition',async()=>{
+    await send('Network.enable');await send('Network.setBlockedURLs',{urls:['*js/defs/tokyoghoul.js*']});
+    try{
+      await h.seed(rec,fresh(),'slot-tools-rec');assert.equal(await ev('return [...document.querySelectorAll("#stMachines button")].find(b=>b.textContent==="東京喰種").disabled'),true);assert.match(await ev('return document.querySelector("#stMachines").innerText'),/機種の定義を読み込めませんでした/);
+      await input('#stMachine','東京喰種');assert.equal(await ev('return [...document.querySelectorAll("#stCandidates button")].filter(b=>b.textContent.includes("東京喰種")).every(b=>b.disabled)'),true);await click('#stStart');assert.equal(await ev('return __rec.S.cur'),null);assert.match(await ev('return document.querySelector("#scSetup").innerText'),/機種の定義を読み込めませんでした/);
+      await all();assert.match(await text(),/機種の定義を読み込めませんでした/);
+    }finally{await send('Network.setBlockedURLs',{urls:[]})}
+  });
+  await test('A1-existing-record-audit',async()=>{
+    const audit=[];
+    for(const mode of ['cur','note']){
+      const data={...fresh(),cur:mode==='cur'?fixture:null,sessions:mode==='note'?[{...fixture,endAt:'2026-12-10T08:00:00Z'}]:[]};
+      const runs=[];
+      for(const blocked of [false,true]){await send('Network.setBlockedURLs',{urls:blocked?['*js/defs/tokyoghoul.js*']:[]});
+        try{await h.seed(rec,data,'slot-tools-rec');await settle();if(mode==='note'){await click('#hdMenu');await button('ノートを開く');await click('#nList details>summary')}
+          const loaded=await ev('return JSON.stringify('+ (mode==='cur'?'__rec.S.cur':'__rec.S.sessions[0]') +')');
+          const stored=await storage();
+          const ui=await ev('return document.querySelector('+JSON.stringify(mode==='cur'?'#scMain':'#nList')+').innerText');
+          const envelope=await ev('return __rec.toEnvelope('+ (mode==='cur'?'__rec.S.cur':'__rec.S.sessions[0]') +')');
+          runs.push({blocked,loaded,stored,ui,envelope,errors:await ev('return __errs')});
+        }finally{await send('Network.setBlockedURLs',{urls:[]})}
+      }
+      audit.push({mode,stateEqual:runs[0].loaded===runs[1].loaded,storageEqual:runs[0].stored===runs[1].stored,runs});
+    }fs.writeFileSync(path.join(shots,shotPrefix+'missing-definition-audit.json'),JSON.stringify(audit,null,2));
+  });
   await test('T15',async()=>{const measurements=[];for(const width of [360,390]){await h.width(width);await all();await click('[data-hb-conditions]>summary');for(const key of ['all','shop','dai','date']){await unit(key);if(!await ev('return [...document.querySelectorAll("[data-hb-band-toggle]")].find(x=>x.dataset.hbBandToggle==="1000").getAttribute("aria-expanded")==="true"'))await click('[data-hb-band-toggle="1000"]');await ev('document.querySelectorAll(".hb-view details>summary").forEach(x=>x.click())');await shot('diary-'+key+'-'+width,'#tg-hanbetsu');const m=await ev('const s=document.querySelector("#tg-hanbetsu");return {width:innerWidth,scroll:document.documentElement.scrollWidth,small:[...s.querySelectorAll("button,summary,input:not([type=checkbox]),select,.filter-checks label")].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<44).map(e=>e.outerHTML),table:s.querySelector(".hb-list")?{wrap:s.querySelector(".hb-list").parentElement.clientWidth,scroll:s.querySelector(".hb-list").parentElement.scrollWidth,sticky:getComputedStyle(s.querySelector(".hb-list th")).position}:null}');assert.ok(m.scroll<=width);assert.deepEqual(m.small,[]);if(m.table){assert.ok(m.table.scroll>m.table.wrap);assert.equal(m.table.sticky,'sticky')}measurements.push(m)}}fs.writeFileSync(path.join(shots,'measurements.json'),JSON.stringify(measurements,null,2))});
 }finally{fs.writeFileSync(path.join(shots,'results.json'),JSON.stringify(results,null,2));await h.close()}
 if(results.some(r=>!r.ok))process.exitCode=1;

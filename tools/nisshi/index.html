@@ -50,6 +50,13 @@ textarea{width:100%;min-height:110px;font:inherit;color:inherit;background:var(-
 #tg-hanbetsu .hb-view .hb-mark{color:var(--accent);border:1px solid var(--accent);padding:1px 4px;margin-right:6px;border-radius:4px}
 #tg-hanbetsu .hb-view .hb-output{width:100%;margin-top:20px;border-color:var(--accent);color:var(--accent)}
 #tg-hanbetsu{--ok:var(--positive);--hot:var(--negative);overflow-wrap:anywhere;min-width:0}#tg-hanbetsu .hb-units{flex-wrap:wrap;margin:12px 0}#tg-hanbetsu input,#tg-hanbetsu select{max-width:100%;min-width:0}#tg-hanbetsu .hb-list{min-width:1100px}#tg-hanbetsu .hb-list th:first-child{position:sticky;left:0;background:var(--panel);z-index:1;min-width:110px;max-width:170px;white-space:normal}#tg-hanbetsu .hb-list button{width:100%;white-space:normal}#tg-hanbetsu tr[data-hb-row],#tg-hanbetsu tr[data-hb-band]{cursor:pointer}#tg-hanbetsu .hb-bands{min-width:420px}#tg-hanbetsu button,#tg-hanbetsu summary,#tg-hanbetsu select,#tg-hanbetsu input:not([type=checkbox]){min-height:44px}#tg-hanbetsu .filter-checks label{min-height:44px}
+#tg-hanbetsu .hb-filter-days,#tg-hanbetsu .hb-filter-digits{padding:0;border:0;margin:12px 0}
+#tg-hanbetsu .hb-filter-days .filter-checks{grid-template-columns:repeat(7,minmax(44px,1fr));gap:0}
+#tg-hanbetsu .hb-filter-digits .filter-checks{grid-template-columns:repeat(5,minmax(44px,1fr));gap:0}
+#tg-hanbetsu :is(.hb-filter-days,.hb-filter-digits) .check{position:relative;justify-content:center;min-width:44px;min-height:44px;gap:0;border:1px solid var(--line);border-radius:6px}
+#tg-hanbetsu :is(.hb-filter-days,.hb-filter-digits) input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+#tg-hanbetsu :is(.hb-filter-days,.hb-filter-digits) .check:has(input:checked){background:var(--panel2);border-color:var(--accent);color:var(--accent)}
+#tg-hanbetsu :is(.hb-filter-days,.hb-filter-digits) .check:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
 </style>
 </head>
 <body><div class="shell"><header><h1>稼働日誌</h1><small>UI nisshi3</small></header><div id="notice" role="status"></div><main id="app"><p>記録を読み込んでいます…</p></main></div>
@@ -59,6 +66,7 @@ textarea{width:100%;min-height:110px;font:inherit;color:inherit;background:var(-
 <script src="../../js/machine-master.js?v=20261127"></script>
 <script src="../../js/play-stats.js?v=20261202b"></script>
 <script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>
+<script src="../../js/defs/tokyoghoul.js"></script>
 <script src="../../js/tg-hanbetsu-view.js"></script>
 <script>
 'use strict';
@@ -712,10 +720,11 @@ function hbMatches(p,f){
 }
 function hbSessions(rows){return rows.map(p=>({...p.raw,events:p.events||[],setup:PlayStats.effectiveSetup(p),startAt:p.startAt,shop:p.shop,dai:p.dai}))}
 function hbAnalysis(list,confirmed){
+  if(!TgHanbetsuView.definition){hbContext=null;return '<section id="tg-hanbetsu">機種の定義を読み込めませんでした</section>'}
   const f=hbState(),fixed=new Set(confirmed.map(r=>String(r.sessionId))),rows=list.filter(p=>PlayStats.defFor(p)?.id==='tokyoghoul'&&!fixed.has(String(p.sourceId))&&hbMatches(p,f));
   const manual=confirmed.filter(r=>hbMatches(list.find(p=>String(p.sourceId)===String(r.sessionId))||r,f)).length;
   const sessions=hbSessions(rows),def=TgHanbetsuView.definition,opts={segment:f.segment},result=items=>PlayStats.tgHanbetsu(hbSessions(items),def,opts);
-  const checks=(key,values)=>`<fieldset><legend>${({days:'日にち',digits:'日の一の位',weekdays:'曜日'})[key]}</legend><div class="filter-checks">${values.map(([v,l])=>`<label class="check"><input type="checkbox" data-hb-filter="${key}" value="${v}" ${f[key]?.includes(String(v))?'checked':''}>${l}</label>`).join('')}</div></fieldset>`;
+  const checks=(key,values)=>`<fieldset class="hb-filter-${key}"><legend>${({days:'日にち',digits:'日の一の位',weekdays:'曜日'})[key]}</legend><div class="filter-checks">${values.map(([v,l])=>`<label class="check"><input type="checkbox" data-hb-filter="${key}" value="${v}" ${f[key]?.includes(String(v))?'checked':''}>${l}</label>`).join('')}</div></fieldset>`;
   const unitLabels={all:'全部',shop:'店ごと',dai:'店・台番号ごと',date:'日付ごと'},segments={all:'全体',reset:'初回ATまで',after:'それ以降'},week=['日','月','火','水','木','金','土'];
   const chips=[];if(f.from||f.to)chips.push((f.from||'')+'〜'+(f.to||''));for(const [key,label] of [['days','日にち'],['digits','日の一の位'],['weekdays','曜日']])if(f[key]?.length)chips.push(label+'：'+f[key].map(v=>key==='weekdays'?week[v]:v).join('・'));if(page.filters?.shop?.length===1&&f.dai)chips.push('台番号：'+f.dai);if(f.segment!=='all')chips.push(segments[f.segment]);
   let html=`<section id="tg-hanbetsu">${page.hbEntry?'<p class="muted">記録ツールの新しい記録は、日誌に取り込んでから反映されます</p>':''}${manual?`<p>手集計の${manual}台は含みません（出来事の記録が無いため）</p>`:''}${chips.length?`<div class="stats-conditions">${chips.map(c=>`<span>${esc(c)}</span>`).join(' ／ ')}</div>`:''}<details data-hb-conditions ${f.open?'open':''}><summary>設定判別の条件</summary><div class="form-grid">${[['from','開始日'],['to','終了日']].map(([key,label])=>`<label>${label}<input type="date" data-hb-filter="${key}" value="${esc(f[key]||'')}"></label>`).join('')}</div>${checks('days',Array.from({length:31},(_,i)=>[i+1,i+1]))}${checks('digits',Array.from({length:10},(_,i)=>[i,i]))}${checks('weekdays',[1,2,3,4,5,6,0].map(i=>[i,week[i]]))}${page.filters?.shop?.length===1?`<label>台番号（カンマ区切り）<input data-hb-filter="dai" value="${esc(f.dai||'')}"></label>`:''}<label>リセット区間<select data-hb-filter="segment">${Object.entries(segments).map(([key,label])=>option(key,label,f.segment)).join('')}</select></label></details><div class="row hb-units">${Object.entries(unitLabels).map(([key,label])=>`<button data-hb-unit="${key}" aria-pressed="${f.unit===key}">${label}</button>`).join('')}</div>`;
@@ -736,7 +745,7 @@ function hbAnalysis(list,confirmed){
 }
 function hbMount(){
   const container=document.querySelector('#tg-hanbetsu .hb-view');
-  if(container&&hbContext)TgHanbetsuView.render(container,{...hbContext,showSummary:false,toast:notice,outSheet:(_title,text)=>{
+  if(container&&hbContext)TgHanbetsuView.render(container,{...hbContext,showSummary:false,showEdRunsMissing:true,toast:notice,outSheet:(_title,text)=>{
     editSheet.innerHTML=`<h2>テキスト出力</h2><textarea readonly aria-label="テキスト出力">${esc(text)}</textarea><button data-hb-copy>コピー</button><button data-hb-close>閉じる</button>`;
     editSheet.querySelector('[data-hb-close]').onclick=()=>editSheet.close();editSheet.querySelector('[data-hb-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(text);notice('コピーしました')}catch{notice('コピーできませんでした')}};editSheet.showModal();
   }});

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import '../js/play-stats.js';
+import '../js/defs/tokyoghoul.js';
 import '../js/tg-hanbetsu-view.js';
 const P=globalThis.PlayStats,def=globalThis.TgHanbetsuView.definition;
 const session=(events,seatState='resetConfirmed')=>({startAt:'2026-12-10T00:00:00Z',startRealG:0,realG:0,setup:{seatState},events});
@@ -24,7 +25,7 @@ test('kept, unknown and unentered sessions belong entirely to after; no AT reset
 });
 test('all and omitted are identical, prefix/API compatibility, definitions match rec',()=>{
   const rows=[session(events),session(events,'keepConfirmed')];assert.deepEqual(P.tgHanbetsu(rows,def,{segment:'all'}),P.tgHanbetsu(rows,def));
-  const html=fs.readFileSync(new URL('../tools/rec/index.html',import.meta.url),'utf8'),start=html.indexOf('const MACHINES='),d=vm.runInNewContext(html.slice(start,html.indexOf('\n};',start)+3)+';MACHINES.tokyoghoul');
+  const html=fs.readFileSync(new URL('../tools/rec/index.html',import.meta.url),'utf8'),start=html.indexOf('const MACHINES='),d=vm.runInNewContext(html.slice(start,html.indexOf('\n};',start)+3)+';MACHINES.tokyoghoul',{window:{SlotToolsDefs:globalThis.SlotToolsDefs}});
   assert.deepEqual(JSON.parse(JSON.stringify(P.tgHanbetsu(rows,d))),JSON.parse(JSON.stringify(P.tgHanbetsu(rows,def))));
 });
 test('trophy bands 999/1000, unseen, unentered, missing total and empty intermediate band',()=>{
@@ -37,4 +38,15 @@ test('trophy bands 999/1000, unseen, unentered, missing total and empty intermed
 test('ED counts retain corrections and follow their original phase event',()=>{
   const s=session([...events.slice(0,7),{type:'phase',edId:'ed1'},...events.slice(7)]);s.edRuns=[{id:'ed1',counts:{edWhiteW:2}}];
   assert.equal(P.tgHanbetsu([s],def,{segment:'reset'}).hints.edCards.edWhiteW,0);assert.equal(P.tgHanbetsu([s],def,{segment:'after'}).hints.edCards.edWhiteW,2);
+});
+
+test('unseen and unentered totals do not extend trophy bands',()=>{
+ const rows=[session([end('AT','',{sel:{trophy:'なし'},totalG:1000}),end('AT','',{sel:{trophy:'見逃した'},totalG:9000}),end('AT','',{totalG:12000})])];
+ assert.equal(P.tgTrophyBands(rows,def).bands.length,2);
+ assert.equal(P.tgTrophyBands([session(rows[0].events.slice(1))],def).bands.length,0);
+});
+test('edRunsMissing counts records without the field, never empty ED arrays; leaves source untouched',()=>{
+ const rows=[session([]),{...session([]),edRuns:[]},{...session([]),edRuns:[{counts:{edWhiteW:2}}]}],before=JSON.stringify(rows);
+ for(const segment of ['all','reset','after'])assert.equal(P.tgHanbetsu(rows,def,{segment}).edRunsMissing,1);
+ assert.equal(P.tgHanbetsu(rows.slice(1),def).edRunsMissing,0);assert.equal(P.tgHanbetsu([],def).edRunsMissing,0);assert.equal(JSON.stringify(rows),before);
 });

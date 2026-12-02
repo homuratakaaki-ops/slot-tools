@@ -10,7 +10,7 @@ const page='/tools/rec/vivy-test.html',base='/base/tools/rec/vivy-test.html';
 const source=fs.readFileSync(path.join(root,'tools/rec/index.html'),'utf8');
 const baseline=execFileSync('git',['-c','safe.directory='+root,'show','edc67e3:tools/rec/index.html'],{cwd:root,encoding:'utf8',maxBuffer:8e6});
 // v0.6 changes only the duel reward selector and suggestion menu decorations.
-const tgDefinition=(html,end)=>JSON.parse(JSON.stringify(vm.runInNewContext('('+html.slice(html.indexOf(',tokyoghoul:')+12,html.indexOf(end,html.indexOf(',tokyoghoul:')))+')')));
+const tgDefinition=(html,end)=>{if(html.includes(',tokyoghoul:window.')){const box={window:{}};vm.runInNewContext(fs.readFileSync(path.join(root,'js/defs/tokyoghoul.js'),'utf8'),box);const start=html.indexOf('const MACHINES=');return JSON.parse(JSON.stringify(vm.runInNewContext(html.slice(start,html.indexOf('\n};',start)+3)+';MACHINES.tokyoghoul',box)))}return JSON.parse(JSON.stringify(vm.runInNewContext('('+html.slice(html.indexOf(',tokyoghoul:')+12,html.indexOf(end,html.indexOf(',tokyoghoul:')))+')')))};
 const tgCurrent=tgDefinition(source,'\n  ,vivy:'),tgBase=tgDefinition(baseline,'\n};');
 assert.equal(tgCurrent.atExtras[0].rewardSelect.key,'bites');
 assert.equal(tgCurrent.atExtras[0].nums[0].label,'獲得枚数');

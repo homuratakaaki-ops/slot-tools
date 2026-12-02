@@ -164,7 +164,7 @@
     const otherItems=(hintMenu?.items||[]).filter(x=>x.kind!=='inviteSet');
     const otherHints=otherItems.map(item=>({label:item.label,counts:{}}));
     const rate=()=>({win:0,reach:0,recorded:false});
-    const out={otherHints,sessions:rows.length,reset:({resetConfirmed:'リセット確認済み',resetGuess:'リセット推定',resetNoAt:'リセット後・AT未当選（途中から）',keepConfirmed:'据え置き確認',unknown:'不明'})[rows[0]?.setup?.seatState]||'未入力',counts:{cz:0,upperCz:0,at:0},czRate:{'レミニセンス':count(),'大喰いの利世':count()},rates:{weakCherryCz:rate(),spirit33:rate(),atReturn:rate(),cz100:{...rate(),winFixed:0,reachFixed:0}},hints:Object.fromEntries(Object.entries(options).map(([k,v])=>[k,Object.fromEntries(v.map(o=>[o.k,0]))])),options,spirit:{g13:0,g23:0,g33:0},hits:{hitCz:0,hitHighCz:0,hitEpisode:0,hitDirect:0},trophyHistory:[],hitHistory:[],summaryLines:[]};
+    const out={otherHints,sessions:rows.length,edRunsMissing:rows.filter(s=>!Object.hasOwn(s,'edRuns')).length,reset:({resetConfirmed:'リセット確認済み',resetGuess:'リセット推定',resetNoAt:'リセット後・AT未当選（途中から）',keepConfirmed:'据え置き確認',unknown:'不明'})[rows[0]?.setup?.seatState]||'未入力',counts:{cz:0,upperCz:0,at:0},czRate:{'レミニセンス':count(),'大喰いの利世':count()},rates:{weakCherryCz:rate(),spirit33:rate(),atReturn:rate(),cz100:{...rate(),winFixed:0,reachFixed:0}},hints:Object.fromEntries(Object.entries(options).map(([k,v])=>[k,Object.fromEntries(v.map(o=>[o.k,0]))])),options,spirit:{g13:0,g23:0,g33:0},hits:{hitCz:0,hitHighCz:0,hitEpisode:0,hitDirect:0},trophyHistory:[],hitHistory:[],summaryLines:[]};
     let probabilityG=0;const probabilityCounts={cz:0,upperCz:0,at:0};out.probabilityExcluded=0;
     const addHint=(group,key,label)=>{const k=key||options[group].find(o=>o.l===label)?.k;if(k)out.hints[group][k]=(out.hints[group][k]||0)+1};
     for(const s of rows){
@@ -245,8 +245,8 @@
     for(const session of sessions){const accepts=tgSegment(session,segment);(session.events||[]).forEach((e,i)=>{
       if(!accepts(i)||e.type!=='hitEnd'||e.hit!=='AT'||!e.sel?.trophy)return;
       const label=e.sel.trophy,key=e.keys?.trophy||options.find(o=>o.l===label)?.k||(label==='なし'?'none':kinds[labels.indexOf(label)]),g=number(e.totalG);
-      if(g!==null&&g>=0)while(bands.length<=Math.floor(g/1000))bands.push(empty(bands.length*1000));
       if(key!=='none'&&!kinds.includes(key))return;
+      if(g!==null&&g>=0)while(bands.length<=Math.floor(g/1000))bands.push(empty(bands.length*1000));
       if(g===null||g<0){missing++;return}
       const band=bands[Math.floor(g/1000)];band.confirmed++;if(key!=='none'){band.appeared++;band.types[key]++}band.rate=band.appeared/band.confirmed;
     })}

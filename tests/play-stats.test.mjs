@@ -32,9 +32,11 @@ test('all defined AT causes and unknown fallback',()=>{for(const [trig,label] of
 test('confirmed storage map replaces generic once',()=>{const r=p('P2'),fixed=PS.extract(r);r.raw.machineId='generic';const a=PS.aggregate([r],PS.defs.tokyoghoul,{tokyoghoul:{P2:fixed}});assert.equal(a.confirmed,1);assert.equal(a.excluded,0);assert.equal(a.normalG,242)});
 test('quit interval starts at return G',()=>{const r=p('P2');r.events[1].toG.realG=13;assert.equal(PS.czRows([r]).next[0].to.normalG,122)});
 test('setup fields and trigger options match rec definition',()=>{
-  const source=fs.readFileSync(new URL('../tools/rec/index.html',import.meta.url),'utf8').split(',tokyoghoul:{')[1];
-  const setup=vm.runInNewContext('('+source.match(/setup:(\[[\s\S]*?\n  \])/)[1]+')');
-  const triggers=vm.runInNewContext('('+source.match(/hitTriggers:(\[[^\n]*\])/)[1]+')');
+  const box={window:{}};vm.runInNewContext(fs.readFileSync(new URL('../js/defs/tokyoghoul.js',import.meta.url),'utf8'),box);
+  const html=fs.readFileSync(new URL('../tools/rec/index.html',import.meta.url),'utf8'),start=html.indexOf('const MACHINES=');
+  const def=vm.runInNewContext(html.slice(start,html.indexOf('\n};',start)+3)+';MACHINES.tokyoghoul',box);
+  const setup=def.setup;
+  const triggers=def.hitTriggers;
   assert.deepEqual(JSON.parse(JSON.stringify(setup)),PS.defs.tokyoghoul.setup);assert.deepEqual(JSON.parse(JSON.stringify(triggers)),PS.defs.tokyoghoul.hitTriggers);
 });
 
