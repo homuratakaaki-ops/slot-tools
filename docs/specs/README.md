@@ -85,6 +85,7 @@
 | `rec-stock-screen-instructions-v02.md` | tools/rec「店舗・貯メダル」画面の追補指示書 v0.2（同じ featureブランチに追加して push まで） |
 | `rec-stock-exchange-skeleton-v01.md` | tools/rec 貯メダルの交換・日またぎの自動合算の骨格書 v0.1（夢爽回答 12/2 18:12 で裁可。Q1 は推奨から変更＝交換後の合算を入れる） |
 | `rec-stock-exchange-spec-v01.md` | tools/rec 貯メダルの交換（交換後の合算・古い貯メダルから減らす・exchange イベント）と日またぎの自動合算、翌朝の「今日の稼働を終える」シート廃止の仕様書 v0.1。**正本** |
+| `rec-stock-exchange-spec-v02.md` | tools/rec 貯メダルの交換の仕様書 v0.2（3-1 照合とネネ検収を反映：§2-5 未合算の日すべてに自動預入・§3-5 交換も残高の起点・§8 検収の例 11〜16）。**正本**（v0.1 は `rec-stock-exchange-spec-v01.md`） |
 | `rec-stock-exchange-instructions-v01.md` | tools/rec 貯メダルの交換の実装指示書 v0.1（featureブランチ→テスト版→本体の順に、それぞれ夢爽の承認で反映） |
 
 ## 注記
