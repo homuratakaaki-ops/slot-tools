@@ -66,6 +66,9 @@
 | `tokyoghoul-hanbetsu-3a-instructions-v01.md` | 東京喰種 設定判別まとめ 段3aの実装指示書 v0.1（featureブランチ→テスト版→本体の順に、それぞれ夢爽の承認で反映） |
 | `tokyoghoul-hanbetsu-3b-spec-v01.md` | 設定判別まとめ 段3b（特定日・店舗イベントの登録と分析の絞り込み：meta.dayTags、js/day-rules.js、特定日・イベント画面、日の画面への表示）の仕様書 v0.1。骨格書は `tokyoghoul-hanbetsu-3-skeleton-v02.md` §5。**段3bの正本** |
 | `tokyoghoul-hanbetsu-3b-instructions-v01.md` | 設定判別まとめ 段3bの実装指示書 v0.1（featureブランチの push まで。テスト版・本体は夢爽の承認で改めて指示） |
+| `nisshi-tg-overview-skeleton-v01.md` | 稼働日誌「東京喰種の集計」概要カードの改修（時給・機械割）の骨格書 v0.1（夢爽 12/3 22:40 に Q1＝案A で裁可） |
+| `nisshi-tg-overview-spec-v01.md` | 稼働日誌「東京喰種の集計」概要カードの改修の仕様書 v0.1（実差枚の下を時給・稼働、勝率を機械割（推定）に、手集計 JSON の original.endedAt、play-stats.js aggregate に playSeconds 等）。**正本** |
+| `nisshi-tg-overview-instructions-v01.md` | 稼働日誌「東京喰種の集計」概要カードの改修の実装指示書 v0.1（featureブランチ→テスト版→本体の順に、それぞれ夢爽の承認で反映） |
 | `vivy-rec-spec-v1.md` | tools/rec Vivy専用記録（MACHINES.vivy）の仕様書 v1.0（骨格書 v0.2 夢爽裁可 11/29）。**Vivy記録の正本** |
 | `vivy-rec-instructions-v01.md` | tools/rec Vivy専用記録の実装指示書 v0.1（featureブランチの push まで） |
 | `rec-1202-spec-v04.md` | tools/rec 12/2 改修（Vivy の AT終了→リブート順・前回の店ボタン・バトル報酬に上乗せ・示唆／会話演出・中段🔔／共通🔔・＋N で pt 連動、§4 テスト版確認後の追加修正6点）の仕様書 v0.4。**12/2 改修の正本**（v0.3 は `rec-1202-spec-v03.md`） |

@@ -67,7 +67,7 @@ textarea{width:100%;min-height:110px;font:inherit;color:inherit;background:var(-
 <script src="../../js/rec-store.js?v=20261031"></script>
 <script src="../../js/machine-master.js?v=20261127"></script>
 <script src="../../js/day-rules.js?v=20261203"></script>
-<script src="../../js/play-stats.js?v=20261203"></script>
+<script src="../../js/play-stats.js?v=20261204"></script>
 <script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>
 <script src="../../js/defs/tokyoghoul.js?v=20261203"></script>
 <script src="../../js/tg-hanbetsu-view.js?v=20261203"></script>
@@ -767,7 +767,7 @@ function statsMatches(setup,f){
 }
 const statsDisplays={tokyoghoul:{
   title:'東京喰種の集計',machine:'L東京喰種',
-  cards:[['target-count','対象'],['medal','実差枚'],['at','AT初当たり'],['wins','勝率']],
+  cards:[['target-count','対象'],['medal','実差枚'],['at','AT初当たり'],['machine-rate','機械割（推定）']],
   cz:[['レミニセンス','通常CZ（レミニセンス）'],['大喰いの利世','上位CZ（大喰いの利世）']],
   routes:['レミ経由','利世経由','EP経由','直撃（リプレイ）','直撃（レア役）','直撃（契機不明）','天井','引き戻し','不明'],
   judge:{title:'有馬ジャッジメント',after:'有馬失敗後のCZ'},
@@ -787,8 +787,8 @@ const statsOutcomes=c=>`成功${c.success}・失敗${c.failure}・不明${c.unkn
 function statsOverview(a,display){
   const values={
     'target-count':[(a.automatic+a.confirmed)+'台','通常G '+statsValue('normal',statsNumber(a.normalG)+'G')],
-    medal:[a.medalCount?statsNumber(a.medalTotal)+'枚':'—','平均 '+statsValue('average',statsNumber(a.medalAverage)+(a.medalCount?'枚':''))+' ／'+statsValue('medal-count','確定 '+a.medalCount+'台'),a.medalTotal>0?'positive':a.medalTotal<0?'negative':''],
-    at:[statsProbability(a,'at'),statsValue('at-sub',a.at+'回')],wins:[statsPercent(a.wins,a.medalCount),a.medalCount?statsValue('wins-sub',a.wins+'/'+a.medalCount+'台'):'']
+    medal:[a.medalCount?statsNumber(a.medalTotal)+'枚':'—',esc('時給 '+(a.playSeconds?Math.round(a.playMedal/(a.playSeconds/3600)).toLocaleString('ja-JP')+'枚/h':'—')+' ／稼働 '+(a.playSeconds?(a.playSeconds/3600).toFixed(1):'0')+'時間'+(a.playMissing?'（時刻のない '+a.playMissing+'台を除く）':'')),a.medalTotal>0?'positive':a.medalTotal<0?'negative':''],
+    at:[statsProbability(a,'at'),statsValue('at-sub',a.at+'回')],'machine-rate':[a.machineRate==null?'—':a.machineRate.toFixed(1)+'%','31G/50枚・純増4.0枚で推定',a.machineRate==null?'':a.machineRate>100?'positive':a.machineRate<100?'negative':'']
   };
   const cards=`<div class="stats-cards">${display.cards.map(([key,label])=>{const [value,sub='',tone='']=values[key];return `<div class="panel"><div>${esc(label)}</div><strong class="stats-value ${tone}">${statsValue(key,value)}</strong>${sub?`<small>${sub}</small>`:''}</div>`}).join('')}</div>`;
   const comparison=`<table class="stats-cz"><thead><tr><th>CZ</th><th>回数</th><th>確率</th><th>成功率</th></tr></thead><tbody>${[['total','CZ合算'],...display.cz.map(([key])=>[key,key])].map(([key,label])=>{const c=a.cz[key],total=key==='total',denominator=c.success+c.failure;return `<tr><th scope="row">${esc(label)}</th><td>${statsValue(total?'cz-sub':'kind-'+key,c.count+'回')}</td><td>${statsValue(total?'cz':'kind-probability-'+key,statsProbability(a,key))}</td><td>${statsValue(total?'success':'kind-rate-'+key,statsPercent(c.success,denominator))}${denominator?`<small>${statsValue(total?'success-fraction':'kind-fraction-'+key,c.success+'/'+denominator)}</small>`:''}</td></tr><tr class="stats-outcomes"><td colspan="4"><small>${statsValue(total?'success-sub':'kind-outcomes-'+key,statsOutcomes(c))}</small></td></tr>`}).join('')}</tbody></table>`;
@@ -914,7 +914,7 @@ let confirmedPending=null,confirmedError='',confirmedRead=0;
 function confirmedSettings(){
   const rows=Object.values(metaValue('statsConfirmed',{}).tokyoghoul||{}),stamp=metaValue('statsConfirmedImportedAt',''),p=confirmedPending,t=p?.totals,dates=p?.rows.map(r=>r.date).sort();
   const values=t?[['通常G',t.normalG_estimated],['CZ当選',t.cz_awards],['通常CZ当選',t.normalCZ_awards],['通常CZ成功',t.normalCZ_success],['上位CZ当選',t.upperCZ_awards],['上位CZ成功',t.upperCZ_success],['AT初当たり',t.at_awards],['実差枚',t.calculated_delta_medals],['勝ち台数',t.wins],['有馬成功',t.arima_judgment_success],['有馬失敗',t.arima_judgment_failure],['有馬失敗のうち推定',t.arima_judgment_failure_inferred]]:[];
-  return `<section class="panel" id="confirmed-settings" style="overflow-wrap:anywhere"><h3>東京喰種の手集計を読み込む</h3><input id="confirmed-file" type="file" accept=".json,application/json" hidden><button class="file" id="confirmed-choose">ファイルを選ぶ</button>${rows.length?`<p>読み込み済み：${rows.length}台（${esc(rows[0].importSource||'')}・${stamp?esc(new Date(stamp).toLocaleString('ja-JP')):''}）</p><button id="confirmed-remove">取り消す</button>`:''}${confirmedError?`<p role="alert">${esc(confirmedError)}</p>`:''}${p?`<div id="confirmed-preview"><h3>プレビュー</h3><p>${p.rows.length}台 ／ ${esc(dates[0]||'—')}〜${esc(dates.at(-1)||'—')}</p>${values.map(([k,v])=>`<div>${k}：${statsNumber(v)}</div>`).join('')}<p>${t.summaryMatched===false?'ファイルの合計と違います':t.summaryMatched===true&&!t.summaryUnchecked.length?'ファイルの合計と一致しています':'ファイルの合計をすべて確認できません'}</p><button id="confirmed-save">読み込む</button></div>`:''}</section>`;
+  return `<section class="panel" id="confirmed-settings" style="overflow-wrap:anywhere"><h3>東京喰種の手集計を読み込む</h3><input id="confirmed-file" type="file" accept=".json,application/json" hidden><button class="file" id="confirmed-choose">ファイルを選ぶ</button>${rows.length?`<p>読み込み済み：${rows.length}台（${esc(rows[0].importSource||'')}・${stamp?esc(new Date(stamp).toLocaleString('ja-JP')):''}）</p><button id="confirmed-remove">取り消す</button>`:''}${confirmedError?`<p role="alert">${esc(confirmedError)}</p>`:''}${p?`<div id="confirmed-preview"><h3>プレビュー</h3><p>${p.rows.length}台 ／ ${esc(dates[0]||'—')}〜${esc(dates.at(-1)||'—')}</p>${values.map(([k,v])=>`<div>${k}：${statsNumber(v)}</div>`).join('')}<div>時刻あり ${t.playCount}台／${p.rows.length}台</div><div>稼働時間の合計 ${(t.playSeconds/3600).toFixed(1)}時間</div><p>${t.summaryMatched===false?'ファイルの合計と違います':t.summaryMatched===true&&!t.summaryUnchecked.length?'ファイルの合計と一致しています':'ファイルの合計をすべて確認できません'}</p><button id="confirmed-save">読み込む</button></div>`:''}</section>`;
 }
 $('app').addEventListener('change',async event=>{
   if(event.target.id!=='confirmed-file')return;
