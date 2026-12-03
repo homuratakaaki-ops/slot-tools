@@ -1291,6 +1291,15 @@ function handAt(a,day,t=null){
   if(acctEvents(a).some(e=>e.dayKey===day&&["finalDeposit","settleSkip","autoDeposit"].includes(e.type)&&Date.parse(e.at)>=Date.parse(last.endAt)&&(t===null||Date.parse(e.at)<=Date.parse(t))))return 0;
   return last.money.endMedal??null;
 }
+// 自動預入自身を精算として数えず、作成時と同じ交換後の持ちを照合する。
+function acctAutoDepositHand(a,e){
+  const last=acctLast(a,e.dayKey,e.at),exchange=acctEvents(a).filter(x=>x.type==="exchange"&&x.dayKey===e.dayKey&&Date.parse(x.at)<Date.parse(e.at)).sort((x,y)=>Date.parse(x.at)-Date.parse(y.at)).at(-1);
+  if(exchange&&(!last||Date.parse(exchange.at)>Date.parse(last.endAt)))return Math.min(handAt(a,e.dayKey,exchange.at)??0,exchange.remain);
+  return last?.money.endMedal??null;
+}
+function acctExchangeDifferenceNotice(a,day){
+  if(acctEvents(a).some(e=>e.type==="autoDeposit"&&e.dayKey===day&&e.amount!==acctAutoDepositHand(a,e)))toast(Number(day.slice(5,7))+"/"+Number(day.slice(8))+" の自動合算と違いが出ました。口座の履歴で合わせてください");
+}
 function acctHandH(a,day=jstDay()){
   return handAt(a,day);
 }
@@ -1337,19 +1346,27 @@ function acctPut(type,a,day,amount){
   if(plan?.kind==="replace")acctEdit(plan.target,"status","void");
   S.ledger.events.push(e);return e;
 }
+function acctUncombinedDays(a){
+  if(!acctBase(a))return [];
+  const base=acctEvents(a).filter(e=>["balanceSet","exchange"].includes(e.type)).sort((x,y)=>Date.parse(x.at)-Date.parse(y.at)).at(-1);
+  return [...new Set(acctSessions(a).filter(s=>s.endAt).map(s=>jstDay(s.startAt)))].filter(day=>{
+    if(day>=jstDay()||acctEvents(a).some(e=>e.dayKey===day&&["finalDeposit","autoDeposit","settleSkip"].includes(e.type)))return false;
+    const last=acctLast(a,day);
+    return Date.parse(last.endAt)>Date.parse(base.at)||(base.type==="exchange"&&base.dayKey===day);
+  }).sort();
+}
 function acctAutoDeposit(){
   if(definitionBlocked||storageStarting||loadBroken||staleShown||skipBootSave)return;
   let changed=false;
   for(const a of acctAccounts()){
-    const base=acctBase(a);if(!base)continue;
-    const days=acctSessions(a).filter(s=>s.endAt).map(s=>jstDay(s.startAt)).sort(),day=days.at(-1);
-    if(!day||day>=jstDay()||(S.cur&&acctKey(S.cur)===acctKey(a)))continue;
-    if(acctEvents(a).some(e=>e.dayKey===day&&["finalDeposit","autoDeposit","settleSkip"].includes(e.type)))continue;
-    const last=acctLast(a,day);
-    if(Date.parse(base.at)>Date.parse(last.endAt)||jstDay(last.endAt)!==day||last.money.endMedal==null)continue;
-    // 取り消した自動預入を再生成しない（同じ id の履歴は残す）。
-    if(S.ledger.events.some(e=>e.id===acctEventId("autoDeposit",a,day)))continue;
-    acctPut("autoDeposit",a,day,acctHandH(a,day));changed=true;
+    if(S.cur&&acctKey(S.cur)===acctKey(a))continue;
+    for(const day of acctUncombinedDays(a)){
+      const last=acctLast(a,day);
+      if(jstDay(last.endAt)!==day||last.money.endMedal==null)continue;
+      // 取り消した自動預入を再生成しない（同じ id の履歴は残す）。
+      if(S.ledger.events.some(e=>e.id===acctEventId("autoDeposit",a,day)))continue;
+      acctPut("autoDeposit",a,day,acctHandH(a,day));changed=true;
+    }
   }
   if(changed)save();
 }
@@ -1440,7 +1457,9 @@ function acctSettleSheet(a,day=jstDay(),after){sheet("今日の稼働を終え�
   if(!final)acctButton(b,"預けていない・分からない",()=>{if(!acctPut("settleSkip",a,day,null)){toast("終了時刻が未確定です。台を終了してから記録してください");return}done()});
   acctButton(b,"あとで",()=>{closeSheet();if(after)after()});
 })}
-function acctMissingHandNotice(a,day){return acctLast(a,day)?.money.endMedal==null?Number(day.slice(5,7))+"/"+Number(day.slice(8))+" の最後の台の持ちメダルが未入力のため、貯メダルに入っていません（台の記録から直せます）":""}
+function acctMissingHandNotice(a,day){
+  if(acctUncombinedDays(a).includes(day)&&jstDay(acctLast(a,day).endAt)!==day)return Number(day.slice(5,7))+"/"+Number(day.slice(8))+" は日をまたいで終わった台があるため合算していません（口座で残高を合わせてください）";
+  return acctLast(a,day)?.money.endMedal==null?Number(day.slice(5,7))+"/"+Number(day.slice(8))+" の最後の台の持ちメダルが未入力のため、貯メダルに入っていません（台の記録から直せます）":""}
 function acctStartNotices(a){
   const notices=acctPendingDays(a).map(day=>acctMissingHandNotice(a,day)).filter(Boolean);
   const today=jstDay(),days=acctSessions(a).map(s=>jstDay(s.startAt)).sort(),lastDay=days.at(-1);
@@ -1480,10 +1499,10 @@ function acctSheet(a){sheet("口座",b=>{
     if(e.type==="exchange")b.append(mk("div","lbl",e.dayKey+" 交換 交換後 "+yen(e.remain)+"枚"+(e.amount===null?"":"（交換 "+yen(e.amount)+"枚）")+(e.status==="void"?"（取消）":"")));
     else b.append(mk("div","lbl",e.dayKey+" "+names[e.type]+(multi?"（"+acctRound(e)+"回目）":"")+(e.amount===null?"":" "+yen(e.amount)+"枚")+(e.status==="void"?"（取消）":e.verified?"":"（未照合）")));
     if(e.status!=="active")return;
-    const h=acctLast(a,e.dayKey,e.at)?.money.endMedal??null;
+    const h=e.type==="autoDeposit"?acctAutoDepositHand(a,e):acctLast(a,e.dayKey,e.at)?.money.endMedal??null;
     if(acctDepositBeforeBase(a,e))b.append(mk("div","hint",acctUnchangedMessage));
     if(e.type==="finalDeposit"&&h!==null&&e.amount<h)b.append(mk("div","hint","行先未記録 "+yen(h-e.amount)+"枚"));
-    const change=(field,value)=>{acctEdit(e,field,value);save();acctSheet(a)};
+    const change=(field,value)=>{acctEdit(e,field,value);save();acctSheet(a);if(e.type==="exchange")acctExchangeDifferenceNotice(a,e.dayKey)};
     if(e.type==="exchange")acctButton(b,"直す",()=>askNum("交換後の合算",e.remain,v=>{if(Number.isInteger(v)&&v>=0)change("remain",v);else toast("0以上の整数で入れてください")}));
     else if(e.amount!==null)acctButton(b,"直す",()=>askNum("枚数",e.amount,v=>{if(Number.isInteger(v)&&v>=0)change("amount",v);else toast("0以上の整数で入れてください")}));
     acctButton(b,"取り消す",()=>change("status","void"));

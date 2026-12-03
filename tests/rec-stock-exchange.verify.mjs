@@ -7,8 +7,9 @@ import {harness,root} from './rec-tokyoghoul.verify.mjs';
 const page='/tools/rec/index.html',basePage='/base/tools/rec/index.html',key='slot-tools-rec';
 const baseline=execFileSync('git',['-c','safe.directory='+root,'show','5d7d4ab:tools/rec/index.html'],{cwd:root,encoding:'utf8'});
 const source=fs.readFileSync(path.join(root,page),'utf8');
+const reviewPage='/review/tools/rec/index.html',review=execFileSync('git',['-c','safe.directory='+root,'show','cc28cb6:tools/rec/index.html'],{cwd:root,encoding:'utf8'});
 const expose=html=>html.replace('\n})();\n</script>','\nwindow.__sx={acctAccounts,acctBalanceA,acctHandH,acctBase,acctPendingDays,validAcctEvent,acctAutoDeposit,acctImport,acctEvents,pachiBalance};\n})();\n</script>');
-const h=await harness({[page]:expose(source),[basePage]:expose(baseline)},'stock-exchange');
+const h=await harness({[page]:expose(source),[basePage]:expose(baseline),[reviewPage]:expose(review)},'stock-exchange');
 const {ev,click,button,input}=h,results=[];
 // SX_COMPARE_DIR lets a restricted environment keep images in its writable temp directory.
 const compare=process.env.SX_COMPARE_DIR||'C:/Users/homur/Downloads/rec-stock-exchange-compare';
@@ -33,6 +34,9 @@ async function openExchange(){await stock();await button('貯メダルを交換'
 async function number(n,index=0){await click(`#shBody input:nth-of-type(${index+1})`);await click('#kpClear');if(n!==null)for(const d of String(n))await button(d,'#kpKeys');await click('#kpOk')}
 async function exchange(remain,amount=null){await openExchange();await number(remain);if(amount!==null)await number(amount,1);await button(amount!==null&&!(await actions()).includes('記録する')?'店の合計に合わせる':'記録する')}
 async function account(){await stock();await click(card+' button')}
+async function historyAction(type,label){await ev(`const rows=[...document.querySelectorAll('#shBody .lbl')],row=rows.find(n=>n.textContent.includes(${JSON.stringify(type)}));if(!row)throw Error('missing history row');let n=row.nextElementSibling;while(n&&!n.classList.contains('lbl')){if(n.tagName==='BUTTON'&&n.textContent===${JSON.stringify(label)}){n.click();return}n=n.nextElementSibling}throw Error('missing history action')`)}
+async function editExchange(n){await historyAction('交換 交換後','直す');await click('#kpClear');for(const d of String(n))await button(d,'#kpKeys');await click('#kpOk')}
+const autos=async()=>(await state()).ledger.events.filter(e=>e.type==='autoDeposit');
 async function select(){if(await ev('return !document.querySelector("#scStock").classList.contains("hide")'))await button('‹ 戻る','#scStock');if(await ev('return document.querySelector("#scSetup").classList.contains("hide")')){await click('#hdMenu');await button('新しく打ち始める')}await click('#stAccount');await button('A店');await button('46枚')}
 async function start(){await select();await input('#stMachine','交換検証台');await click('#stStart');assert.ok((await state()).cur)}
 async function pictures(name){for(const width of [360,390]){await h.width(width);const dims=await ev('return {width:innerWidth,scroll:document.documentElement.scrollWidth}');assert.ok(dims.scroll<=width);await h.snapshot(name+'-'+width);fs.copyFileSync(path.join(h.artifacts,name+'-'+width+'.png'),path.join(compare,name+'-'+width+'.png'))}}
@@ -90,7 +94,36 @@ try{
     await seed();await exchange(1000);await clock(iso(2,22));await account();await button('残高を合わせる');await click('#kpClear');for(const d of '700')await button(d,'#kpKeys');await click('#kpOk');await check(700,1000);
   });
   await test('known-pending-days-remain-silent',async()=>{
-    await seed(fixture([session('earlier',700,1),session('latest',2000,2)]),page,iso(3,10));await select();assert.match(await text('#stAccountInfo'),/昨日の持ちメダル 2,000枚/);assert.doesNotMatch(await text('#stAccountInfo'),/12\/1/);assert.deepEqual(await ev('return __sx.acctPendingDays(__sx.acctAccounts()[0])'),['2026-12-01']);assert.equal((await state()).ledger.events.filter(e=>e.type==='autoDeposit').length,1);
+    await seed(fixture([session('earlier',700,1),session('latest',2000,2)]),page,iso(3,10));await select();assert.match(await text('#stAccountInfo'),/昨日の持ちメダル 2,000枚/);assert.doesNotMatch(await text('#stAccountInfo'),/12\/1/);assert.deepEqual(await ev('return __sx.acctPendingDays(__sx.acctAccounts()[0])'),[]);assert.equal((await state()).ledger.events.filter(e=>e.type==='autoDeposit').length,2);
+  });
+  await test('sx2-history-comparison-and-no-exchange-compatibility',async()=>{
+    await seed();await exchange(1000);await clock(iso(3,10));await h.open(page);await account();assert.equal((await autos())[0].amount,1000);assert.doesNotMatch(await text('#shBody'),/今の最終持ち/);assert.ok(!(await actions()).includes('合わせる'));await pictures('sx2-history-matching');
+    const d=await state();d.ledger.events=d.ledger.events.filter(e=>e.type!=='exchange');d.ledger.events.find(e=>e.type==='autoDeposit').amount=1500;
+    const rendered=[];for(const target of [reviewPage,page]){await seed(d,target,iso(3,10));await account();rendered.push(await text('#shBody'))}assert.equal(rendered[1],rendered[0]);assert.match(rendered[1],/自動預入 1,500枚／今の最終持ち 2,000枚/);
+  });
+  await test('sx2-edit-void-notice-and-explicit-align',async()=>{
+    await seed();await exchange(1000);await clock(iso(3,10));await h.open(page);await account();const before=await autos();
+    await editExchange(500);assert.equal(await text('#toast'),'12/2 の自動合算と違いが出ました。口座の履歴で合わせてください');assert.deepEqual(await autos(),before);assert.match(await text('#shBody'),/自動預入 1,000枚／今の最終持ち 500枚/);await pictures('sx2-history-difference');await button('合わせる');assert.equal((await autos())[0].amount,500);
+    const aligned=await autos();await historyAction('交換 交換後','取り消す');assert.equal(await text('#toast'),'12/2 の自動合算と違いが出ました。口座の履歴で合わせてください');assert.deepEqual(await autos(),aligned);assert.match(await text('#shBody'),/自動預入 500枚／今の最終持ち 2,000枚/);await button('合わせる');assert.equal((await autos())[0].amount,2000);
+    await seed();await exchange(3000);await clock(iso(3,10));await h.open(page);await account();const unchanged=await autos();await ev('document.querySelector("#toast").textContent=""');await editExchange(2500);assert.equal(await text('#toast'),'');assert.deepEqual(await autos(),unchanged);await historyAction('交換 交換後','取り消す');assert.equal(await text('#toast'),'');assert.deepEqual(await autos(),unchanged);
+  });
+  await test('sx2-all-days-oldest-first',async()=>{
+    await seed(fixture([session('second',2000,2),session('first',700,1)]),page,iso(4,10));assert.deepEqual((await autos()).map(e=>[e.dayKey,e.amount]),[['2026-12-01',700],['2026-12-02',2000]]);await check(5700,0);await h.open(page);assert.equal((await autos()).length,2);await select();assert.match(await text('#stAccountInfo'),/12\/2 の持ちメダル 2,000枚/);assert.doesNotMatch(await text('#stAccountInfo'),/12\/1/);
+  });
+  await test('sx2-latest-origin-and-exchange-day',async()=>{
+    for(const type of ['balanceSet','exchange']){const d=fixture([session('old',700,1),session('same',2000,2),session('new',300,3)]);const e={...balance(),id:'latest-origin',type,dayKey:'2026-12-02',at:iso(2,21),amount:4000};if(type==='exchange'){e.remain=1000;e.amount=null;delete e.verified}d.ledger.events.push(e);await seed(d,page,iso(4,10));assert.deepEqual((await autos()).map(e=>e.dayKey),type==='exchange'?['2026-12-02','2026-12-03']:['2026-12-03']);await check(type==='exchange'?1300:4300,0);}
+    const d=fixture([session('equal',700,1)]);d.ledger.events[0].at=iso(1,20);await seed(d,page,iso(4,10));assert.equal((await autos()).length,0);
+  });
+  await test('sx2-overnight-notices',async()=>{
+    const d=fixture([session('overnight',700,1),session('normal',2000,2)]);d.sessions[0].endAt=iso(2,1);await seed(d,page,iso(4,10));assert.deepEqual((await autos()).map(e=>e.dayKey),['2026-12-02']);await check(5000,0);const notice='12/1 は日をまたいで終わった台があるため合算していません（口座で残高を合わせてください）';await select();assert.ok((await text('#stAccountInfo')).includes(notice));await account();await button('要確認 2026-12-01');assert.ok((await text('#shBody')).includes(notice));await pictures('sx2-overnight-notice');
+  });
+  await test('sx2-void-auto-and-running-account',async()=>{
+    await seed(fixture([session('first',700,1),session('second',2000,2)]),page,iso(4,10));await account();await historyAction('2026-12-02 自動預入','取り消す');const before=await autos();await h.open(page);assert.deepEqual(await autos(),before);assert.equal((await autos()).find(e=>e.dayKey==='2026-12-02').status,'void');
+    const d=fixture([session('first',700,1),session('second',2000,2)]);d.cur=session('running',null,3);d.cur.endAt=null;await seed(d,page,iso(4,10));assert.equal((await autos()).length,0);
+  });
+  await test('sx2-play-after-exchange-and-settled-days',async()=>{
+    await seed();await exchange(1000);const d=await state(),later=session('later',800);later.startAt=iso(2,22);later.endAt=iso(2,23);d.sessions.push(later);await seed(d,page,iso(3,10));await account();assert.equal((await autos())[0].amount,800);assert.doesNotMatch(await text('#shBody'),/今の最終持ち/);await ev('document.querySelector("#toast").textContent=""');await editExchange(500);assert.equal(await text('#toast'),'');assert.equal((await autos())[0].amount,800);
+    for(const type of ['finalDeposit','settleSkip']){const settled=fixture([session('first',700,1),session('second',2000,2)]);settled.ledger.events.push({...balance(),id:(type==='finalDeposit'?'final':'skip')+':a|c:2026-12-01',type,at:iso(1,21),amount:type==='finalDeposit'?500:null});await seed(settled,page,iso(4,10));assert.deepEqual((await autos()).map(e=>e.dayKey),['2026-12-02']);await account();if(type==='finalDeposit')assert.match(await text('#shBody'),/行先未記録 200枚/);}
   });
   await test('payable-total-and-null-card',async()=>{
     const d=fixture();d.ledger.events[0].amount=3001;d.stores[0].conds[0].stockView='payable';await seed(d);await stock();// カードの枚数は今までどおり総数（払い出せる枚数の表示は着席画面の貯メダル残だけ）。合算 3,001＋2,000。
