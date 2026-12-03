@@ -22,9 +22,9 @@ const rate=k=>text('[data-hb-rate="'+k+'"]');
 // rec-1202で意図した新カウンタ・リブート開始の選択情報だけを現行Vivyから除き、他の保存値は完全比較する。
 function normalizeVivy1202(v){
   if(Array.isArray(v))return v.map(normalizeVivy1202);
-  if(v&&typeof v==='object'){const out=Object.fromEntries(Object.entries(v).map(([k,x])=>[k,normalizeVivy1202(x)]));if(out.rare)delete out.rare.bellCommon;if(out.type==='phase'&&out.phase==='reboot'){delete out.sel;delete out.tags;delete out.keys;if(typeof out.text==='string')out.text=out.text.replace(/　終了画面：.*$/,'')}if(out.machineDef==='vivy'&&Array.isArray(out.logs)){
+  if(v&&typeof v==='object'){const out=Object.fromEntries(Object.entries(v).map(([k,x])=>[k,normalizeVivy1202(x)]));if(out.rare)delete out.rare.bellCommon;if(out.type==='phase'&&out.phase==='reboot'){delete out.gain;delete out.sel;delete out.tags;delete out.keys;if(typeof out.text==='string')out.text=out.text.replace(/　(?:獲得 [\d,]+枚(?:／.*)?|終了画面：.*)$/,'')}if(out.machineDef==='vivy'&&Array.isArray(out.logs)){
       // 振り返りノートの派生ログでも、リブート開始に追加された終了画面の末尾だけを戻す。
-      out.logs.forEach(log=>{if(log.type==='memo'&&/^(?:\d+(?:\/\d+)?G　)?リブート 開始　終了画面：/.test(log.text))log.text=log.text.replace(/　終了画面：.*$/,'')});
+      out.logs.forEach(log=>{if(log.type==='memo'&&/^(?:\d+(?:\/\d+)?G　)?リブート 開始　(?:獲得 [\d,]+枚|終了画面：)/.test(log.text))log.text=log.text.replace(/　(?:獲得 [\d,]+枚(?:／.*)?|終了画面：.*)$/,'')});
     }return out}
   if(typeof v==='string'&&/^[{[]/.test(v)){try{const data=JSON.parse(v),indent=v.match(/\n( +)\S/)?.[1];return JSON.stringify(normalizeVivy1202(data),null,indent)}catch{}}
   return v;
@@ -202,7 +202,7 @@ try{
         await start(name,url);
         if(name==='からくりサーカス2'){await grid('セリフ');await button('ピエロ：あと一歩')}
         else if(name==='ハイビリターン30'){await grid('トップランプ');await button('1回')}
-        else if(name==='ViVY'){await grid('AT当選');if(url===old)await grid('リブート');else{await grid('AT終了');await button('クマ');await button('リブートゾーンへ')}await grid('リブート失敗');await input('[data-field=gain]',2161);await input('[data-field=totalG]',3000);if(url===old)await button('クマ');await input('#shBody .setup input',5);await button('終了する')}
+        else if(name==='ViVY'){await grid('AT当選');if(url===old)await grid('リブート');else{await grid('AT終了');await button('クマ');await input('[data-vivy-field="獲得枚数（終了画面の表示）"]',2161);await button('リブートゾーンへ')}await grid('リブート失敗');await input('[data-vivy-field="pt"]',1);if(url===old)await input('[data-field=gain]',2161);await input('[data-field=totalG]',3000);if(url===old)await button('クマ');await input('#shBody .setup input',5);await button('終了する')}
         else{await grid('レア役');await button('チャンス目')}
         const otherGlobals=await ev('return Object.keys(window).filter(k=>/Checker/.test(k))');if(url===page)assert.deepEqual(otherGlobals,['CheckerConfigs']);
         await click('#bHint');const sheet=await text('#shBody');

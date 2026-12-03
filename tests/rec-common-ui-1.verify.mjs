@@ -26,9 +26,9 @@ function normalize(v){
 // rec-1202で意図した新カウンタ・リブート開始の選択情報だけを現行Vivyから除き、他の保存値は完全比較する。
 function normalizeVivy1202(v){
   if(Array.isArray(v))return v.map(normalizeVivy1202);
-  if(v&&typeof v==='object'){const out=Object.fromEntries(Object.entries(v).map(([k,x])=>[k,normalizeVivy1202(x)]));if(out.rare)delete out.rare.bellCommon;if(out.type==='phase'&&out.phase==='reboot'){delete out.sel;delete out.tags;delete out.keys;if(typeof out.text==='string')out.text=out.text.replace(/　終了画面：.*$/,'')}return out}
+  if(v&&typeof v==='object'){const out=Object.fromEntries(Object.entries(v).map(([k,x])=>[k,normalizeVivy1202(x)]));if(out.rare)delete out.rare.bellCommon;if(out.type==='phase'&&out.phase==='reboot'){delete out.gain;delete out.sel;delete out.tags;delete out.keys;if(typeof out.text==='string')out.text=out.text.replace(/　(?:獲得 [\d,]+枚(?:／.*)?|終了画面：.*)$/,'')}return out}
   if(typeof v==='string'&&/^[{[]/.test(v)){try{const data=JSON.parse(v),indent=v.match(/\n( +)\S/)?.[1];return JSON.stringify(normalizeVivy1202(data),null,indent)}catch{}}
-  return v;
+  return typeof v==='string'?v.replace(/(リブート 開始)　獲得 [\d,]+枚/g,'$1'):v;
 }
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
 async function start(machine='generic',url=current,shop='',dai=''){
@@ -49,7 +49,7 @@ async function hit(machine,upper=false){
   if(machine==='karakuri2'&&!upper)await button('記録する');
 }
 async function end(machine){
-  if(machine==='vivy'){if(await ev('return location.pathname==="/tools/rec/ui1-before.html"'))await grid('リブート');else{await grid('AT終了');await button('リブートゾーンへ');}await grid('リブート失敗');await input('#shBody .setup input',5);await button('終了する');return}
+  if(machine==='vivy'){if(await ev('return location.pathname==="/tools/rec/ui1-before.html"'))await grid('リブート');else{await grid('AT終了');await input('[data-vivy-field="獲得枚数（終了画面の表示）"]',1500);await button('リブートゾーンへ');}await grid('リブート失敗');if(await ev('return location.pathname==="/tools/rec/ui1-before.html"'))await input('[data-field="gain"]',1500);await input('[data-vivy-field="pt"]',1);await input('#shBody .setup input',5);await button('終了する');return}
   const c=(await state()).cur;await grid(c.hit.label+' 終了');
   if(machine==='hibireturn')await button('白');
   await button(machine==='karakuri2'?'幕間チャンスへ（AT後）':machine==='hibireturn'?'終了する（32G中へ）':'終了する');
