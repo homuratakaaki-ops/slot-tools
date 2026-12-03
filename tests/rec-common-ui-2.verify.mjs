@@ -20,6 +20,13 @@ const visible=s=>ev('const n=document.querySelector('+JSON.stringify(s)+');retur
 const text=s=>ev('return document.querySelector('+JSON.stringify(s)+').textContent');
 const state=()=>ev('return structuredClone(__rec.S.cur)');
 function normalize(v){if(Array.isArray(v))return v.map(normalize);if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).filter(([k])=>!['id','op','tk','at','startAt','endAt','createdAt','updatedAt','creditAt'].includes(k)).map(([k,x])=>[k,normalize(x)]));return v}
+// rec-1202で意図した新カウンタ・リブート開始の選択情報だけを現行Vivyから除き、他の保存値は完全比較する。
+function normalizeVivy1202(v){
+  if(Array.isArray(v))return v.map(normalizeVivy1202);
+  if(v&&typeof v==='object'){const out=Object.fromEntries(Object.entries(v).map(([k,x])=>[k,normalizeVivy1202(x)]));if(out.rare)delete out.rare.bellCommon;if(out.type==='phase'&&out.phase==='reboot'){delete out.sel;delete out.tags;delete out.keys;if(typeof out.text==='string')out.text=out.text.replace(/　終了画面：.*$/,'')}return out}
+  if(typeof v==='string'&&/^[{[]/.test(v)){try{const data=JSON.parse(v),indent=v.match(/\n( +)\S/)?.[1];return JSON.stringify(normalizeVivy1202(data),null,indent)}catch{}}
+  return v;
+}
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
 async function setup(machine='generic',url=current,store=false){await h.seed(url,store?data:undefined,'slot-tools-rec');await ev('localStorage.removeItem("slot-tools-rec:cycleLabel")');if(machine==='generic')await input('#stMachine','汎用試験');else await button(labels[machine],'#stMachines');}
 async function field(key,value,url=current,machine='generic'){
@@ -51,7 +58,7 @@ async function shot(machine,screen,width,version){await ev('window.scrollTo(0,0)
 try{
  // Seed a valid completed session from the baseline's normal start flow.
  await setup('generic',before,true);await store();await click('#stStart');const previous=await state();previous.endAt='2026-12-01T00:45:00Z';previous.startAt='2026-12-01T00:00:00Z';previous.money.endMedal=1234;data.sessions=[previous];
- for(const which of ['full','empty','store','through','karakuri2','hibireturn','tokyoghoul','vivy','unknown'])await test('parity-'+which,async()=>assert.deepEqual(await journey(which,current),await journey(which,before)));
+ for(const which of ['full','empty','store','through','karakuri2','hibireturn','tokyoghoul','vivy','unknown'])await test('parity-'+which,async()=>assert.deepEqual(which==='vivy'?normalizeVivy1202(await journey(which,current)):await journey(which,current),await journey(which,before)));
  await test('example-1',async()=>{await setup('tokyoghoul');assert.equal(await visible('#stMachine'),false);assert.match(await text('#stSelectedName'),/選択中：L東京喰種/);assert.ok(await ev('return [...document.querySelectorAll("#stMachines button")].some(b=>b.textContent==="東京喰種"&&b.classList.contains("on"))'))});
  await test('example-2',async()=>{await setup('tokyoghoul');await click('#stMachineChange');assert.ok(await visible('#stMachine'));assert.deepEqual(await ev('return [document.activeElement.id,document.querySelector("#stMachine").value]'),['stMachine','L東京喰種'])});
  await test('example-3',async()=>{await setup();await input('#stMachine','東京喰種');assert.ok(await visible('#stMachine'));assert.equal(await visible('#stSelected'),false);await input('#stMachine','マイジャグ');assert.ok(await visible('#stMachine'));assert.equal(await visible('#stSelected'),false);assert.ok(await visible('#stCandidates button'));await click('#stCandidates button');assert.equal(await visible('#stMachine'),false);assert.match(await text('#stSelectedName'),/マイジャグ/) });
