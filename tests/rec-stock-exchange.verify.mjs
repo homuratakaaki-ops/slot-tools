@@ -157,6 +157,25 @@ try{
     await select();assert.match(await text('#stAccountInfo'),/12\/4 は最終預入の後にもう1台打っています。その台の持ちメダルは貯メダルに入っていません（口座で残高を合わせてください）/);assert.doesNotMatch(await text('#stAccountInfo'),/12\/2/);
     await account();assert.ok(!(await actions()).includes('要確認 2026-12-02'));await button('要確認 2026-12-04');assert.match(await text('#shBody'),/最終預入の後にもう1台/);
   });
+  // ネネ再検収 M2：同じ日の交換より前の旧精算は、その日の自動合算を止めない（要確認にも出さない）。
+  for(const type of ['finalDeposit','settleSkip'])await test('m2-settle-before-exchange-'+type,async()=>{
+    const late=(id,end,day)=>{const s=session(id,end,day);s.startAt=iso(day,21);s.endAt=iso(day,22);return s};
+    const amount=type==='finalDeposit'?2000:null,settle={id:(type==='finalDeposit'?'final':'skip')+':a|c:2026-12-02',type,storeId:'a',condId:'c',dayKey:'2026-12-02',at:new Date(Date.parse(iso(2,20))+1800000).toISOString(),amount,status:'active',verified:true,edits:[],createdAt:iso(2,20),updatedAt:iso(2,20)};
+    const d=fixture([session('d2a',2000,2),late('d2b',500,2)]);d.ledger.events.push(settle);
+    await seed(d,page,iso(2,23));await check(type==='finalDeposit'?5000:3000,500);
+    await exchange(3500);await check(3000,500);
+    await clock(iso(3,10));await h.open(page);await check(3500,0);
+    const auto=await autos();assert.equal(auto.length,1);assert.equal(auto[0].dayKey,'2026-12-02');assert.equal(auto[0].amount,500);
+    assert.deepEqual(await ev('return __sx.acctPendingDays(__sx.acctAccounts()[0])'),[]);
+    await select();assert.doesNotMatch(await text('#stAccountInfo'),/最終預入の後にもう1台/);
+  });
+  // ネネ再検収 L3：「交換前より多い枚数です」の確認を閉じた後にもう一度日付を確かめる。
+  await test('l3-midnight-during-over-confirm',async()=>{
+    await seed();await openExchange();await number(6000);const before=(await state()).ledger;
+    await ev(`window.__answer=true;const c=window.confirm;window.confirm=m=>{const r=c(m);window.__time=Date.parse(${JSON.stringify(iso(3,0))});return r}`);
+    await button('記録する');assert.equal(await ev('return __confirms.at(-1)'),'交換前より多い枚数です。記録しますか？');
+    assert.deepEqual((await state()).ledger,before);assert.equal(await text('#toast'),'日付が変わりました。開き直してください');assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),false);
+  });
   await test('spec-15-notice-total-not-payable',async()=>{
     const d=fixture();d.ledger.events[0].amount=3001;d.stores[0].conds[0].stockView='payable';await seed(d,page,iso(3,10));await select();assert.match(await text('#stAccountInfo'),/貯メダル残 5,000枚（総数 5,001）/);assert.match(await text('#stAccountInfo'),/合算しました（貯メダル 5,001枚）/);
   });
