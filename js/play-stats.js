@@ -2,7 +2,7 @@
 (function(root){
   const enabled=['tokyoghoul'];
   const defs={tokyoghoul:{
-    id:'tokyoghoul',cz:['レミニセンス','大喰いの利世'],ep:'エピソードボーナス',at:'AT',judge:'有馬ジャッジメント',excludeAt:['死神後'],
+    id:'tokyoghoul',coinG:31,net:4.0,cz:['レミニセンス','大喰いの利世'],ep:'エピソードボーナス',at:'AT',judge:'有馬ジャッジメント',excludeAt:['死神後'],
     atCauses:{'レミニセンス':'レミ経由','大喰いの利世':'利世経由','EP後':'EP経由','リプレイ':'直撃（リプレイ）','レア役':'直撃（レア役）','規定G数':'直撃（契機不明）','精神世界中の弱🍒':'直撃（契機不明）','天井':'天井','引き戻し':'引き戻し','不明':'不明'},
     returnG:{'レミニセンス':0,'大喰いの利世':0,'有馬ジャッジメント':6,'AT':0},
     hitTriggers:['規定G数','レア役','精神世界中の弱🍒','天井','不明'],
@@ -64,10 +64,22 @@
     return {fixed,auto:rows.filter(p=>defFor(p)===def&&!ids.has(String(p.sourceId||p.raw?.id||p.id)))};
   }
   function aggregate(rows,def=defs.tokyoghoul,confirmed=[]){
-    const {fixed,auto}=selected(rows,def,confirmed),values=[...auto.map(p=>extract(p,def)),...fixed];
+    const {fixed,auto}=selected(rows,def,confirmed);
+    const times=p=>({startAt:p?.startAt,endAt:p?.endAt});
+    const values=[...auto.map(p=>({...extract(p,def),...times(p)})),...fixed.map(r=>{
+      const original=rows.find(p=>String(p.sourceId||p.raw?.id||p.id)===String(r.sessionId));
+      return {...r,...(r.startAt==null&&r.endAt==null?times(original):{})};
+    })];
+    let rateG=0,rateMedal=0;
     const out={automatic:auto.length,confirmed:fixed.length,excluded:rows.filter(p=>!defFor(p)&&!fixed.some(r=>String(r.sessionId)===String(p.sourceId||p.raw?.id||p.id))).length,normalG:0,cz:Object.fromEntries([...def.cz,'total'].map(k=>[k,count()])),at:0,atCauses:Object.fromEntries(Object.values(def.atCauses).map(k=>[k,0])),ep:0,judge:count(),afterJudgeCz:0,estimated:0,corrected:0,inconsistent:0,medalTotal:0,medalCount:0,medalUnknown:0,wins:0,probabilityCounts:{at:0,...Object.fromEntries([...def.cz,'total'].map(k=>[k,0]))}};
+    Object.assign(out,{playSeconds:0,playMedal:0,playCount:0,playMissing:0,machineRate:null});
     const add=(a,b)=>{for(const k of ['count','success','failure','unknown'])a[k]+=b?.[k]||0};
     for(const r of values){
+      if(r.medalDiff!=null){
+        const seconds=r.startAt&&r.endAt?(Date.parse(r.endAt)-Date.parse(r.startAt))/1000:NaN;
+        if(Number.isFinite(seconds)&&seconds>0){out.playSeconds+=seconds;out.playMedal+=r.medalDiff;out.playCount++}else out.playMissing++;
+        if(r.normalG!=null){rateG+=r.normalG;rateMedal+=r.medalDiff}
+      }
       for(const k of ['estimated','corrected','inconsistent'])out[k]+=r[k]?1:0;
       for(const k of ['at','ep','afterJudgeCz'])out[k]+=r[k]||0;
       for(const k of Object.keys(out.atCauses))out.atCauses[k]+=r.atCauses?.[k]||0;
@@ -78,6 +90,10 @@
     }
     out.probabilities=Object.fromEntries(Object.entries(out.probabilityCounts).map(([k,n])=>[k,n?out.normalG/n:null]));
     for(const bucket of [...Object.values(out.cz),out.judge])bucket.rate=bucket.success+bucket.failure?bucket.success/(bucket.success+bucket.failure):null;
+    if(def.coinG>0&&def.net>0){
+      const atG=(rateG*50/def.coinG+rateMedal)/def.net;
+      if(atG>=0&&rateG+atG>0)out.machineRate=100+rateMedal/((rateG+atG)*3)*100;
+    }
     out.medalAverage=out.medalCount?out.medalTotal/out.medalCount:null;out.winRate=out.medalCount?out.wins/out.medalCount:null;
     return out;
   }
@@ -102,7 +118,7 @@
   }
   function importConfirmed(json,importSource=''){
     const errors=[],rows=[],keys=['normalG_estimated','cz_awards','normalCZ_awards','normalCZ_success','upperCZ_awards','upperCZ_success','at_awards','calculated_delta_medals','arima_judgment_success','arima_judgment_failure','arima_judgment_failure_inferred'];
-    const totals=Object.fromEntries(keys.map(k=>[k,0]));totals.wins=0;
+    const totals=Object.fromEntries(keys.map(k=>[k,0]));totals.wins=0;totals.playCount=0;totals.playSeconds=0;
     const ids=new Set();
     if(!Array.isArray(json?.session_data))errors.push('台の一覧がありません');
     else json.session_data.forEach((r,i)=>{
@@ -117,9 +133,13 @@
       if(r.cz_awards!==r.normalCZ_awards+r.upperCZ_awards)errors.push(label+'CZの合計が合いません');
       const d=new Date(r.original?.startedAt);
       if(!r.original?.startedAt||!Number.isFinite(+d))errors.push(label+'日付が読み取れません');
+      const hasEnd=Object.hasOwn(r.original||{},'endedAt'),end=hasEnd?new Date(r.original.endedAt):null;
+      if(hasEnd&&(!r.original.endedAt||!Number.isFinite(+end)||!(+d<+end)))errors.push(label+'終了時刻が読み取れません');
       if(errors.length!==before)return;
+      const times=hasEnd?{startAt:d.toISOString(),endAt:end.toISOString()}:{};
+      if(hasEnd){totals.playCount++;totals.playSeconds+=(end-d)/1000}
       const bucket=(count,success)=>({count,success,failure:count-success,unknown:0});
-      rows.push({sessionId:r.sessionId,date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,shop:r.storeNormalized==='店舗未記録'?'':String(r.storeNormalized||''),kind:'slot',normalG:r.normalG_estimated,cz:{'レミニセンス':bucket(r.normalCZ_awards,r.normalCZ_success),'大喰いの利世':bucket(r.upperCZ_awards,r.upperCZ_success)},at:r.at_awards,atCauses:Object.fromEntries(Object.values(defs.tokyoghoul.atCauses).map(k=>[k,0])),ep:0,judge:bucket(r.arima_judgment_success+r.arima_judgment_failure,r.arima_judgment_success),afterJudgeCz:0,medalDiff:r.calculated_delta_medals,estimated:false,corrected:false,inconsistent:false,setup:{},machineId:'tokyoghoul',importSource});
+      rows.push({sessionId:r.sessionId,...times,date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,shop:r.storeNormalized==='店舗未記録'?'':String(r.storeNormalized||''),kind:'slot',normalG:r.normalG_estimated,cz:{'レミニセンス':bucket(r.normalCZ_awards,r.normalCZ_success),'大喰いの利世':bucket(r.upperCZ_awards,r.upperCZ_success)},at:r.at_awards,atCauses:Object.fromEntries(Object.values(defs.tokyoghoul.atCauses).map(k=>[k,0])),ep:0,judge:bucket(r.arima_judgment_success+r.arima_judgment_failure,r.arima_judgment_success),afterJudgeCz:0,medalDiff:r.calculated_delta_medals,estimated:false,corrected:false,inconsistent:false,setup:{},machineId:'tokyoghoul',importSource});
       for(const key of keys)totals[key]+=r[key];
       if(r.calculated_delta_medals>0)totals.wins++;
     });
