@@ -73,7 +73,7 @@ try{
     const stock=()=>click('#nStock');
     const openStores=async()=>{await stock();await button('店舗設定','#scStock')};
     const accountFromNote=async()=>{await stock();await ev('document.querySelectorAll(".stock-area[aria-expanded=false]").forEach(n=>n.click())');await click('.stock-card[data-store-id="a"][data-cond-id="c20"] button')};
-    const modern=page==='/tools/rec/index.html';
+    const modern=page==='/tools/rec/index.html'||page==='/tools/rec/acct-test.html';
     const finishFromNote=async()=>{await stock();await button(modern?'貯メダルを交換':'今日の稼働を終える（貯メダルへ預ける）','#scStock')};
     const verifyAuto=async()=>{if(modern){assert.equal((await vals()).events.find(e=>e.type==='autoDeposit').verified,true);assert.ok(!(await visibleActions()).includes('確認済みにする'))}else await button('確認済みにする')};
     const settle=()=>ev(`__rec.acctSettleSheet(${JSON.stringify(account)})`);
