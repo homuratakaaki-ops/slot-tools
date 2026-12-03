@@ -133,7 +133,7 @@
       if(r.cz_awards!==r.normalCZ_awards+r.upperCZ_awards)errors.push(label+'CZの合計が合いません');
       const d=new Date(r.original?.startedAt);
       if(!r.original?.startedAt||!Number.isFinite(+d))errors.push(label+'日付が読み取れません');
-      const hasEnd=Object.hasOwn(r.original||{},'endedAt'),end=hasEnd?new Date(r.original.endedAt):null;
+      const hasEnd=r.original?.endedAt!=null,end=hasEnd?new Date(r.original.endedAt):null;
       if(hasEnd&&(!r.original.endedAt||!Number.isFinite(+end)||!(+d<+end)))errors.push(label+'終了時刻が読み取れません');
       if(errors.length!==before)return;
       const times=hasEnd?{startAt:d.toISOString(),endAt:end.toISOString()}:{};

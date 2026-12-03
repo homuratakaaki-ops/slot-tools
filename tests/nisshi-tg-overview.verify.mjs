@@ -65,7 +65,8 @@ try{
   });
   await test('5-4',async()=>{
     await seed(timed);await settings();const before=await fixed();
-    for(const endedAt of ['2026-11-10T00:00:00Z','2026-11-10T01:00:00Z','bad','',null]){const j={session_data:[row(0,100,100,60)]};j.session_data[0].original.endedAt=endedAt;assert.deepEqual(plain(api.importConfirmed(j).errors),['1台目：終了時刻が読み取れません']);await preview(j);assert.equal(await ev('return !!document.querySelector("#confirmed-save")'),false);assert.equal(await ev('return document.querySelector("#confirmed-settings [role=alert]").textContent'),'1台目：終了時刻が読み取れません');assert.deepEqual(await fixed(),before)}
+    // null は「終了時刻なし」として読む（仕様 §1：無い台はエラーにしない。tests/play-stats.test.mjs で確認）
+    for(const endedAt of ['2026-11-10T00:00:00Z','2026-11-10T01:00:00Z','bad','']){const j={session_data:[row(0,100,100,60)]};j.session_data[0].original.endedAt=endedAt;assert.deepEqual(plain(api.importConfirmed(j).errors),['1台目：終了時刻が読み取れません']);await preview(j);assert.equal(await ev('return !!document.querySelector("#confirmed-save")'),false);assert.equal(await ev('return document.querySelector("#confirmed-settings [role=alert]").textContent'),'1台目：終了時刻が読み取れません');assert.deepEqual(await fixed(),before)}
   });
   await test('5-5',async()=>{
     const a=row(0,100,100,3600),b=row(1,200,-100,7200);b.storeNormalized='架空検証店・星';b.original={startedAt:'2026-10-10T01:00:00Z',endedAt:'2026-10-10T03:00:00Z'};
