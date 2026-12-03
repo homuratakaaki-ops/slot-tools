@@ -234,8 +234,7 @@ try{
         else{assert.match(await ev('return document.querySelector("#shBody").textContent'),/精算済み/);await click('#shBody input');await number(400);await button('預入枚数を直す');v=await vals();assert.equal(v.events.at(-1).amount,400);assert.equal(v.events.at(-1).at,original.at)}
         await ev('__rec.showSetup()');await start();assert.equal(await ev('return __rec.S.cur.money.startMedal'),0);
       }
-      await firstRound();await resume();await ev('window.__time+=86400000;__rec.acctAutoDeposit()');assert.equal((await vals()).events.filter(e=>e.type==='autoDeposit').length,0);// 仕様 v0.2 §5（ネネ検収 L1）：要確認は起点より後の未入力・日またぎの日だけ。最終預入の後に同じ日に打った日は出さない
-      assert.deepEqual(await ev(`return __rec.acctPendingDays(${JSON.stringify(account)})`),modern?[]:['2026-11-23']);
+      await firstRound();await resume();await ev('window.__time+=86400000;__rec.acctAutoDeposit()');assert.equal((await vals()).events.filter(e=>e.type==='autoDeposit').length,0);assert.deepEqual(await ev(`return __rec.acctPendingDays(${JSON.stringify(account)})`),['2026-11-23']);
       for(const aligned of [false,true]){
         await firstRound();await resume();await settle();await button('記録する');const second=(await vals()).events.at(-1);
         if(aligned)await ev(`window.__time+=60000;__rec.acctPut('balanceSet',${JSON.stringify(account)},'2026-11-23',3050)`);

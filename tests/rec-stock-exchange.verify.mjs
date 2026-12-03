@@ -145,6 +145,18 @@ try{
     const d=fixture([session('before',null,1),session('missing',null,3),session('overnight',700,4),session('void-auto',null,6)]);d.sessions[2].endAt=iso(5,1);d.ledger.events.push({...balance(),id:'latest',at:iso(2),dayKey:'2026-12-02'},{...balance(),id:'auto:a|c:2026-12-06',type:'autoDeposit',at:iso(6),dayKey:'2026-12-06',status:'void',amount:100});
     await seed(d,page,iso(7,10));assert.deepEqual(await ev('return __sx.acctPendingDays(__sx.acctAccounts()[0])'),['2026-12-03','2026-12-04']);await select();assert.doesNotMatch(await text('#stAccountInfo'),/12\/1|12\/6/);assert.match(await text('#stAccountInfo'),/12\/3.*未入力/);assert.match(await text('#stAccountInfo'),/12\/4.*日をまたいで/);await account();assert.ok(!(await actions()).includes('要確認 2026-12-01'));await button('要確認 2026-12-04');assert.match(await text('#shBody'),/日をまたいで/);
   });
+  // シオン回答（12/3）：改修前の最終預入・預けていない の後に同じ日にもう1台打った日は、最新の起点より後なら要確認に出す。自動では合算しない。
+  await test('pending-replayed-after-final-deposit',async()=>{
+    const late=(id,end,day)=>{const s=session(id,end,day);s.startAt=iso(day,21);s.endAt=iso(day,22);return s};
+    const settle=(type,day,amount)=>({id:(type==='finalDeposit'?'final':'skip')+':a|c:2026-12-0'+day,type,storeId:'a',condId:'c',dayKey:'2026-12-0'+day,at:new Date(Date.parse(iso(day,20))+1800000).toISOString(),amount,status:'active',verified:true,edits:[],createdAt:iso(day,20),updatedAt:iso(day,20)});
+    const d=fixture([session('d2a',2000,2),late('d2b',500,2),session('d4a',1000,4),late('d4b',300,4)]);
+    d.ledger.events.push(settle('finalDeposit',2,2000),{...balance(),id:'latest',at:iso(3,9),dayKey:'2026-12-03'},settle('settleSkip',4,null));
+    await seed(d,page,iso(5,10));
+    assert.deepEqual(await ev('return __sx.acctPendingDays(__sx.acctAccounts()[0])'),['2026-12-04']);
+    assert.equal((await autos()).length,0);await check(3000,0);
+    await select();assert.match(await text('#stAccountInfo'),/12\/4 は最終預入の後にもう1台打っています。その台の持ちメダルは貯メダルに入っていません（口座で残高を合わせてください）/);assert.doesNotMatch(await text('#stAccountInfo'),/12\/2/);
+    await account();assert.ok(!(await actions()).includes('要確認 2026-12-02'));await button('要確認 2026-12-04');assert.match(await text('#shBody'),/最終預入の後にもう1台/);
+  });
   await test('spec-15-notice-total-not-payable',async()=>{
     const d=fixture();d.ledger.events[0].amount=3001;d.stores[0].conds[0].stockView='payable';await seed(d,page,iso(3,10));await select();assert.match(await text('#stAccountInfo'),/貯メダル残 5,000枚（総数 5,001）/);assert.match(await text('#stAccountInfo'),/合算しました（貯メダル 5,001枚）/);
   });

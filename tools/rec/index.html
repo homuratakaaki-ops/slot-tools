@@ -1311,12 +1311,20 @@ function acctStockText(a,bal){return stockViewOf(a)==="payable"?payableOf(a,bal)
 function acctSummary(a){const bal=acctBalanceA(a);return "貯メダル残 "+(bal===null?"未登録":yen(acctStockText(a,bal))+"枚"+(bal>=0&&stockViewOf(a)==="payable"?"（総数 "+yen(bal)+"）":""))+"／本日 "+yen(acctReplaysU(a))+"枚／残り "+acctRemaining(a)}
 function acctUsed(storeId,condId){return [...S.sessions,...(S.cur?[S.cur]:[]),...(S.ledger?.events||[])].some(x=>x.storeId===storeId&&(condId===undefined||x.condId===condId))}
 function acctAccounts(){return S.stores.flatMap(st=>st.conds.filter(c=>c.kind==="slot").map(c=>({storeId:st.id,condId:c.id,shop:st.name,cond:c})))}
+// 改修前の最終預入・預けていない の後に、同じ日にもう1台打った日（自動では合算しない。最新の起点より後の日だけ）。
+function acctReplayedAfterSettle(a,day){
+  const base=acctAnchor(a),last=acctLast(a,day),latest=acctLatestSettle(a,day);
+  if(!base||!last||day>=jstDay()||!latest||!["finalDeposit","settleSkip"].includes(latest.type)||!acctUnsettled(a,day))return false;
+  return Date.parse(last.endAt)>Date.parse(base.at)||(base.type==="exchange"&&base.dayKey===day);
+}
 function acctPendingDays(a){
-  return acctUncombinedDays(a).filter(day=>{
+  const missing=acctUncombinedDays(a).filter(day=>{
     if(acctEvents(a,false).some(e=>e.dayKey===day&&e.type==="autoDeposit"&&e.status==="void"))return false;
     const last=acctLast(a,day);
     return last.money.endMedal==null||jstDay(last.endAt)!==day;
   });
+  const replayed=[...new Set(acctSessions(a).filter(s=>s.endAt).map(s=>jstDay(s.startAt)))].filter(day=>acctReplayedAfterSettle(a,day));
+  return [...new Set([...missing,...replayed])].sort();
 }
 function acctEdit(e,field,value){if((field==="status"&&e.status==="void"&&value==="active")||!["amount","remain","status","verified","note"].includes(field)||JSON.stringify(e[field])===JSON.stringify(value))return;e.edits.push({at:nowISO(),field,from:e[field],to:value});e[field]=value;e.updatedAt=nowISO()}
 function acctSettlePlan(a,day,type="finalDeposit"){
@@ -1459,6 +1467,7 @@ function acctSettleSheet(a,day=jstDay(),after){sheet("今日の稼働を終え�
   acctButton(b,"あとで",()=>{closeSheet();if(after)after()});
 })}
 function acctMissingHandNotice(a,day){
+  if(acctReplayedAfterSettle(a,day))return Number(day.slice(5,7))+"/"+Number(day.slice(8))+" は最終預入の後にもう1台打っています。その台の持ちメダルは貯メダルに入っていません（口座で残高を合わせてください）";
   if(acctUncombinedDays(a).includes(day)&&jstDay(acctLast(a,day).endAt)!==day)return Number(day.slice(5,7))+"/"+Number(day.slice(8))+" は日をまたいで終わった台があるため合算していません（口座で残高を合わせてください）";
   return acctLast(a,day)?.money.endMedal==null?Number(day.slice(5,7))+"/"+Number(day.slice(8))+" の最後の台の持ちメダルが未入力のため、貯メダルに入っていません（台の記録から直せます）":""}
 function acctStartNotices(a){
