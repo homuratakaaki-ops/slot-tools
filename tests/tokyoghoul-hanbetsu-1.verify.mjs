@@ -1,4 +1,4 @@
-// Real rendered UI acceptance. Baseline data comparisons deliberately normalize nothing.
+// Real rendered UI acceptance. Only the explicit rec-1202 Vivy differences are normalized.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +18,16 @@ const chip=(n,scope='#shBody')=>click(scope+' [data-kitei-value="'+n+'"]');
 const shown=s=>ev(`return !!document.querySelector(${JSON.stringify(s)})?.getClientRects().length`);
 const text=s=>ev(`return document.querySelector(${JSON.stringify(s)}).textContent`);
 const absent=(o,keys)=>keys.forEach(k=>assert.equal(Object.hasOwn(o,k),false,k));
+// rec-1202で意図した新カウンタ・リブート開始の選択情報だけを現行Vivyから除き、他の保存値は完全比較する。
+function normalizeVivy1202(v){
+  if(Array.isArray(v))return v.map(normalizeVivy1202);
+  if(v&&typeof v==='object'){const out=Object.fromEntries(Object.entries(v).map(([k,x])=>[k,normalizeVivy1202(x)]));if(out.rare)delete out.rare.bellCommon;if(out.type==='phase'&&out.phase==='reboot'){delete out.sel;delete out.tags;delete out.keys;if(typeof out.text==='string')out.text=out.text.replace(/　終了画面：.*$/,'')}if(out.machineDef==='vivy'&&Array.isArray(out.logs)){
+      // 振り返りノートの派生ログでも、リブート開始に追加された終了画面の末尾だけを戻す。
+      out.logs.forEach(log=>{if(log.type==='memo'&&/^(?:\d+(?:\/\d+)?G　)?リブート 開始　終了画面：/.test(log.text))log.text=log.text.replace(/　終了画面：.*$/,'')});
+    }return out}
+  if(typeof v==='string'&&/^[{[]/.test(v)){try{const data=JSON.parse(v),indent=v.match(/\n( +)\S/)?.[1];return JSON.stringify(normalizeVivy1202(data),null,indent)}catch{}}
+  return v;
+}
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.message.split('\n')[0]);await h.snapshot('FAIL-'+id)}}
 async function seat(url=page,name='東京喰種'){await h.seed(url,fresh(),'slot-tools-rec');if(['東京喰種','からくりサーカス2','ハイビリターン30','ViVY'].includes(name))await button(name,'#stMachines');else await input('#stMachine',name)}
 async function start(reset=null,g=0,url=page){await seat(url);if(reset)await choose('seatState',reset);await input('#stRealG',g);await click('#stStart')}
@@ -91,12 +101,12 @@ try{
         await seat(url,name);await click('#stStart');
         if(name==='からくりサーカス2'){await grid('セリフ');await button('ピエロ：あと一歩')}
         if(name==='ハイビリターン30'){await grid('トップランプ');await button('1回')}
-        if(name==='ViVY'){await grid('AT当選');await grid('リブート');await grid('リブート失敗');await input('[data-field=gain]',2161);await input('[data-field=totalG]',3000);await button('クマ');await input('#shBody .setup input',5);await button('終了する');assert.equal((await cur()).events.findLast(e=>e.type==='hitEnd').sel.screen,'クマ')}
+        if(name==='ViVY'){await grid('AT当選');if(url===old)await grid('リブート');else{await grid('AT終了');await button('クマ');await button('リブートゾーンへ')}await grid('リブート失敗');await input('[data-field=gain]',2161);await input('[data-field=totalG]',3000);if(url===old)await button('クマ');await input('#shBody .setup input',5);await button('終了する');assert.equal((await cur()).events.findLast(e=>e.type==='hitEnd').sel.screen,'クマ')}
         else{await grid('レア役');await button(name==='ハイビリターン30'?'🍒チェリー':'チャンス目');await grid('当選');await button(name==='からくりサーカス2'?'機械仕掛けの女神':name==='汎用試験'?'AT':'BIG');if(await shown('#sheet.open'))await button('当選を記録')}
         assert.ok((await cur()).events.some(e=>e.type==='hitStart'));
         const body=await hints();await click('#shClose');await settle();const saved=JSON.stringify(await state());await quit();await settle();const json=await exportNote();pair.push({body,saved,json});
       }
-      assert.deepEqual(pair[1],pair[0],name);comparisons.push({name,summaryAndDataByteIdentical:true});
+      assert.deepEqual(name==='ViVY'?normalizeVivy1202(pair[1]):pair[1],pair[0],name);comparisons.push({name,summaryAndDataByteIdentical:true});
     }
     fs.writeFileSync(path.join(shots,'T27.json'),JSON.stringify(comparisons,null,2));
   });
@@ -106,12 +116,14 @@ try{
       const pair=[];
       for(const url of [old,page]){
         await seat(url,name);await click('#stStart');const ui=[];
-        await grid('レア役');ui.push(await ev('return document.querySelector("#shBody").innerHTML'));if(name!=='ViVY')assert.match(await text('#shBody'),/回数を直す/);await click('#shClose');
+        await grid('レア役');let rareHtml=await ev('return document.querySelector("#shBody").innerHTML');
+        // 現行Vivyの役名変更と新設ボタン1個だけを戻し、残りのHTMLは完全比較する。
+        if(name==='ViVY'&&url===page){assert.equal((rareHtml.match(/<button\b[^>]*>共通🔔<\/button>/g)||[]).length,1);assert.equal((rareHtml.match(/中段🔔/g)||[]).length,1);rareHtml=rareHtml.replace(/<button\b[^>]*>共通🔔<\/button>/,'').replace('中段🔔','ベル')}ui.push(rareHtml);if(name!=='ViVY')assert.match(await text('#shBody'),/回数を直す/);await click('#shClose');
         await grid('メモ');await input('#shBody textarea','比較メモ');await button('記録する');await click('#bUndo');
         await grid('メモ');await input('#shBody textarea','保存比較');await button('記録する');await quit();await settle();
         const saved=JSON.stringify(await state());await h.open('/empty');await h.open(url);const loaded=JSON.stringify(await state()),json=await exportNote();pair.push({saved,loaded,json,ui});
       }
-      assert.deepEqual(pair[1],pair[0],name);comparisons.push({name,byteIdentical:true});
+      assert.deepEqual(name==='ViVY'?normalizeVivy1202(pair[1]):pair[1],pair[0],name);comparisons.push({name,byteIdentical:true});
     }
     const pachinko=[];
     for(const url of [old,page]){

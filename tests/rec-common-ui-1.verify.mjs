@@ -23,6 +23,13 @@ function normalize(v){
   if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).filter(([k])=>!['id','op','tk','sessionId','edId','at','startAt','endAt','startedAt','endedAt','createdAt','updatedAt','exportedAt','creditAt','prevCreditAt'].includes(k)).map(([k,x])=>[k,normalize(x)]));
   return v;
 }
+// rec-1202で意図した新カウンタ・リブート開始の選択情報だけを現行Vivyから除き、他の保存値は完全比較する。
+function normalizeVivy1202(v){
+  if(Array.isArray(v))return v.map(normalizeVivy1202);
+  if(v&&typeof v==='object'){const out=Object.fromEntries(Object.entries(v).map(([k,x])=>[k,normalizeVivy1202(x)]));if(out.rare)delete out.rare.bellCommon;if(out.type==='phase'&&out.phase==='reboot'){delete out.sel;delete out.tags;delete out.keys;if(typeof out.text==='string')out.text=out.text.replace(/　終了画面：.*$/,'')}return out}
+  if(typeof v==='string'&&/^[{[]/.test(v)){try{const data=JSON.parse(v),indent=v.match(/\n( +)\S/)?.[1];return JSON.stringify(normalizeVivy1202(data),null,indent)}catch{}}
+  return v;
+}
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
 async function start(machine='generic',url=current,shop='',dai=''){
   await h.seed(url,undefined,'slot-tools-rec');
@@ -42,7 +49,7 @@ async function hit(machine,upper=false){
   if(machine==='karakuri2'&&!upper)await button('記録する');
 }
 async function end(machine){
-  if(machine==='vivy'){await grid('リブート');await grid('リブート失敗');await input('#shBody .setup input',5);await button('終了する');return}
+  if(machine==='vivy'){if(await ev('return location.pathname==="/tools/rec/ui1-before.html"'))await grid('リブート');else{await grid('AT終了');await button('リブートゾーンへ');}await grid('リブート失敗');await input('#shBody .setup input',5);await button('終了する');return}
   const c=(await state()).cur;await grid(c.hit.label+' 終了');
   if(machine==='hibireturn')await button('白');
   await button(machine==='karakuri2'?'幕間チャンスへ（AT後）':machine==='hibireturn'?'終了する（32G中へ）':'終了する');
@@ -74,7 +81,7 @@ async function screenshot(machine,screen,width,version){
   fs.writeFileSync(path.join(shots,`rec-common-ui-1_${machine}_${screen}_${width}_${version}.png`),Buffer.from(shot.data,'base64'));
 }
 try{
-  for(const machine of machines)await test('parity-'+machine,async()=>assert.deepEqual(await journey(machine,current),await journey(machine,before)));
+  for(const machine of machines)await test('parity-'+machine,async()=>assert.deepEqual(machine==='vivy'?normalizeVivy1202(await journey(machine,current)):await journey(machine,current),await journey(machine,before)));
   for(const machine of machines)await test('removed-'+machine,async()=>{
     await start(machine);assert.equal(await ev('return document.querySelectorAll("#rareCounts,#scMain .rc,#scMain .rcv,#scMain .sw").length'),0);
     assert.doesNotMatch(await text('#scMain'),/表示\s*[弱強]/);await rare(machine);await hit(machine);assert.equal(await ev('return document.querySelectorAll("#rareCounts,#scMain .sw").length'),0);await end(machine);assert.equal(await ev('return document.querySelectorAll("#rareCounts,#scMain .sw").length'),0);

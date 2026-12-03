@@ -19,6 +19,16 @@ const cur=()=>ev('return structuredClone(__rec.S.cur)'),grid=l=>button(l,'#gridR
 const back=()=>click('#scHanbetsu .hb-back');
 const open=async()=>{await click('#bHint');assert.ok(await shown('#scHanbetsu'));assert.equal(await shown('#sheet.open'),false)};
 const rate=k=>text('[data-hb-rate="'+k+'"]');
+// rec-1202で意図した新カウンタ・リブート開始の選択情報だけを現行Vivyから除き、他の保存値は完全比較する。
+function normalizeVivy1202(v){
+  if(Array.isArray(v))return v.map(normalizeVivy1202);
+  if(v&&typeof v==='object'){const out=Object.fromEntries(Object.entries(v).map(([k,x])=>[k,normalizeVivy1202(x)]));if(out.rare)delete out.rare.bellCommon;if(out.type==='phase'&&out.phase==='reboot'){delete out.sel;delete out.tags;delete out.keys;if(typeof out.text==='string')out.text=out.text.replace(/　終了画面：.*$/,'')}if(out.machineDef==='vivy'&&Array.isArray(out.logs)){
+      // 振り返りノートの派生ログでも、リブート開始に追加された終了画面の末尾だけを戻す。
+      out.logs.forEach(log=>{if(log.type==='memo'&&/^(?:\d+(?:\/\d+)?G　)?リブート 開始　終了画面：/.test(log.text))log.text=log.text.replace(/　終了画面：.*$/,'')});
+    }return out}
+  if(typeof v==='string'&&/^[{[]/.test(v)){try{const data=JSON.parse(v),indent=v.match(/\n( +)\S/)?.[1];return JSON.stringify(normalizeVivy1202(data),null,indent)}catch{}}
+  return v;
+}
 async function settle(){for(let i=0;i<200;i++){if(await ev('return __rec.ready'))return;await new Promise(r=>setTimeout(r,25))}throw Error('save timeout')}
 async function start(name='東京喰種',url=page){await h.seed(url,fresh(),'slot-tools-rec');if(['東京喰種','からくりサーカス2','ハイビリターン30','ViVY'].includes(name))await button(name,'#stMachines');else await input('#stMachine',name);await input('#stShop','試験店');await input('#stDai','123');await click('#stStart');await settle()}
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
@@ -192,14 +202,14 @@ try{
         await start(name,url);
         if(name==='からくりサーカス2'){await grid('セリフ');await button('ピエロ：あと一歩')}
         else if(name==='ハイビリターン30'){await grid('トップランプ');await button('1回')}
-        else if(name==='ViVY'){await grid('AT当選');await grid('リブート');await grid('リブート失敗');await input('[data-field=gain]',2161);await input('[data-field=totalG]',3000);await button('クマ');await input('#shBody .setup input',5);await button('終了する')}
+        else if(name==='ViVY'){await grid('AT当選');if(url===old)await grid('リブート');else{await grid('AT終了');await button('クマ');await button('リブートゾーンへ')}await grid('リブート失敗');await input('[data-field=gain]',2161);await input('[data-field=totalG]',3000);if(url===old)await button('クマ');await input('#shBody .setup input',5);await button('終了する')}
         else{await grid('レア役');await button('チャンス目')}
         const otherGlobals=await ev('return Object.keys(window).filter(k=>/Checker/.test(k))');if(url===page)assert.deepEqual(otherGlobals,['CheckerConfigs']);
         await click('#bHint');const sheet=await text('#shBody');
         if(name!=='パチンコ')for(const w of [360,390]){await h.width(w);await shot('other-'+name+(url===old?'-before':'-after'),w)}
         await button('設定示唆のまとめを見る');const hints=await text('#shBody');await click('#shClose');const saved=await storage();await quit();await note();await click('#nList details summary');await button('設定示唆のまとめ','#nList');const noteHints=await text('#shBody');await click('#shClose');const json=await exportNote();pair.push({sheet,hints,noteHints,saved,json});
       }
-      assert.deepEqual(pair[1],pair[0],name);
+      assert.deepEqual(name==='ViVY'?normalizeVivy1202(pair[1]):pair[1],pair[0],name);
     }
     // Pachinko is a note entry, not a rec slot session; compare its real input path.
     const pachi=[];for(const url of [old,page]){await start('汎用試験',url);await note();await click('#nEntryAdd');await button('パチンコ');await input('#shBody input:nth-of-type(2)','パチンコ試験');await input('#shBody input:nth-of-type(3)',1000);await button('登録する');await settle();assert.equal(await ev('return __rec.S.entries[0].kind'),'pachinko');const saved=await storage();await click('#nExpJson');pachi.push({saved,json:await ev('return document.querySelector("#shBody textarea").value')})}assert.deepEqual(pachi[1],pachi[0]);

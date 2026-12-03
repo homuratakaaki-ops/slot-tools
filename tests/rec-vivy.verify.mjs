@@ -43,7 +43,7 @@ async function reloadUndo(){await undo();const before=await state();await h.open
 async function ac(){await grid('AC');await button('青');await button('ACを始める');}
 async function zen(stage=false){await grid('前兆');await button(stage?'前兆ステージ':'前兆');}
 async function at(){await grid('AT当選');}
-async function endSheet(){await grid('リブート');await grid('リブート失敗');}
+async function endSheet(){await grid('AT終了');await button('リブートゾーンへ');await grid('リブート失敗');}
 async function quit(){await click('#bUtil');await button((await oldMenu())?'やめる（終了して記録する）':'やめる・記録する');await input('#shBody input',0);await button('終了する');}
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id);}}
 try{
@@ -91,7 +91,7 @@ try{
   }
  });
  await test('V34-stage-short-display',async()=>{
-  await h.width(360);await start();await grid('ステージ');
+  await h.width(360);await start();await grid('示唆');
   const metrics=await ev(`return [...document.querySelectorAll('#shBody .opts button')].map(b=>{const r=document.createRange();r.selectNodeContents(b);return {text:b.textContent,lines:r.getClientRects().length,scroll:b.scrollWidth,width:b.clientWidth}})`);
   assert.deepEqual(metrics.map(m=>m.text),['ニーアランド','サンライズ','メタルフロート','ゾディアック…','アラヤシキ展望台']);
   for(const m of metrics){assert.equal(m.lines,1,JSON.stringify(m));assert.ok(m.scroll<=m.width,JSON.stringify(m));}
@@ -102,11 +102,11 @@ try{
   assert.equal(e.sel.stage,c.stage);assert.equal(e.sel._key_stage,'zodiac');
   await quit();await click('#nExpJson');const raw=await ev('return document.querySelector("#shBody textarea").value');
   const exported=JSON.parse(raw).sessions[0];assert.equal(exported.stage,c.stage);assert.equal(exported.events[0].text,e.text);assert.deepEqual(exported.events[0].sel,e.sel);assert.doesNotMatch(raw,/ゾディアック…/);await close();
-  await start();await grid('ステージ');await button('ニーアランド');
+  await start();await grid('示唆');await button('ニーアランド');
   assert.equal(await ev('return document.querySelector(".stg").textContent'),'ニーアランド');
   assert.equal((await state()).stage,'ニーアランド');await h.width(390);
  });
- await test('V01',async()=>{await start();await click('[data-step="10"]');const c=await state();assert.deepEqual([c.realG,c.lcdG,c.vPt,c.c3],[130,108,85,2]);});
+ await test('V01',async()=>{await start();await click('[data-step="10"]');const c=await state();assert.deepEqual([c.realG,c.lcdG,c.vPt,c.c3],[130,108,95,2]);});
  await test('V02',async()=>{await start();await click('#vPtButton');await button('1','#kpKeys');await button('2','#kpKeys');await button('0','#kpKeys');await click('#kpOk');const c=await state();assert.deepEqual([c.realG,c.lcdG,c.vPt,c.c3],[120,98,120,2]);assert.equal(c.events.at(-1).text,'pt 85→120');await reloadUndo();assert.equal((await state()).vPt,85);});
  await test('V03',async()=>{await start(null);assert.equal((await state()).vPt,null);assert.equal(await ev('return document.querySelector("#vPtButton b").textContent'),'—');});
  await test('V03-clear-seat-pt',async()=>{await h.seed(page,undefined,'slot-tools-rec');await button('ViVY','#scSetup');await input('[data-setup-field="pt"] input',85);await click('[data-setup-field="pt"] input');await click('#kpClear');await click('#kpOk');await click('#stStart');assert.equal((await state()).vPt,null);assert.equal((await state()).c3,1);});
@@ -128,11 +128,11 @@ try{
  await test('V18',async()=>{await at();const c=await state();assert.equal(c.c3,2);assert.equal(c.events.at(-1).zenFrom,'前兆ステージ');assert.equal(c.events.at(-1).trig,'前兆ステージ中');assert.equal(c.mode,'at');});
  await test('V19',async()=>{await grid('バトル');await button('K5');await button('勝利');await button('マツモトチャンス');await button('記録する');const c=await state(),e=c.events.at(-1);assert.equal(e.extra,'バトル');assert.equal(e.sel._key_opponent,'k5');assert.equal(e.sel._key_reward,'matsumotoChance');assert.equal(c.hit.phase,null);});
  await test('V20',async()=>{await start();await at();await grid('EDキャラ');await click('[data-ed-plus="vivy"]');await click('[data-ed-plus="three"]');await close();await grid('EDキャラ');assert.equal((await state()).edRuns.length,1);assert.deepEqual((await state()).edRuns[0].counts,{vivy:1,three:1});await close();await undo();assert.deepEqual((await state()).edRuns,[]);await grid('EDキャラ');await close();await endSheet();await input('#shBody .setup input',5);await button('終了する');assert.equal((await state()).events.filter(e=>e.type==='edSum').length,1);await at();await grid('EDキャラ');assert.equal((await state()).edRuns.length,2);await close();});
- await test('V21',async()=>{await start();await at();await grid('リブート');const c=await state();assert.deepEqual([c.lcdG,c.vPt,c.hit.phase],[0,0,'reboot']);assert.match(await ev('return document.querySelector("#gridRows").textContent'),/リブート成功.*リブート失敗/);});
+ await test('V21',async()=>{await start();await at();await grid('AT終了');await button('クマ');await button('銀');await button('2161');await button('リブートゾーンへ');const c=await state();assert.deepEqual([c.lcdG,c.vPt,c.hit.phase],[0,0,'reboot']);assert.match(await ev('return document.querySelector("#gridRows").textContent'),/リブート成功.*リブート失敗/);});
  await test('V22',async()=>{const hit=(await state()).hit;await grid('リブート成功');assert.equal((await state()).revive,1);assert.equal((await state()).hit.at,hit.at);assert.equal((await state()).events.filter(e=>e.type==='hitStart').length,1);await reloadUndo();assert.equal((await state()).hit.phase,'reboot');});
  await test('V23',async()=>{await grid('リブート失敗');await button('終了する');assert.equal((await state()).mode,'at');assert.equal(await ev('return document.querySelector("#toast").textContent'),'データカウンタのG数を入れてください');});
- await test('V24',async()=>{await field('gain',2161);await field('totalG',3000);await button('クマ');await button('銀');await button('2161');await input('#shBody .setup input',5);await button('終了する');const c=await state(),e=c.events.findLast(e=>e.type==='hitEnd');assert.deepEqual([c.mode,c.realG,c.lcdG,c.vPt,c.c3,c.vPlate],['normal',5,4,0,1,null]);assert.equal(e.gain,2161);assert.equal(e.totalG,3000);assert.equal(e.sel._key_screen,'bear');assert.equal(e.sel._key_trophy,'silver');assert.equal(e.sel._key_payout,'p2161');});
- await test('V25',async()=>{await start();await at();await grid('リブート');const before=await state();await grid('リブート失敗');await close();assert.deepEqual(await state(),before);});
+ await test('V24',async()=>{await field('gain',2161);await field('totalG',3000);await input('#shBody .setup input',5);await button('終了する');const c=await state(),e=c.events.findLast(e=>e.type==='hitEnd');assert.deepEqual([c.mode,c.realG,c.lcdG,c.vPt,c.c3,c.vPlate],['normal',5,4,0,1,null]);assert.equal(e.gain,2161);assert.equal(e.totalG,3000);assert.equal(e.sel._key_screen,'bear');assert.equal(e.sel._key_trophy,'silver');assert.equal(e.sel._key_payout,'p2161');});
+ await test('V25',async()=>{await start();await at();await grid('AT終了');await button('リブートゾーンへ');const before=await state();await grid('リブート失敗');await close();assert.deepEqual(await state(),before);});
  await test('V26',async()=>{assert.equal(await ev('return document.querySelector("[data-step]").getClientRects().length'),0);});
  await test('V27',async()=>{await start();await ac();await quit();const saved=await ev('return structuredClone(__rec.S.sessions[0])');await click('#nExpJson');const raw=await ev('return document.querySelector("#shBody textarea").value');await close();await click('#nImpOpen');await input('#shBody textarea',raw);await button('取り込む');assert.equal(await ev('return __rec.S.sessions.length'),1);assert.equal(await ev(`return __rec.validSession(${JSON.stringify(saved)})`),true);for(const broken of [{...saved,vAc:{...saved.vAc,sets:0}},{...saved,vPt:-1},{...saved,vPlate:19}])assert.equal(await ev(`return __rec.validSession(${JSON.stringify(broken)})`),false);assert.deepEqual(await ev('return __rec.S.sessions[0].vAc'),saved.vAc);await click('#nExpNote');const envelope=JSON.parse(await ev('return document.querySelector("#shBody textarea").value'))[0];assert.equal(envelope.schemaVer,2);assert.equal(envelope.payload.structVer,1);assert.equal(envelope.payload.machineDef,'vivy');assert.equal(envelope.payload.events.at(-1).pt,85);await close();const bad={...saved,id:'broken-vivy',vAc:{...saved.vAc,sets:0}};await click('#nImpOpen');await input('#shBody textarea',JSON.stringify({sessions:[bad]}));await button('取り込む');assert.equal(await ev('return __rec.S.sessions.length'),1);});
  await test('V28',async()=>{await ev('__rec.showNote()');assert.match(await ev('return document.querySelector("#nList").textContent'),/Vivy 設定判別を開く/);assert.equal(await ev('return document.querySelector("#nList").textContent.includes("設定判別チェッカーへ送る")'),false);const before=await ev('return JSON.stringify(localStorage)');assert.equal(await ev('return __v.toChecker(__rec.S.sessions[0])'),null);await ev('__v.sendToChecker(__rec.S.sessions[0])');assert.equal(await ev('return JSON.stringify(localStorage)'),before);await start();await click('#bHint');assert.match(await ev('return document.querySelector("#shBody").textContent'),/Vivy 設定判別を開く/);assert.doesNotMatch(await ev('return document.querySelector("#shBody").textContent'),/送る/);await close();});
@@ -157,7 +157,7 @@ try{
  await test('V22-reboot-success-fes',async()=>{
   await start();await at();const before=await state(),count=before.events.filter(e=>e.type==='hitStart').length;
   assert.equal(count,1);assert.ok(before.hit.at);
-  await grid('リブート');await grid('リブート成功');
+  await grid('AT終了');await button('リブートゾーンへ');await grid('リブート成功');
   await grid('特化ゾーン');await button('フローライトアイズストライク');await button('記録する');
   const c=await state(),e=c.events.at(-1);
   assert.equal(c.events.filter(e=>e.type==='hitStart').length,count);
@@ -165,10 +165,10 @@ try{
   assert.equal(e.type,'extra');assert.equal(e.extra,'特化ゾーン');assert.equal(e.sel._key_zone,'fes');
  });
  await test('V31',async()=>{
-  const dir=process.env.VIVY_SCREENSHOTS_DIR||'C:/Users/homur/Downloads/vivy-rec-shots-20261129';fs.mkdirSync(dir,{recursive:true});
+  const dir=process.env.VIVY_SCREENSHOTS_DIR||h.artifacts;fs.mkdirSync(dir,{recursive:true});
   // 機種選択ボタンは既存機種と同じ35px寸法のため、高さ44pxの検査だけから除外する。
   async function shot(w,name){const metrics=await ev(`const visible=[...document.querySelectorAll('#scMain button,#sheet.open button,#scSetup button')].filter(b=>b.getClientRects().length);return {width:innerWidth,scroll:document.documentElement.scrollWidth,short:visible.filter(b=>!b.closest('#stMachines')&&b.getBoundingClientRect().height<43.9).map(b=>({text:b.textContent,h:b.getBoundingClientRect().height})),overflow:visible.filter(b=>b.getBoundingClientRect().right>innerWidth+1||b.getBoundingClientRect().left< -1).map(b=>b.textContent)}`);assert.equal(metrics.width,w);assert.equal(metrics.scroll,w);assert.deepEqual(metrics.short,[]);assert.deepEqual(metrics.overflow,[]);const r=await h.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(dir,w+'-'+name+'.png'),Buffer.from(r.data,'base64'));}
-  for(const w of [360,390]){await h.width(w);await start();await shot(w,'normal');await h.send('Emulation.setDeviceMetricsOverride',{width:w,height:720,deviceScaleFactor:1,mobile:true});const fit=await ev('return {g:document.querySelector("#vGStack").getBoundingClientRect().bottom,grid:document.querySelector("#gridRows").getBoundingClientRect().bottom,steps:document.querySelector("#bStepUndo").getBoundingClientRect().bottom}');assert.ok(Math.max(...Object.values(fit))<=720,JSON.stringify(fit));console.log('V31 720px '+w+' '+JSON.stringify(fit));await h.width(w);await zen();await shot(w,'zen');await grid('前兆ステージ（アーカイブ）');await shot(w,'zen-stage');await grid('前兆ステージ 失敗');await shot(w,'plates');await close();await start();await ac();await grid('EX（未）');await shot(w,'ac');await grid('レア役');await button('変換');await button('Lv2');await shot(w,'rare');await close();await at();await shot(w,'at');await grid('リブート');await shot(w,'reboot');await grid('リブート失敗');await shot(w,'at-end');await close();await h.seed(page,undefined,'slot-tools-rec');await button('ViVY','#scSetup');await shot(w,'setup');}
+  for(const w of [360,390]){await h.width(w);await start();await shot(w,'normal');await h.send('Emulation.setDeviceMetricsOverride',{width:w,height:720,deviceScaleFactor:1,mobile:true});const fit=await ev('return {g:document.querySelector("#vGStack").getBoundingClientRect().bottom,grid:document.querySelector("#gridRows").getBoundingClientRect().bottom,steps:document.querySelector("#bStepUndo").getBoundingClientRect().bottom}');assert.ok(Math.max(...Object.values(fit))<=720,JSON.stringify(fit));console.log('V31 720px '+w+' '+JSON.stringify(fit));await h.width(w);await zen();await shot(w,'zen');await grid('前兆ステージ（アーカイブ）');await shot(w,'zen-stage');await grid('前兆ステージ 失敗');await shot(w,'plates');await close();await start();await ac();await grid('EX（未）');await shot(w,'ac');await grid('レア役');await button('変換');await button('Lv2');await shot(w,'rare');await close();await at();await shot(w,'at');await grid('AT終了');await button('リブートゾーンへ');await shot(w,'reboot');await grid('リブート失敗');await shot(w,'at-end');await close();await h.seed(page,undefined,'slot-tools-rec');await button('ViVY','#scSetup');await shot(w,'setup');}
  });
 }finally{fs.writeFileSync(path.join(h.artifacts,'results.json'),JSON.stringify(results,null,2));console.log(JSON.stringify({pass:results.filter(r=>r.ok).length,fail:results.filter(r=>!r.ok).length,artifacts:h.artifacts}));await h.close();}
 if(results.some(r=>!r.ok))process.exitCode=1;
