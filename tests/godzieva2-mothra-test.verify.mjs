@@ -79,7 +79,7 @@ check('本番保存キー・画像名・テスト版ファイルと導線の撤�
   for(const file of ['godzieva2-test-checker.html','checker-data/godzieva2-test.js'])assert.ok(!fs.existsSync(new URL('../'+file,import.meta.url)),file);
   for(const file of fs.readdirSync(root,{recursive:true}).filter(f=>f.endsWith('.html')))assert.doesNotMatch(read(file),/(?:href|src)=["'][^"']*godzieva2-test/,file);
 });
-check('本番HTMLは参照クエリのみ、ガイド指定差し替え、NEW: 1-8 rows, descending dates, retained own row exact',()=>{
+check('本番HTMLは参照クエリのみ、ガイド指定差し替え、NEWは1〜8行・新しい順・自分の行が残っていれば文言一致',()=>{
   assert.equal(read('godzieva2-checker.html'),git('show','c49d590:godzieva2-checker.html').replace('godzieva2.js?v=20261106-addl','godzieva2.js?v=20261128'));
   const draft=read('docs/specs/godzieva2-mothra-voice-20261127-guide-draft.md');
   let guide=git('show','c49d590:godzieva2-guide.html');let replacements=0;

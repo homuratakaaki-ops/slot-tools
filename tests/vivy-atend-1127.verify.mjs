@@ -72,7 +72,9 @@ check('本体の差分は指定9行・ヒント・出典コメントのみ',()=>
   assert.equal(source,lines.join('\n'));
   assert.equal(read('vivy-checker.html'),baseline('vivy-checker.html').replace('vivy.js?v=20261102-nana','vivy.js?v=20261128'));
 });
-check('NEW: 1-8 rows, descending dates, retained Vivy row exact',()=>{
+check('NEWは1〜8行・新しい順・Vivyの行が残っていれば文言一致・NEW以外のindex.htmlは不変',()=>{
+  const outside=s=>{const [head,tail]=s.split('<div class="section-label">NEW</div>');return head+tail.slice(tail.indexOf('</section>'))};
+  assert.equal(outside(read('index.html')),outside(baseline('index.html')));
   const news=read('index.html').split('<div class="section-label">NEW</div>')[1].split('</section>')[0];
   const rows=news.match(/<p>.*?<\/p>/gs)||[];assert.ok(rows.length>=1&&rows.length<=8);
   let year=2000,previous=null,rollovers=0;
