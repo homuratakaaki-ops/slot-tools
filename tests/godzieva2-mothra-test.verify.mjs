@@ -79,7 +79,7 @@ check('本番保存キー・画像名・テスト版ファイルと導線の撤�
   for(const file of ['godzieva2-test-checker.html','checker-data/godzieva2-test.js'])assert.ok(!fs.existsSync(new URL('../'+file,import.meta.url)),file);
   for(const file of fs.readdirSync(root,{recursive:true}).filter(f=>f.endsWith('.html')))assert.doesNotMatch(read(file),/(?:href|src)=["'][^"']*godzieva2-test/,file);
 });
-check('本番HTMLは参照クエリのみ、ガイド指定差し替え、NEWは1〜8行・新しい順・自分の行が残っていれば文言一致',()=>{
+check('本番HTMLは参照クエリのみ、ガイド指定差し替え、NEWは1〜8行・新しい順・自分の行は説明文で探して完全一致（無いのは押し出しのときだけ）',()=>{
   assert.equal(read('godzieva2-checker.html'),git('show','c49d590:godzieva2-checker.html').replace('godzieva2.js?v=20261106-addl','godzieva2.js?v=20261128'));
   const draft=read('docs/specs/godzieva2-mothra-voice-20261127-guide-draft.md');
   let guide=git('show','c49d590:godzieva2-guide.html');let replacements=0;
@@ -87,21 +87,42 @@ check('本番HTMLは参照クエリのみ、ガイド指定差し替え、NEWは
   assert.equal(replacements,4);
   guide=guide.replace('<h3>終了画面のボイス</h3>','<h3>ゴジエヴァアタック モスラの初期G数</h3>\n    <p>ゴジエヴァアタックでモスラが選ばれたとき、初期G数が44G・55G・66Gなら押します。終了画面のモスラとは別の項目です。</p>\n    <h3>終了画面のボイス</h3>');
   assert.equal(read('godzieva2-guide.html'),guide);
-  const news=read('index.html').split('<div class="section-label">NEW</div>')[1].split('</section>')[0];
-  const rows=news.match(/<p>.*?<\/p>/gs)||[];assert.ok(rows.length>=1&&rows.length<=8);
+  checkNews(read('index.html'));
+});
+// NEW欄（AGENTS.md §9-92）：1〜8行・新しい順。自分の行は説明文で探し、見つかれば行全体が完全一致。
+// 見つからなくてよいのは押し出しで説明できる場合（ちょうど8行で、最後の行が11/28以後）だけ。
+function checkNews(html){
+  const text="ゴジエヴァ2 モスラ初期G数の記録と終了ボイスの示唆を追加",own='<p>11/28｜<a href="godzieva2-checker.html">'+text+'</a></p>';
+  const news=html.split('<div class="section-label">NEW</div>')[1].split('</section>')[0];
+  const rows=news.match(/<p>.*?<\/p>/gs)||[];assert.ok(rows.length>=1&&rows.length<=8,'NEW欄は1〜8行');
   let year=2000,previous=null,rollovers=0;
   for(const row of rows){
-    const date=row.match(/^<p>(\d{1,2})\/(\d{1,2})\uFF5C/);assert.ok(date,'NEW date prefix must be M/D');
+    const date=row.match(/^<p>(\d{1,2})\/(\d{1,2})｜/);assert.ok(date,'NEW欄の行は M/D｜ で始まる');
     const month=Number(date[1]),day=Number(date[2]);
-    // Descending January -> December crosses into the previous year.
+    // 新しい順で1月の次に12月が来たら前の年に入る。
     if(previous&&previous.month===1&&month===12){year--;rollovers++;}
-    assert.ok(rollovers<=1,'at most one year boundary');
+    assert.ok(rollovers<=1,'年越しは1回まで');
     const stamp=Date.UTC(year,month-1,day),parsed=new Date(stamp);
     assert.equal(parsed.getUTCMonth()+1,month);assert.equal(parsed.getUTCDate(),day);
-    if(previous)assert.ok(stamp<=previous.stamp,'NEW dates must be descending');
-    previous={month,stamp};
+    if(previous)assert.ok(stamp<=previous.stamp,'NEW欄の日付は新しい順');
+    previous={month,day,stamp};
   }
-  for(const row of rows.filter(r=>/^<p>11\/28\uFF5C/.test(r)&&r.includes('href="godzieva2-checker.html"')))
-    assert.equal(row,"<p>11/28｜<a href=\"godzieva2-checker.html\">ゴジエヴァ2 モスラ初期G数の記録と終了ボイスの示唆を追加</a></p>");
+  const mine=rows.filter(r=>r.includes(text));
+  if(mine.length){assert.equal(mine.length,1,'自分の行が2行ある');assert.equal(mine[0],own,'自分の行の日付・リンク先・文言');return}
+  assert.equal(rows.length,8,'自分の行が無いのに8行ではない（押し出しでは説明できない）');
+  assert.ok(previous.month===12||(previous.month===11&&previous.day>=28),'自分の行が無いのに最後の行が11/28より前（押し出しでは説明できない）');
+}
+check('NEW欄の検査の負の例（index.html をメモリ上で差し替え。実ファイルは変えない）',()=>{
+  const html=read('index.html'),own='<p>11/28｜<a href="godzieva2-checker.html">ゴジエヴァ2 モスラ初期G数の記録と終了ボイスの示唆を追加</a></p>';
+  assert.ok(html.includes('    '+own+'\n'),'負の例の前提：今の index.html に自分の行がある');
+  const label='<div class="section-label">NEW</div>',open='<section class="info-block">';
+  const withRows=rows=>{const s=html.indexOf(open,html.indexOf(label))+open.length,e=html.indexOf('</section>',s);return html.slice(0,s)+'\n'+rows.map(r=>'    '+r+'\n').join('')+'      '+html.slice(e)};
+  const dummy=(md,i)=>'<p>'+md+'｜<a href="articles.html">押し出し確認用の行'+i+'</a></p>';
+  assert.throws(()=>checkNews(html.replace(own,own.replace('godzieva2-checker.html','index.html'))),/自分の行の日付・リンク先・文言/,'① href だけ誤り');
+  assert.throws(()=>checkNews(html.replace(own,own.replace('11/28','11/27'))),'② 日付だけ誤り（11/27）');
+  assert.throws(()=>checkNews(html.replace('    '+own+'\n','')),/8行ではない/,'③ 自分の行を消して7行');
+  assert.doesNotThrow(()=>checkNews(withRows(['12/7','12/6','12/5','12/4','12/3','12/2','12/1','11/28'].map(dummy))),'④ 自分の行が無く、11/28以後の8行（押し出し）');
+  assert.throws(()=>checkNews(withRows(['12/7','12/6','12/5','12/4','12/3','12/2','12/1','11/27'].map(dummy))),/11\/28より前/,'④の対：最後の行が11/27なら押し出しでは説明できない');
+  assert.doesNotThrow(()=>checkNews(html),'⑤ 今の index.html');
 });
 console.log(`godzieva2-mothra-test: ${checks} passed / 0 failed`);
