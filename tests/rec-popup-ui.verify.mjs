@@ -12,7 +12,9 @@ const script=/<script src="\.\.\/\.\.\/js\/defs\/tokyoghoul\.js\?v=[^"]+"><\/scr
 let baseline=git('tools/rec/index.html');
 assert.equal([...baseline.matchAll(script)].length,1,'Baseline must replace exactly one definition script');
 baseline=baseline.replace(script,()=>'<script>'+oldDefinition+'</script>');
-const h=await harness({[current]:source,[before]:baseline},'popup-ui');
+const fixBefore='/tools/rec/popup-fix02-before.html';
+const fixBaseline=execFileSync('git',['-c','safe.directory='+root,'show','e5ef521:tools/rec/index.html'],{cwd:root,encoding:'utf8',maxBuffer:8e6});
+const h=await harness({[current]:source,[before]:baseline,[fixBefore]:fixBaseline},'popup-ui');
 const {ev,click,input}=h,results=[],measures={},positions=[];
 const shots=process.env.REC_POPUP_SHOTS||h.artifacts;
 fs.mkdirSync(shots,{recursive:true});
@@ -98,6 +100,33 @@ async function screenOpen(screen,machine,action,url){
  if(screen==='import'){await note();await click('#nImpOpen')}
 }
 try{
+ await test('two-line-360-inventory',async()=>{
+  const rows=[],coverage=[];
+  await start();await h.width(360);
+  async function collect(machine,screen){
+   await settle();
+   const buttons=await ev(`if(!document.querySelector('#sheet').classList.contains('open'))return [];return [...document.querySelectorAll('#sheet button')].filter(b=>b.getClientRects().length&&!b.querySelector('span.pop-wrap,small')).map(b=>{const walker=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),tops=new Set();let node;while(node=walker.nextNode()){const range=document.createRange();range.selectNodeContents(node);for(const r of range.getClientRects())if(r.height>0&&r.width>0)tops.add(r.top)}return {button:b.textContent,lines:tops.size}}).filter(b=>b.lines>=2)`);
+   coverage.push({machine,screen});rows.push(...buttons.map(b=>({machine,screen,...b})));
+  }
+  for(const [screen,machine,action] of screens){await screenOpen(screen,machine,action,current);await collect(labels[machine]||'汎用',screen)}
+  for(const machine of ['tokyoghoul','vivy','karakuri2','hibireturn','generic']){
+   await start(machine);
+   const definition=await ev(`return structuredClone(__rec.MACHINES[${JSON.stringify(machine)}])`);
+   const actions=['レア役',...(definition.stages?[machine==='vivy'?'示唆':'ステージ']:[]),...(definition.extras||[]).map(x=>x.label)];
+   for(const action of actions){
+    await start(machine);await grid(action);await collect(labels[machine]||'汎用',action);
+    const extra=definition.extras?.find(x=>x.label===action);
+    for(const item of extra?.items||[]){await start(machine);await grid(action);await button(item.label);await collect(labels[machine]||'汎用',action+' / '+item.label)}
+   }
+  }
+  await start('generic',current,true);await grid('レア役');await collect('汎用（パチンコ条件）','レア役');await close();await grid('当選');await collect('汎用（パチンコ条件）','当選');await close();
+  await stock();await button('貯玉','#scStock');await collect('汎用（パチンコ条件）','貯玉口座');await close();
+  await button('⚙','#scStock');await click('#shBody .lg');await click('#shBody .lg:nth-child(2)');await collect('汎用（パチンコ条件）','店舗設定');
+  fs.writeFileSync(path.join(h.artifacts,'two-line-360.json'),JSON.stringify(rows,null,2));
+  fs.writeFileSync(path.join(h.artifacts,'two-line-360-coverage.json'),JSON.stringify(coverage,null,2));
+  console.log('two-line-360 '+JSON.stringify(rows));
+  for(const width of [360,390])for(const [url,version] of [[fixBefore,'before'],[current,'after']]){await h.width(width);await start('vivy',url);await grid('示唆');await screenshot('vivy-hints',width,version)}
+ });
  await test('scope-and-position-function',async()=>{
   for(const name of ['sheet','positionSheet']){const block=s=>s.slice(s.indexOf('function '+name+'('),s.indexOf('\n}',s.indexOf('function '+name+'('))+2);assert.equal(block(source),block(baseline),name+' must remain unchanged')}
   const styles=[];for(const url of [before,current]){await start('tokyoghoul',url);styles.push(await ev(`return [...document.querySelectorAll('#scMain button,#kp button,#calc button,#navMenu button')].map(b=>{const s=getComputedStyle(b);return [b.id,b.className,s.fontSize,s.backgroundColor,s.color,s.borderColor,s.padding,s.minHeight]})`))}assert.deepEqual(styles[1],styles[0]);
