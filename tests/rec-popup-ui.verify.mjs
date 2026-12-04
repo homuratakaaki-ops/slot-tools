@@ -105,10 +105,10 @@ async function screenOpen(screen,machine,action,url){
  if(screen==='import'){await note();await click('#nImpOpen')}
 }
 const keyboardMeasures=[];
-async function panePosition(){await settle();return ev(`const p=document.querySelector('#sheet .pane'),r=p.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,transform:p.style.transform,position:p.style.position,maxHeight:p.style.maxHeight,inlineTop:p.style.top}`)}
+async function panePosition(){await settle();return ev(`const p=document.querySelector('#sheet .pane'),r=p.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,transform:p.style.transform,position:p.style.position,maxHeight:p.style.maxHeight,inlineTop:p.style.top,inlineLeft:p.style.left,inlineRight:p.style.right}`)}
 async function restored(){
  const actual=await panePosition();
- assert.equal(actual.position,'',JSON.stringify(await ev('return {height:innerHeight,vh:visualViewport?.height,offset:visualViewport?.offsetTop,width:innerWidth,scroll:document.documentElement.scrollWidth}')));assert.equal(actual.maxHeight,'');assert.equal(actual.inlineTop,'');
+ assert.equal(actual.position,'',JSON.stringify(await ev('return {height:innerHeight,vh:visualViewport?.height,offset:visualViewport?.offsetTop,width:innerWidth,scroll:document.documentElement.scrollWidth}')));assert.equal(actual.maxHeight,'');assert.equal(actual.inlineTop,'');assert.equal(actual.inlineLeft,'');assert.equal(actual.inlineRight,'');
  await ev('__rec.baselinePositionSheet()');const expected=await panePosition();
  assert.deepEqual(actual,expected,'restored geometry and transform equal bfa8805 positionSheet on the same rendered content');
 }
@@ -130,10 +130,10 @@ try{
   await ev(`document.querySelector(${JSON.stringify(selector)}).focus({preventScroll:true})`);await settle();
   for(const offsetTop of [0,120]){
    await ev(`__rec.fitSheetToViewport({height:480,offsetTop:${offsetTop}})`);
-   const data=await ev(`const rect=n=>{const r=n.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height}};return {head:rect(document.querySelector('#sheet .sh')),foot:rect(document.querySelector('#shFoot button')||document.querySelector('#shBody .go')||[...document.querySelectorAll('#shBody button')].find(b=>b.textContent==='照合する')),input:rect(document.activeElement),body:rect(document.querySelector('#shBody')),pane:rect(document.querySelector('#sheet .pane')),scrollY}`);
+   const data=await ev(`const rect=n=>{const r=n.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height}};return {head:rect(document.querySelector('#sheet .sh')),foot:rect(document.querySelector('#shFoot button')||document.querySelector('#shBody .go')||[...document.querySelectorAll('#shBody button')].find(b=>b.textContent==='照合する')),input:rect(document.activeElement),hint:(n=>n&&!n.classList.contains('hide')?rect(n):null)(document.querySelector('#shBody .more-hint')),body:rect(document.querySelector('#shBody')),pane:rect(document.querySelector('#sheet .pane')),scrollY}`);
    keyboardMeasures.push({kind,width,offsetTop,...data});
    for(const key of ['head','foot','input']){assert.ok(data[key].height>0);assert.ok(data[key].top>=offsetTop&&data[key].bottom<=offsetTop+480,JSON.stringify({key,...data}))}
-   assert.ok(data.input.top>=data.body.top&&data.input.bottom<=data.body.bottom,'input not clipped by body');
+   assert.ok(data.input.top>=data.body.top&&data.input.bottom<=data.body.bottom,'input not clipped by body');if(data.hint)assert.ok(data.input.bottom<=data.hint.top+0.5,'input not covered by more-hint '+JSON.stringify(data));
    assert.equal(data.pane.bottom,offsetTop+480);assert.ok(data.pane.top>=offsetTop+8);assert.equal(data.scrollY,initialY);
    await screenshot('keyboard-'+kind+'-offset'+offsetTop,width,'after');
    await ev('__rec.fitSheetToViewport({height:844,offsetTop:0})');await restored();
@@ -141,11 +141,18 @@ try{
   await ev('__rec.fitSheetToViewport({height:480,offsetTop:120});document.activeElement.blur()');await restored();
   await ev(`document.querySelector(${JSON.stringify(selector)}).focus({preventScroll:true});__rec.fitSheetToViewport({height:480,offsetTop:0})`);
   await close();await settle();
-  assert.deepEqual(await ev(`const s=document.querySelector('#sheet .pane').style;return [s.position,s.top,s.maxHeight,s.transform]`),['','','','']);
+  assert.deepEqual(await ev(`const s=document.querySelector('#sheet .pane').style;return [s.position,s.top,s.left,s.right,s.maxHeight,s.transform]`),['','','','','','']);
   await grid('メモ');await restored();
   await ev(`document.querySelector('#shBody textarea').focus({preventScroll:true});__rec.fitSheetToViewport({height:480,offsetTop:120})`);
   await grid('当選');await restored();
   assert.equal(await ev('return scrollY'),initialY);assert.deepEqual(await state(),saved);
+ });
+ await test('keyboard-wide-centered',async()=>{
+  await h.send('Emulation.setDeviceMetricsOverride',{width:800,height:900,deviceScaleFactor:1,mobile:false});
+  await start('tokyoghoul');await grid('メモ');await settle();const prior=await panePosition();
+  await ev(`document.querySelector('#shBody textarea').focus({preventScroll:true});__rec.fitSheetToViewport({height:500,offsetTop:0})`);
+  const fitted=await panePosition();assert.equal(fitted.position,'fixed');assert.equal(fitted.left,prior.left);assert.equal(fitted.right,prior.right);assert.equal(fitted.bottom,500);
+  await ev(`__rec.fitSheetToViewport({height:900,offsetTop:0})`);await restored();
  });
  await test('keyboard-no-visualViewport',async()=>{
   await start('tokyoghoul');await grid('当選');await settle();const prior=await panePosition();

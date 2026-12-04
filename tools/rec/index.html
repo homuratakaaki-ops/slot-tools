@@ -1649,7 +1649,7 @@ let sheetViewportFitted=false;
 function clearSheetViewport(){
   if(!sheetViewportFitted)return false;
   const pane=el("sheet").querySelector(".pane");
-  for(const key of ["position","top","max-height","transform"])pane.style.removeProperty(key);
+  for(const key of ["position","top","left","right","max-height","transform"])pane.style.removeProperty(key);
   sheetViewportFitted=false;
   return true;
 }
@@ -1661,16 +1661,16 @@ function fitSheetToViewport(vv=window.visualViewport){
     return;
   }
   sheetViewportFitted=true;
-  pane.style.position="fixed";
+  pane.style.position="fixed";pane.style.left="0";pane.style.right="0";
   pane.style.transform="none";
   pane.style.maxHeight=Math.max(0,vv.height-8)+"px";
   pane.style.top=(vv.offsetTop+vv.height-pane.getBoundingClientRect().height)+"px";
-  const body=el("shBody"),br=body.getBoundingClientRect(),fr=focus.getBoundingClientRect();
-  if(body.contains(focus)){
-    if(fr.bottom>br.bottom)body.scrollTop+=fr.bottom-br.bottom;
-    else if(fr.top<br.top)body.scrollTop+=fr.top-br.top;
-  }
-  updateMoreHint();
+  const body=el("shBody");
+  // 入力欄が本文の見える範囲に入るようにスクロールする。下の案内（↓ 下にも項目があります）に隠れる分も避ける
+  const reveal=()=>{if(!body.contains(focus))return;const br=body.getBoundingClientRect(),fr=focus.getBoundingClientRect(),mh=body.querySelector(".more-hint"),limit=mh&&!mh.classList.contains("hide")?Math.min(br.bottom,mh.getBoundingClientRect().top):br.bottom;
+    if(fr.bottom>limit)body.scrollTop+=fr.bottom-limit;
+    else if(fr.top<br.top)body.scrollTop+=fr.top-br.top;};
+  reveal();updateMoreHint();reveal();updateMoreHint();
 }
 el("sheet").addEventListener("focusin",()=>fitSheetToViewport());
 el("sheet").addEventListener("focusout",()=>requestAnimationFrame(()=>fitSheetToViewport()));
