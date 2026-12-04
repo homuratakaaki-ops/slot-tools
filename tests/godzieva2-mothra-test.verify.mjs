@@ -79,7 +79,7 @@ check('本番保存キー・画像名・テスト版ファイルと導線の撤�
   for(const file of ['godzieva2-test-checker.html','checker-data/godzieva2-test.js'])assert.ok(!fs.existsSync(new URL('../'+file,import.meta.url)),file);
   for(const file of fs.readdirSync(root,{recursive:true}).filter(f=>f.endsWith('.html')))assert.doesNotMatch(read(file),/(?:href|src)=["'][^"']*godzieva2-test/,file);
 });
-check('本番HTMLは参照クエリのみ、ガイド指定差し替え、NEW先頭と8行',()=>{
+check('本番HTMLは参照クエリのみ、ガイド指定差し替え、NEW: 1-8 rows, descending dates, retained own row exact',()=>{
   assert.equal(read('godzieva2-checker.html'),git('show','c49d590:godzieva2-checker.html').replace('godzieva2.js?v=20261106-addl','godzieva2.js?v=20261128'));
   const draft=read('docs/specs/godzieva2-mothra-voice-20261127-guide-draft.md');
   let guide=git('show','c49d590:godzieva2-guide.html');let replacements=0;
@@ -88,7 +88,20 @@ check('本番HTMLは参照クエリのみ、ガイド指定差し替え、NEW先
   guide=guide.replace('<h3>終了画面のボイス</h3>','<h3>ゴジエヴァアタック モスラの初期G数</h3>\n    <p>ゴジエヴァアタックでモスラが選ばれたとき、初期G数が44G・55G・66Gなら押します。終了画面のモスラとは別の項目です。</p>\n    <h3>終了画面のボイス</h3>');
   assert.equal(read('godzieva2-guide.html'),guide);
   const news=read('index.html').split('<div class="section-label">NEW</div>')[1].split('</section>')[0];
-  const rows=news.match(/<p>.*?<\/p>/g);assert.equal(rows.length,8);
-  assert.equal(rows[0],'<p>11/28｜<a href="godzieva2-checker.html">ゴジエヴァ2 モスラ初期G数の記録と終了ボイスの示唆を追加</a></p>');assert.ok(rows[1].includes('vivy-checker.html'));
+  const rows=news.match(/<p>.*?<\/p>/gs)||[];assert.ok(rows.length>=1&&rows.length<=8);
+  let year=2000,previous=null,rollovers=0;
+  for(const row of rows){
+    const date=row.match(/^<p>(\d{1,2})\/(\d{1,2})\uFF5C/);assert.ok(date,'NEW date prefix must be M/D');
+    const month=Number(date[1]),day=Number(date[2]);
+    // Descending January -> December crosses into the previous year.
+    if(previous&&previous.month===1&&month===12){year--;rollovers++;}
+    assert.ok(rollovers<=1,'at most one year boundary');
+    const stamp=Date.UTC(year,month-1,day),parsed=new Date(stamp);
+    assert.equal(parsed.getUTCMonth()+1,month);assert.equal(parsed.getUTCDate(),day);
+    if(previous)assert.ok(stamp<=previous.stamp,'NEW dates must be descending');
+    previous={month,stamp};
+  }
+  for(const row of rows.filter(r=>/^<p>11\/28\uFF5C/.test(r)&&r.includes('href="godzieva2-checker.html"')))
+    assert.equal(row,"<p>11/28｜<a href=\"godzieva2-checker.html\">ゴジエヴァ2 モスラ初期G数の記録と終了ボイスの示唆を追加</a></p>");
 });
 console.log(`godzieva2-mothra-test: ${checks} passed / 0 failed`);

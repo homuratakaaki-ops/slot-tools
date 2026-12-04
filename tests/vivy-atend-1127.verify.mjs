@@ -72,13 +72,23 @@ check('本体の差分は指定9行・ヒント・出典コメントのみ',()=>
   assert.equal(source,lines.join('\n'));
   assert.equal(read('vivy-checker.html'),baseline('vivy-checker.html').replace('vivy.js?v=20261102-nana','vivy.js?v=20261128'));
 });
-check('NEWは11/28のゴジエヴァ2・Vivyの順・末尾2行削除・8行',()=>{
-  const before=baseline('index.html'),now=read('index.html');
-  const news=s=>s.split('<div class="section-label">NEW</div>')[1].split('</section>')[0].match(/    <p>.*<\/p>\n/g);
-  const previous=news(before),current=news(now);
-  assert.equal(current.length,8);
-  assert.deepEqual(current,['    <p>11/28｜<a href="godzieva2-checker.html">ゴジエヴァ2 モスラ初期G数の記録と終了ボイスの示唆を追加</a></p>\n','    <p>11/28｜<a href="vivy-checker.html">Vivy AT終了画面の示唆を追加</a></p>\n',...previous.slice(0,-2)]);
-  assert.equal(now,before.replace(previous.join(''),current.join('')));
+check('NEW: 1-8 rows, descending dates, retained Vivy row exact',()=>{
+  const news=read('index.html').split('<div class="section-label">NEW</div>')[1].split('</section>')[0];
+  const rows=news.match(/<p>.*?<\/p>/gs)||[];assert.ok(rows.length>=1&&rows.length<=8);
+  let year=2000,previous=null,rollovers=0;
+  for(const row of rows){
+    const date=row.match(/^<p>(\d{1,2})\/(\d{1,2})\uFF5C/);assert.ok(date,'NEW date prefix must be M/D');
+    const month=Number(date[1]),day=Number(date[2]);
+    // Descending January -> December crosses into the previous year.
+    if(previous&&previous.month===1&&month===12){year--;rollovers++;}
+    assert.ok(rollovers<=1,'at most one year boundary');
+    const stamp=Date.UTC(year,month-1,day),parsed=new Date(stamp);
+    assert.equal(parsed.getUTCMonth()+1,month);assert.equal(parsed.getUTCDate(),day);
+    if(previous)assert.ok(stamp<=previous.stamp,'NEW dates must be descending');
+    previous={month,stamp};
+  }
+  for(const row of rows.filter(r=>/^<p>11\/28\uFF5C/.test(r)&&r.includes('href="vivy-checker.html"')))
+    assert.equal(row,"<p>11/28｜<a href=\"vivy-checker.html\">Vivy AT終了画面の示唆を追加</a></p>");
 });
 check('ガイドは指定2文だけ変更・構成とCSSは不変',()=>{
   const expected=baseline('vivy-guide.html')

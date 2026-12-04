@@ -10,7 +10,7 @@ const root=process.env.REFERENCE_PREVIEW_ROOT||path.resolve(path.dirname(fileURL
 const preview=!!process.env.REFERENCE_PREVIEW_ROOT;
 const artifacts=fs.mkdtempSync(path.join(process.env.CHECKER_ARTIFACTS||os.tmpdir(),'slot-seiya12-'));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'slot-seiya12-profile-'));
-const chrome=process.env.CHROME_PATH||'/usr/bin/chromium';
+const chrome=process.env.CHROME_PATH||(process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':'/usr/bin/chromium');
 let KEY='seiya12-checker-v1';const errors=[],measures=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
