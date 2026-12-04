@@ -50,6 +50,7 @@
 | `rec-popup-ui-spec-v01.md` | tools/rec ポップアップ視認性改修の仕様書 v0.1（`#sheet` の色と文字・選択中の✓と枠・入力欄の区別・右上の×・表示用の名前の2段表示。保存データは不変）。**正本** |
 | `rec-popup-ui-spec-v02.md` | tools/rec ポップアップ視認性改修の仕様書 v0.2（3-1 報告を受けて §2 4列ボタン15px・§3-5 からくり2の表示・§5 位置の判定を距離に・§7-1 既存テストの直し方）。**正本**（v0.1 は `rec-popup-ui-spec-v01.md`） |
 | `rec-popup-ui-instructions-v01.md` | tools/rec ポップアップ視認性改修の実装指示書 v0.1（featureブランチ→テスト版→本体の順に、それぞれ夢爽の承認で反映） |
+| `rec-cleanup-1204-instructions-v01.md` | tools/rec 片付け 12/4 の指示書 v0.1（A 着席の再入力で打ち始められない不具合／B 日誌の tokyoghoul.js?v= をそろえる／C 落ちたままのテスト3本）。正本は Notion 受け渡し箱の同名ページ |
 | `tokyoghoul-nisshi-stats-skeleton-v02.md` | 東京喰種 第1号 rec 登録側＋稼働日誌の自動集計の骨格書 v0.2（夢爽裁可 11/28） |
 | `tokyoghoul-stats-1-spec-v01.md` | 東京喰種 第1号 段1（rec 登録側：前回CZの契機・G数、CZ当選の規定G数、通常時に戻ったG数、着席項目の後修正、構造化書き出し）の仕様書 v0.1 |
 | `tokyoghoul-stats-1-instructions-v01.md` | 東京喰種 第1号 段1の実装指示書 v0.1（featureブランチの push まで） |
