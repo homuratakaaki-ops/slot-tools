@@ -377,6 +377,38 @@ textarea{min-height:80px;resize:vertical}
 #scHanbetsu .hb-success{color:var(--ok)}#scHanbetsu .hb-failure{color:var(--hot)}#scHanbetsu .hb-unknown{color:var(--dim)}
 #scHanbetsu .hb-mark{color:var(--accent);border:1px solid var(--accent);padding:1px 4px;margin-right:6px;border-radius:4px}
 #scHanbetsu .hb-output{width:100%;margin-top:20px;border-color:var(--accent);color:var(--accent)}
+/* Popup presentation only; ED card contents keep their dedicated styles. */
+#sheet{--pop-panel:#201F1B;--pop-btn:#393730;--pop-btn-line:#656157;--pop-ink:#F5F3ED;--pop-sub:#C5C2B8;--pop-in:#151512;--pop-in-line:#686359;--pop-sel-line:#FFE3A3}
+#sheet:not(.ed-sheet) .pane,#sheet:not(.ed-sheet) .sh,#sheet:not(.ed-sheet) .sf{background:var(--pop-panel)}
+#sheet:not(.ed-sheet) .more-hint{background:linear-gradient(transparent,var(--pop-panel) 45%)}
+#sheet:not(.ed-sheet) .sh .st{font-size:21px;color:var(--pop-ink)}
+#sheet #shClose{padding:8px 14px;min-width:48px;min-height:44px;font-size:28px;font-weight:400;line-height:1;background:transparent;border-color:transparent;color:var(--pop-sub);flex-shrink:0}
+#sheet:not(.ed-sheet) .sb .lbl{font-size:16px;font-weight:600;color:var(--pop-sub)}
+#sheet:not(.ed-sheet) .sb .hint{font-size:13px;color:var(--pop-sub)}
+#sheet:not(.ed-sheet) .lbl .hint{font-weight:400;opacity:1}
+#sheet:not(.ed-sheet) .opts button{font-size:clamp(15px,4.4vw,17px);font-weight:700;background:var(--pop-btn);border:1px solid var(--pop-btn-line);color:var(--pop-ink);padding-top:10px;padding-bottom:10px;min-height:44px;line-height:1.2;word-break:keep-all;overflow-wrap:anywhere;position:relative}
+#sheet:not(.ed-sheet) .opts button.q4{font-size:15px}
+#sheet:not(.ed-sheet) .opts button small{font-size:13px;color:var(--pop-sub);opacity:1;font-weight:500;word-break:normal}
+#sheet:not(.ed-sheet) .opts button.pop-num{font-size:23px;font-family:var(--mono)}
+#sheet:not(.ed-sheet) .pop-wrap{display:inline-block}
+#sheet:not(.ed-sheet) .opts button.tone-p,#sheet:not(.ed-sheet) .opts button.tone-purple{background:rgba(180,140,224,.18);border-color:rgba(180,140,224,.55)}
+#sheet:not(.ed-sheet) .opts button.tone-c,#sheet:not(.ed-sheet) .opts button.tone-blue{background:rgba(110,170,240,.18);border-color:rgba(110,170,240,.55)}
+#sheet:not(.ed-sheet) .opts button.tone-d,#sheet:not(.ed-sheet) .opts button.tone-red{background:rgba(240,110,110,.18);border-color:rgba(240,110,110,.55)}
+#sheet:not(.ed-sheet) .opts button.tone-red{color:#F08E8E}
+#sheet:not(.ed-sheet) .opts button.tone-green{background:rgba(105,192,138,.18);border-color:var(--ok);color:var(--ok)}
+#sheet:not(.ed-sheet) .opts button.tone-purple{color:#C5A2EA}
+#sheet:not(.ed-sheet) .opts button.tone-blue{color:#8BBAF3}
+#sheet:not(.ed-sheet) .opts button.tone-yellow{background:rgba(230,200,70,.18);border-color:#b8a450;color:#e6cf69}
+#sheet:not(.ed-sheet) .opts button.tone-matsumoto{background:#172334;border-color:#d97da9;color:#f2a4cb}
+#sheet:not(.ed-sheet) .opts button.on{background:var(--accent);border:1px solid var(--pop-sel-line);box-shadow:inset 0 0 0 1px var(--pop-sel-line);color:#17120A}
+#sheet:not(.ed-sheet) .opts button.on::before{content:"✓";position:absolute;top:1px;left:3px;font-size:14px;line-height:1}
+#sheet:not(.ed-sheet) .opts button.on small{color:#3A2C0C}
+#sheet:not(.ed-sheet) input,#sheet:not(.ed-sheet) textarea{background:var(--pop-in);border:1.5px solid var(--pop-in-line);font-size:18px;color:var(--pop-ink)}
+#sheet:not(.ed-sheet) input:focus,#sheet:not(.ed-sheet) textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(217,164,65,.3)}
+#sheet:not(.ed-sheet) .go{font-size:19px}
+#sheet:not(.ed-sheet) .sub{font-size:16px;color:var(--pop-sub);background:transparent;border-color:var(--pop-btn-line)}
+#sheet:not(.ed-sheet) .sub.store-top{font-size:1.15em;background:var(--accent);border-color:var(--accent);color:#1A1509}
+#sheet:not(.ed-sheet) button:disabled{background:var(--pop-panel);border:1px dashed var(--pop-btn-line);color:var(--dim);filter:none}
 </style>
 </head>
 <body>
@@ -465,7 +497,7 @@ textarea{min-height:80px;resize:vertical}
 </div>
 
 <div id="navMenu" class="hide"><div class="nav-card"><div class="nav-heading"><span id="navTitle"></span><button id="navClose">閉じる</button></div><div class="nav-rows" id="navRows"></div></div></div>
-<div class="sheet" id="sheet"><div class="pane"><div class="sh"><div class="st" id="shTitle">入力</div><button id="shClose" style="padding:8px 14px;min-height:44px">閉じる</button></div><div class="sb" id="shBody"></div><div class="sf" id="shFoot"></div></div></div>
+<div class="sheet" id="sheet"><div class="pane"><div class="sh"><div class="st" id="shTitle">入力</div><button id="shClose" aria-label="閉じる">×</button></div><div class="sb" id="shBody"></div><div class="sf" id="shFoot"></div></div></div>
 <div class="kp" id="kp"><div class="pane"><div class="sh"><div class="st" id="kpTitle">数値</div><button id="kpX" style="padding:8px 14px;min-height:44px">キャンセル</button></div><div class="disp" id="kpDisp">0</div><div class="keys" id="kpKeys"></div><div class="acts"><button id="kpClear">C</button><button id="kpBack">⌫</button><button class="ok" id="kpOk">決定</button></div></div></div>
 <div class="calc" id="calc"><div class="pane"><div class="head"><b id="calcTitle">クレジット</b><button id="calcX">キャンセル</button></div><div class="previous" id="calcPrevious"></div><div class="expression" id="calcExpr"></div><div class="preview" id="calcPreview"></div><div class="error" id="calcError" role="status"></div><div class="keys" id="calcKeys"></div><div class="acts"><button id="calcBack">⌫</button><button id="calcRecall">前回の値</button><button id="calcOk">確定</button></div><button class="clear" id="calcUnset">未入力に戻す</button></div></div>
 <div class="toast" id="toast"></div>
@@ -473,7 +505,7 @@ textarea{min-height:80px;resize:vertical}
 <script src="../../js/rec-store.js?v=20261031"></script>
 <script src="../../js/machine-master.js?v=20261127"></script>
 <script src="../../js/play-stats.js?v=20261204"></script>
-<script src="../../js/defs/tokyoghoul.js?v=20261203"></script>
+<script src="../../js/defs/tokyoghoul-test.js?v=20261204"></script>
 <script src="../../js/tg-hanbetsu-view.js?v=20261203"></script>
 <script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>
 <script>
@@ -538,7 +570,7 @@ const MACHINES={
       {key:"bell",label:"チャンス🔔",count:false}
     ],
     lcdAdd:{label:"懸糸傀儡演舞",steps:[20,30,50,100],chars:["グリモルディ","あるるかん","オリンピア","ジャックオーランターン","鳴海"]},
-    hitTriggers:["規定G数","強チェリー","弱レア役","運命盤","天井","スルー天井","ロングフリーズ","引き戻し"],
+    hitTriggers:["規定G数",{l:"強チェリー",wrap:["強","チェリー"]},"弱レア役","運命盤","天井",{l:"スルー天井",wrap:["スルー","天井"]},{l:"ロングフリーズ",wrap:["ロング","フリーズ"]},"引き戻し"],
     hitWhere:["前兆ステージ","訪れし者","その他・未確認"],
     // 当選の定義。hidden は当選ボタンに出さない（流れの中で自動的に入る）
     hits:[
@@ -784,7 +816,7 @@ const MACHINES={
       {"key":"matsumoto","label":"マツモト揃い","tone":"matsumoto"},
       {"key":"kakutei","label":"確定役"}
     ],
-    stages:{"options":[{"k":"nier","l":"ニーアランド"},{"k":"sunrise","l":"サンライズ"},{"k":"metal","l":"メタルフロート"},{"k":"zodiac","l":"ゾディアック・サインズ・フェス","s":"ゾディアック…"},{"k":"arayashiki","l":"アラヤシキ展望台"}]},
+    stages:{"options":[{"k":"nier","l":"ニーアランド"},{"k":"sunrise","l":"サンライズ"},{"k":"metal","l":"メタルフロート","wrap":["メタル","フロート"]},{"k":"zodiac","l":"ゾディアック・サインズ・フェス","s":"ゾディアック…"},{"k":"arayashiki","l":"アラヤシキ展望台","wrap":["アラヤシキ","展望台"]}]},
     zenchou:{"stages":["前兆","前兆ステージ"],"stageIndex":1,"preOneTapNext":true,"skipOnCut":true,"onEnd":{"c3":"+1"},"outGroups":[],"buttonLabels":{"idle":"前兆","active":["前兆ステージ（アーカイブ）","前兆ステージ 失敗"]}},
     parallel:[],
     hits:[
@@ -1617,8 +1649,10 @@ function optRow(items,onPick,cls,optionLabels){
   const w=mk("div","opts");
   items.forEach(it=>{
     const label=optionLabels?.[it]??(Array.isArray(it)?it[0]:(it.l!=null?it.l:it));
-    const hint=Array.isArray(it)?it[1]:it.h;
-    const b=mk("button",cls||"",label);
+    const hint=Array.isArray(it)?it[1]:(it.dispSub??it.h);
+    const b=mk("button",cls||"",it.disp??label);
+    if(it.wrap){b.textContent="";it.wrap.forEach(part=>b.append(mk("span","pop-wrap",part)))}
+    if(it.disp!=null||it.dispSub!=null)b.setAttribute("aria-label",label);
     if(hint)b.append(mk("small","",hint));
     b.addEventListener("click",()=>onPick(it,b,w));
     w.append(b);
@@ -1727,6 +1761,7 @@ function groupSheet(title,groups,onDone,opts){
       g.options.forEach(o=>{
         const label=Array.isArray(o)?o[0]:(o&&o.l!=null?o.l:o), hint=Array.isArray(o)?o[1]:(o&&o.h!=null?o.h:null), setv=(o&&o.set)||null;
         const btn=mk("button",g.options.length>6?"q4":(g.options.length<=2?"q2":""),o&&o.s!=null?o.s:label);
+        if(o&&o.wrap){btn.textContent="";o.wrap.forEach(part=>btn.append(mk("span","pop-wrap",part)))}
         if(o&&o.tone)btn.classList.add("tone-"+o.tone);
         if(o&&o.hl){
           const text=btn.textContent,wrap=mk("span");let pos=0;
@@ -2059,7 +2094,7 @@ function openLcdAdd(opts){
       b.append(w);
     }
     b.append(mk("div","lbl","上乗せ数"));
-    b.append(optRow(d.lcdAdd.steps.map(n=>({l:d.lcdAdd.stepLabels?.[n]||"+"+n,v:n})),it=>{fire();doLcdAdd(it.v,chr);closeSheet()},"q4"));
+    b.append(optRow(d.lcdAdd.steps.map(n=>({l:d.lcdAdd.stepLabels?.[n]||("+"+n+(d.lcdAdd.stepSubs?.[n]?"（"+d.lcdAdd.stepSubs[n]+"）":"")),...(d.lcdAdd.stepSubs?.[n]?{disp:"+"+n,dispSub:d.lcdAdd.stepSubs[n]}:{}),v:n})),it=>{fire();doLcdAdd(it.v,chr);closeSheet()},"q4 pop-num"+(d.lcdAdd.tone?" tone-"+d.lcdAdd.tone:"")));
     const free=mk("button","sub","数値を入れて上乗せ");
     free.addEventListener("click",()=>{closeSheet();askNum("上乗せ数",0,v=>{if(v){fire();doLcdAdd(v,chr)}})});
     b.append(free);
@@ -2206,7 +2241,7 @@ function czEndOf(h){
 function openHit(){
   const d=DEF(),c=S.cur;
   if(c.hit){hitEnd();return}
-  const groups=[{key:"type",label:"種別",options:d.hits.filter(h=>!h.hidden).map(h=>h.label),required:true}];
+  const groups=[{key:"type",label:"種別",options:d.hits.filter(h=>!h.hidden).map(h=>h.wrap?{l:h.label,wrap:h.wrap}:h.label),required:true}];
   if(d.hitTriggers)groups.push({key:"trig",label:"契機",options:d.hitTriggersBy?[...new Set([...d.hitTriggers,...Object.values(d.hitTriggersBy).flat()])].map(l=>({l,showWhen:{key:"type",in:d.hits.filter(h=>!h.hidden&&(d.hitTriggersBy[h.label]||d.hitTriggers).includes(l)).map(h=>h.label)}})):d.hitTriggers});
   if(d.hitWhere)groups.push({key:"where",label:"告知された場所",options:d.hitWhere});
   (d.hitExtraGroups||[]).forEach(g=>groups.push(g));
