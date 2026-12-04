@@ -1609,7 +1609,7 @@ acctStartButton.addEventListener("click",()=>{acctAutoDeposit();sheet("店舗を
 })});
 
 /* ---------- シート ---------- */
-function sheet(title,build){el("sheet").classList.remove("ed-sheet");el("shTitle").textContent=title;const b=el("shBody");b.innerHTML="";el("shFoot").innerHTML="";build(b);
+function sheet(title,build){clearSheetViewport();el("sheet").classList.remove("ed-sheet");el("shTitle").textContent=title;const b=el("shBody");b.innerHTML="";el("shFoot").innerHTML="";build(b);
   const mh=mk("div","more-hint hide","↓ 下にも項目があります");b.append(mh);
   el("sheet").classList.add("open");positionSheet();
   requestAnimationFrame(()=>requestAnimationFrame(updateMoreHint));}
@@ -1620,7 +1620,7 @@ function updateMoreHint(){
   mh.classList.toggle("hide",!more);
 }
 el("shBody").addEventListener("scroll",updateMoreHint,{passive:true});
-function closeSheet(){el("sheet").classList.remove("open");const p=el("sheet").querySelector(".pane");if(p)p.style.transform="";if(_op&&_op.snap&&!_op.used)_op=null;if(!el("scStock").classList.contains("hide"))renderStock()}   // 使われなかったスナップショットは捨てる
+function closeSheet(){clearSheetViewport();el("sheet").classList.remove("open");const p=el("sheet").querySelector(".pane");if(p)p.style.transform="";if(_op&&_op.snap&&!_op.used)_op=null;if(!el("scStock").classList.contains("hide"))renderStock()}   // 使われなかったスナップショットは捨てる
 // シートの位置：最初の選択肢群の中心を、グリッド最下段（レア役の行）の高さに合わせる
 let _posRaf=null;
 function positionSheet(){
@@ -1634,15 +1634,48 @@ function positionSheet(){
     const last=rows.length?rows[rows.length-1]:null;
     const targetY=last?(last.getBoundingClientRect().top+last.getBoundingClientRect().bottom)/2:window.innerHeight*0.5;
     const opts=body.querySelector(".opts");
-    if(!opts)return;
+    if(!opts){fitSheetToViewport();return;}
     const r=opts.getBoundingClientRect(),pr=pane.getBoundingClientRect();
     let shift=targetY-(r.top+r.bottom)/2;
     const minTop=8,maxBottom=window.innerHeight-8;
     if(pr.top+shift<minTop)shift=minTop-pr.top;
     if(pr.bottom+shift>maxBottom)shift=maxBottom-pr.bottom;
     pane.style.transform="translateY("+Math.round(shift)+"px)";
+    fitSheetToViewport();
   });
 }
+// キーボード表示中だけ可視範囲に収める。通常の配置は positionSheet に戻す。
+let sheetViewportFitted=false;
+function clearSheetViewport(){
+  if(!sheetViewportFitted)return false;
+  const pane=el("sheet").querySelector(".pane");
+  for(const key of ["position","top","max-height","transform"])pane.style.removeProperty(key);
+  sheetViewportFitted=false;
+  return true;
+}
+function fitSheetToViewport(vv=window.visualViewport){
+  if(!vv)return;
+  const sh=el("sheet"),pane=sh.querySelector(".pane"),focus=document.activeElement;
+  if(!sh.classList.contains("open")||sh.classList.contains("ed-sheet")||!sh.contains(focus)||!focus.matches("input,textarea")||vv.height>=window.innerHeight){
+    if(clearSheetViewport())positionSheet();
+    return;
+  }
+  sheetViewportFitted=true;
+  pane.style.position="fixed";
+  pane.style.transform="none";
+  pane.style.maxHeight=Math.max(0,vv.height-8)+"px";
+  pane.style.top=(vv.offsetTop+vv.height-pane.getBoundingClientRect().height)+"px";
+  const body=el("shBody"),br=body.getBoundingClientRect(),fr=focus.getBoundingClientRect();
+  if(body.contains(focus)){
+    if(fr.bottom>br.bottom)body.scrollTop+=fr.bottom-br.bottom;
+    else if(fr.top<br.top)body.scrollTop+=fr.top-br.top;
+  }
+  updateMoreHint();
+}
+el("sheet").addEventListener("focusin",()=>fitSheetToViewport());
+el("sheet").addEventListener("focusout",()=>requestAnimationFrame(()=>fitSheetToViewport()));
+window.visualViewport?.addEventListener("resize",()=>fitSheetToViewport());
+window.visualViewport?.addEventListener("scroll",()=>fitSheetToViewport());
 el("shClose").addEventListener("click",closeSheet);
 el("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 function optRow(items,onPick,cls,optionLabels){

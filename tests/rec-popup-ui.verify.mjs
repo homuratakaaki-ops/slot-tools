@@ -14,7 +14,12 @@ assert.equal([...baseline.matchAll(script)].length,1,'Baseline must replace exac
 baseline=baseline.replace(script,()=>'<script>'+oldDefinition+'</script>');
 const fixBefore='/tools/rec/popup-fix02-before.html';
 const fixBaseline=execFileSync('git',['-c','safe.directory='+root,'show','e5ef521:tools/rec/index.html'],{cwd:root,encoding:'utf8',maxBuffer:8e6});
-const h=await harness({[current]:source,[before]:baseline,[fixBefore]:fixBaseline},'popup-ui');
+const positionBlock=s=>s.match(/function positionSheet\(\)\{[\s\S]*?\n\}/)[0];
+const originalPosition=positionBlock(baseline).replace('function positionSheet','function baselinePositionSheet').replaceAll('_posRaf','baselinePosRaf');
+const marker='\n})();\n</script>';
+assert.equal(source.split(marker).length,2);
+const served=source.replace(marker,`\nlet baselinePosRaf=null;${originalPosition}\nqueueMicrotask(()=>Object.assign(window.__rec,{fitSheetToViewport,baselinePositionSheet}));${marker}`);
+const h=await harness({[current]:served,[before]:baseline,[fixBefore]:fixBaseline},'popup-ui');
 const {ev,click,input}=h,results=[],measures={},positions=[];
 const shots=process.env.REC_POPUP_SHOTS||h.artifacts;
 fs.mkdirSync(shots,{recursive:true});
@@ -99,7 +104,69 @@ async function screenOpen(screen,machine,action,url){
  if(screen==='util')await click('#bUtil');
  if(screen==='import'){await note();await click('#nImpOpen')}
 }
+const keyboardMeasures=[];
+async function panePosition(){await settle();return ev(`const p=document.querySelector('#sheet .pane'),r=p.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,transform:p.style.transform,position:p.style.position,maxHeight:p.style.maxHeight,inlineTop:p.style.top}`)}
+async function restored(){
+ const actual=await panePosition();
+ assert.equal(actual.position,'',JSON.stringify(await ev('return {height:innerHeight,vh:visualViewport?.height,offset:visualViewport?.offsetTop,width:innerWidth,scroll:document.documentElement.scrollWidth}')));assert.equal(actual.maxHeight,'');assert.equal(actual.inlineTop,'');
+ await ev('__rec.baselinePositionSheet()');const expected=await panePosition();
+ assert.deepEqual(actual,expected,'restored geometry and transform equal bfa8805 positionSheet on the same rendered content');
+}
+async function keyboardScreen(kind){
+ await start('tokyoghoul');
+ if(kind==='account'){
+  const data=await ev('return structuredClone(__rec.S)');Object.assign(data.cur,{storeId:'store',condId:'c',cond,shop:'架空検証店'});
+  await h.seed(current,data,'slot-tools-rec');await click('#bStock');
+ }
+ else {await grid(kind==='memo'?'メモ':'当選');if(kind!=='memo')await button('エピソードボーナス')}
+ await settle();
+ return kind==='credit'?'#shBody [data-field="cr"]':kind==='account'?'#shBody input':'#shBody textarea';
+}
 try{
+ await h.send('Emulation.setFocusEmulationEnabled',{enabled:true});
+ for(const width of [360,390])for(const kind of ['credit','hit-memo','memo','account'])await test('keyboard-'+kind+'-'+width,async()=>{
+  await start();await h.width(width);const selector=await keyboardScreen(kind),saved=await state();
+  const initialY=await ev('return scrollY');
+  await ev(`document.querySelector(${JSON.stringify(selector)}).focus({preventScroll:true})`);await settle();
+  for(const offsetTop of [0,120]){
+   await ev(`__rec.fitSheetToViewport({height:480,offsetTop:${offsetTop}})`);
+   const data=await ev(`const rect=n=>{const r=n.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height}};return {head:rect(document.querySelector('#sheet .sh')),foot:rect(document.querySelector('#shFoot button')||document.querySelector('#shBody .go')||[...document.querySelectorAll('#shBody button')].find(b=>b.textContent==='照合する')),input:rect(document.activeElement),body:rect(document.querySelector('#shBody')),pane:rect(document.querySelector('#sheet .pane')),scrollY}`);
+   keyboardMeasures.push({kind,width,offsetTop,...data});
+   for(const key of ['head','foot','input']){assert.ok(data[key].height>0);assert.ok(data[key].top>=offsetTop&&data[key].bottom<=offsetTop+480,JSON.stringify({key,...data}))}
+   assert.ok(data.input.top>=data.body.top&&data.input.bottom<=data.body.bottom,'input not clipped by body');
+   assert.equal(data.pane.bottom,offsetTop+480);assert.ok(data.pane.top>=offsetTop+8);assert.equal(data.scrollY,initialY);
+   await screenshot('keyboard-'+kind+'-offset'+offsetTop,width,'after');
+   await ev('__rec.fitSheetToViewport({height:844,offsetTop:0})');await restored();
+  }
+  await ev('__rec.fitSheetToViewport({height:480,offsetTop:120});document.activeElement.blur()');await restored();
+  await ev(`document.querySelector(${JSON.stringify(selector)}).focus({preventScroll:true});__rec.fitSheetToViewport({height:480,offsetTop:0})`);
+  await close();await settle();
+  assert.deepEqual(await ev(`const s=document.querySelector('#sheet .pane').style;return [s.position,s.top,s.maxHeight,s.transform]`),['','','','']);
+  await grid('メモ');await restored();
+  await ev(`document.querySelector('#shBody textarea').focus({preventScroll:true});__rec.fitSheetToViewport({height:480,offsetTop:120})`);
+  await grid('当選');await restored();
+  assert.equal(await ev('return scrollY'),initialY);assert.deepEqual(await state(),saved);
+ });
+ await test('keyboard-no-visualViewport',async()=>{
+  await start('tokyoghoul');await grid('当選');await settle();const prior=await panePosition();
+  await ev(`Object.defineProperty(window,'visualViewport',{configurable:true,value:undefined});document.querySelector('#shBody textarea').focus({preventScroll:true});__rec.fitSheetToViewport();__rec.fitSheetToViewport(null)`);
+  assert.deepEqual(await panePosition(),prior);await close();await grid('メモ');await restored();
+ });
+ await test('keyboard-viewport-events-and-focus-transfer',async()=>{
+  await keyboardScreen('credit');
+  await ev(`window.__fakeVV={height:844,offsetTop:0};for(const key of ['height','offsetTop'])Object.defineProperty(visualViewport,key,{configurable:true,get:()=>__fakeVV[key]});document.querySelector('#shBody [data-field="cr"]').focus({preventScroll:true});__fakeVV.height=480;visualViewport.dispatchEvent(new Event('resize'))`);
+  assert.equal((await panePosition()).bottom,480);
+  await ev(`__fakeVV.offsetTop=120;visualViewport.dispatchEvent(new Event('scroll'));document.querySelector('#shBody textarea').focus({preventScroll:true})`);
+  const fitted=await panePosition();assert.equal(fitted.bottom,600);assert.equal(fitted.position,'fixed');
+  assert.ok(await ev(`const r=document.activeElement.getBoundingClientRect(),b=document.querySelector('#shBody').getBoundingClientRect();return r.top>=b.top&&r.bottom<=b.bottom`));
+  await ev(`document.activeElement.blur()`);await restored();
+  await ev(`document.querySelector('#shBody textarea').focus({preventScroll:true})`);assert.equal((await panePosition()).position,'fixed');
+  await grid('メモ');await settle();
+  // The memo screen intentionally autofocuses after 80ms; inspect replacement before that timer.
+  await close();await grid('当選');await restored();
+  await ev(`__fakeVV.height=844;__fakeVV.offsetTop=0;visualViewport.dispatchEvent(new Event('resize'));delete visualViewport.height;delete visualViewport.offsetTop`);
+  assert.equal(await ev('return scrollY'),0);
+ });
  await test('two-line-360-inventory',async()=>{
   const rows=[],coverage=[];
   await start();await h.width(360);
@@ -128,7 +195,10 @@ try{
   for(const width of [360,390])for(const [url,version] of [[before,'before'],[fixBefore,'fix01'],[current,'after']]){await h.width(width);await start('vivy',url);await grid('示唆');await screenshot('vivy-hints',width,version)}
  });
  await test('scope-and-position-function',async()=>{
-  for(const name of ['sheet','positionSheet']){const block=s=>s.slice(s.indexOf('function '+name+'('),s.indexOf('\n}',s.indexOf('function '+name+'('))+2);assert.equal(block(source),block(baseline),name+' must remain unchanged')}
+  // Remove only authorized calls; all original statements and their order must still match.
+  const withoutFit=source.replace('function sheet(title,build){clearSheetViewport();','function sheet(title,build){')
+   .replace('if(!opts){fitSheetToViewport();return;}','if(!opts)return;').replace('    fitSheetToViewport();\n','');
+  for(const name of ['sheet','positionSheet']){const block=s=>s.slice(s.indexOf('function '+name+'('),s.indexOf('\n}',s.indexOf('function '+name+'('))+2);assert.equal(block(withoutFit),block(baseline),name+' original flow must remain unchanged')}
   const styles=[];for(const url of [before,current]){await start('tokyoghoul',url);styles.push(await ev(`return [...document.querySelectorAll('#scMain button,#kp button,#calc button,#navMenu button')].map(b=>{const s=getComputedStyle(b);return [b.id,b.className,s.fontSize,s.backgroundColor,s.color,s.borderColor,s.padding,s.minHeight]})`))}assert.deepEqual(styles[1],styles[0]);
  });
  for(const machine of ['tokyoghoul','vivy','karakuri2','hibireturn','generic'])await test('parity-'+machine,async()=>assert.deepEqual(await journey(machine,current),await journey(machine,before)));
@@ -168,5 +238,5 @@ try{
   else assert.ok(a.distance<=b.distance+4,screen+' distance '+b.distance+' -> '+a.distance);
   if(screen==='karakuri-hit'){assert.equal(a.triggers.length,3);for(const trigger of a.triggers)assert.equal(trigger.font,'15px',trigger.text)}
  });
-}finally{fs.writeFileSync(path.join(h.artifacts,'position.json'),JSON.stringify(positions,null,2));fs.writeFileSync(path.join(h.artifacts,'results.json'),JSON.stringify(results,null,2));fs.writeFileSync(path.join(h.artifacts,'dimensions.json'),JSON.stringify(measures,null,2));console.log(JSON.stringify({pass:results.filter(r=>r.ok).length,fail:results.filter(r=>!r.ok).length,artifacts:h.artifacts,shots}));await h.close()}
+}finally{fs.writeFileSync(path.join(h.artifacts,'keyboard.json'),JSON.stringify(keyboardMeasures,null,2));fs.writeFileSync(path.join(h.artifacts,'position.json'),JSON.stringify(positions,null,2));fs.writeFileSync(path.join(h.artifacts,'results.json'),JSON.stringify(results,null,2));fs.writeFileSync(path.join(h.artifacts,'dimensions.json'),JSON.stringify(measures,null,2));console.log(JSON.stringify({pass:results.filter(r=>r.ok).length,fail:results.filter(r=>!r.ok).length,artifacts:h.artifacts,shots}));await h.close()}
 if(results.some(r=>!r.ok))process.exitCode=1;
