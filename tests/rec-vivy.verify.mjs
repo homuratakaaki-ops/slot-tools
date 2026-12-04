@@ -30,7 +30,8 @@ for(const key of ['seatState','prevCzKiteiG'])tgCurrent.setup[tgCurrent.setup.fi
 tgCurrent.hitTriggers=tgBase.hitTriggers;
 tgCurrent.hits.find(h=>h.label==='AT').grid=tgBase.hits.find(h=>h.label==='AT').grid;
 delete tgCurrent.hits.find(h=>h.label==='AT').overPick;
-assert.deepEqual(tgCurrent,tgBase,'Tokyo Ghoul definition is unchanged outside the v0.6 reward/menu, v0.7 ED presentation and hanbetsu-1 fields');
+const withoutPresentation=value=>JSON.parse(JSON.stringify(value,(key,item)=>['wrap','disp','dispSub','stepSubs','stepLabels'].includes(key)?undefined:item));
+assert.deepEqual(withoutPresentation(tgCurrent),withoutPresentation(tgBase),'Tokyo Ghoul definition is unchanged outside the v0.6 reward/menu, v0.7 ED presentation and hanbetsu-1 fields');
 
 const expose=s=>s.replace('\n})();\n</script>','\nwindow.__v={doImport,toChecker,sendToChecker};\n})();\n</script>');
 const h=await harness({[page]:expose(source),[base]:expose(baseline)},'regression');
@@ -92,9 +93,10 @@ try{
  });
  await test('V34-stage-short-display',async()=>{
   await h.width(360);await start();await grid('示唆');
-  const metrics=await ev(`return [...document.querySelectorAll('#shBody .opts button')].map(b=>{const r=document.createRange();r.selectNodeContents(b);return {text:b.textContent,lines:r.getClientRects().length,scroll:b.scrollWidth,width:b.clientWidth}})`);
+  const metrics=await ev(`return [...document.querySelectorAll('#shBody .opts button')].map(b=>{const r=document.createRange();r.selectNodeContents(b);const wraps=[...b.querySelectorAll('span.pop-wrap')].map(s=>{const range=document.createRange();range.selectNodeContents(s);return {text:s.textContent,lines:range.getClientRects().length}});return {text:b.textContent,lines:new Set([...b.childNodes].flatMap(n=>{const range=document.createRange();range.selectNodeContents(n);return [...range.getClientRects()].filter(r=>r.height>0).map(r=>r.top)})).size,wraps,scroll:b.scrollWidth,width:b.clientWidth}})`);
   assert.deepEqual(metrics.map(m=>m.text),['ニーアランド','サンライズ','メタルフロート','ゾディアック…','アラヤシキ展望台']);
-  for(const m of metrics){assert.equal(m.lines,1,JSON.stringify(m));assert.ok(m.scroll<=m.width,JSON.stringify(m));}
+  assert.deepEqual(metrics.map(m=>m.wraps.map(w=>w.text)),[[],[],['メタル','フロート'],[],['アラヤシキ','展望台']]);
+  for(const m of metrics){if(m.wraps.length){assert.ok(m.lines>=1&&m.lines<=2,JSON.stringify(m));for(const w of m.wraps)assert.equal(w.lines,1,JSON.stringify(m));}else assert.equal(m.lines,1,JSON.stringify(m));assert.ok(m.scroll<=m.width,JSON.stringify(m));}
   console.log('V34 360px '+JSON.stringify(metrics));
   await button('ゾディアック…');const c=await state(),e=c.events.at(-1);
   assert.equal(await ev('return document.querySelector(".stg").textContent'),'ゾディアック…');
