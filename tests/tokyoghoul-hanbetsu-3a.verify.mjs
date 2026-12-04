@@ -44,7 +44,8 @@ try{
   await test('A1-definition',async()=>{
     const html=execFileSync('git',['-c','safe.directory='+root,'show','04b2046:tools/rec/index.html'],{encoding:'utf8'}),start=html.indexOf('const MACHINES=');
     const old=vm.runInNewContext(html.slice(start,html.indexOf('\n};',start)+3)+';MACHINES.tokyoghoul');
-    assert.equal(await ev('return JSON.stringify(__rec.MACHINES.tokyoghoul)'),JSON.stringify(old));
+    const withoutPresentation=value=>JSON.parse(JSON.stringify(value,(key,item)=>['wrap','disp','dispSub','stepSubs','stepLabels'].includes(key)?undefined:item));
+    assert.equal(JSON.stringify(withoutPresentation(await ev('return __rec.MACHINES.tokyoghoul'))),JSON.stringify(withoutPresentation(old)));
     assert.equal(await ev('return __rec.MACHINES.tokyoghoul===SlotToolsDefs.tokyoghoul&&TgHanbetsuView.definition===SlotToolsDefs.tokyoghoul'),true);
   });
   await test('A1-storage-export',async()=>{

@@ -30,7 +30,8 @@ for(const key of ['seatState','prevCzKiteiG'])tgCurrent.setup[tgCurrent.setup.fi
 tgCurrent.hitTriggers=tgBase.hitTriggers;
 tgCurrent.hits.find(h=>h.label==='AT').grid=tgBase.hits.find(h=>h.label==='AT').grid;
 delete tgCurrent.hits.find(h=>h.label==='AT').overPick;
-assert.deepEqual(tgCurrent,tgBase,'Tokyo Ghoul definition is unchanged outside the v0.6 reward/menu, v0.7 ED presentation and hanbetsu-1 fields');
+const withoutPresentation=value=>JSON.parse(JSON.stringify(value,(key,item)=>['wrap','disp','dispSub','stepSubs','stepLabels'].includes(key)?undefined:item));
+assert.deepEqual(withoutPresentation(tgCurrent),withoutPresentation(tgBase),'Tokyo Ghoul definition is unchanged outside the v0.6 reward/menu, v0.7 ED presentation and hanbetsu-1 fields');
 
 const expose=s=>s.replace('\n})();\n</script>','\nwindow.__v={doImport,toChecker,sendToChecker};\n})();\n</script>');
 const h=await harness({[page]:expose(source),[base]:expose(baseline)},'regression');

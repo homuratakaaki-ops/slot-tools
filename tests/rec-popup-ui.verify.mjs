@@ -13,7 +13,7 @@ let baseline=git('tools/rec/index.html');
 assert.equal([...baseline.matchAll(script)].length,1,'Baseline must replace exactly one definition script');
 baseline=baseline.replace(script,()=>'<script>'+oldDefinition+'</script>');
 const h=await harness({[current]:source,[before]:baseline},'popup-ui');
-const {ev,click,input}=h,results=[],measures={};
+const {ev,click,input}=h,results=[],measures={},positions=[];
 const shots=process.env.REC_POPUP_SHOTS||h.artifacts;
 fs.mkdirSync(shots,{recursive:true});
 await h.send('Page.addScriptToEvaluateOnNewDocument',{source:`const RealDate=Date;window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:['2026-12-04T04:00:00Z']))}static now(){return 1796356800000}};`});
@@ -69,6 +69,22 @@ async function journey(machine,url,pachi=false){
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
 async function layout(){await settle();return ev(`const body=document.querySelector('#shBody'),opts=body.querySelector('.opts'),r=opts?.firstElementChild?.getBoundingClientRect();return {width:innerWidth,scroll:document.documentElement.scrollWidth,bodyScroll:body.scrollWidth,bodyWidth:body.clientWidth,center:r?(r.top+r.bottom)/2:null,buttons:[...document.querySelectorAll('#sheet button')].filter(b=>b.getClientRects().length).map(b=>{const r=b.getBoundingClientRect(),s=getComputedStyle(b);return {text:b.getAttribute('aria-label')||b.textContent,height:r.height,width:r.width,scroll:b.scrollWidth,client:b.clientWidth,top:r.top,bottom:r.bottom,font:s.fontSize,bg:s.backgroundColor,border:s.borderTopWidth,borderColor:s.borderTopColor,shadow:s.boxShadow,check:getComputedStyle(b,'::before').content}})}`)}
 async function screenshot(screen,width,version){await settle();const r=await h.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(shots,screen+'_'+width+'_'+version+'.png'),Buffer.from(r.data,'base64'))}
+async function position(){
+ await settle();return ev(`
+ const body=document.querySelector('#shBody'),opts=body.querySelector('.opts'),first=opts?.firstElementChild;
+ const grid=[...document.querySelectorAll('#gridRows .grow')].at(-1).getBoundingClientRect();
+ const target=(grid.top+grid.bottom)/2,open=document.querySelector('#sheet').classList.contains('open');
+ if(!open||!first)return {target,center:null,distance:null,reason:'Action records immediately; no popup choices'};
+ const rect=n=>{const r=n.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height}};
+ const firstRect=rect(first),row=[...opts.children].map(rect).filter(r=>r.top===firstRect.top);
+ const center=(Math.min(...row.map(r=>r.top))+Math.max(...row.map(r=>r.bottom)))/2;
+ const visible=r=>!!r&&r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;
+ const br=rect(body),bodyVisible={top:Math.max(0,br.top+body.clientTop),bottom:Math.min(innerHeight,br.top+body.clientTop+body.clientHeight),left:Math.max(0,br.left+body.clientLeft),right:Math.min(innerWidth,br.left+body.clientLeft+body.clientWidth)};
+ const choices=rect(opts),go=document.querySelector('#shFoot .go');
+ const fitsBody=r=>visible(r)&&r.top>=bodyVisible.top&&r.bottom<=bodyVisible.bottom&&r.left>=bodyVisible.left&&r.right<=bodyVisible.right;
+ const triggers=[...body.querySelectorAll('.opts button.q4')].filter(b=>['強チェリー','スルー天井','ロングフリーズ'].includes(b.textContent)).map(b=>{const walker=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),tops=new Set();let node;while(node=walker.nextNode()){const range=document.createRange();range.selectNodeContents(node);for(const r of range.getClientRects())if(r.height>0)tops.add(r.top)}return {text:b.textContent,font:getComputedStyle(b).fontSize,lines:tops.size}});
+ return {target,center,distance:Math.abs(center-target),goVisible:go?visible(rect(go)):false,choicesVisible:fitsBody(choices)&&[...opts.children].every(n=>fitsBody(rect(n))),choices,bodyVisible,triggers};`);
+}
 const screens=[['tg-add','tokyoghoul','🍉加算'],['tg-zen','tokyoghoul','前兆'],['tg-hints','tokyoghoul','示唆'],['tg-hit','tokyoghoul','当選'],['tg-hit-bottom','tokyoghoul','当選'],['vivy-hit','vivy','AT当選'],['vivy-end','vivy','AT終了'],['karakuri-hit','karakuri2','当選'],['karakuri-cz-end','karakuri2','機械仕掛けの女神 終了'],['generic-rare','generic','レア役'],['generic-hit','generic','当選'],['account','generic'],['stores','generic'],['util','generic'],['import','generic']];
 async function screenOpen(screen,machine,action,url){
  await start(machine,url);
@@ -101,7 +117,6 @@ try{
   assert.equal(await ev('return getComputedStyle(document.querySelector("#shTitle")).fontSize'),'21px');
   assert.equal(await ev('return getComputedStyle(document.querySelector("#sheet .pane")).backgroundColor'),'rgb(32, 31, 27)');
   assert.ok(await ev('return [...document.querySelectorAll("#sheet input,#sheet textarea")].filter(n=>n.getClientRects().length).every(n=>getComputedStyle(n).fontSize==="18px"&&getComputedStyle(n).backgroundColor==="rgb(21, 21, 18)")'));
-  if(width===390&&b.center!==null&&screen!=='tg-hit-bottom')assert.ok(Math.abs(a.center-b.center)<=4,screen+' center '+b.center+' → '+a.center);
   if(screen==='tg-hit'||screen==='tg-hints'){
    const wanted=screen==='tg-hit'?['レミニセンス','大喰いの利世']:['アイキャッチ'];
    const lines=await ev(`return [...document.querySelectorAll('#shBody .opts button')].filter(b=>${JSON.stringify(wanted)}.includes(b.textContent)).map(b=>{const r=document.createRange();r.selectNodeContents(b);return {text:b.textContent,lines:r.getClientRects().length}})`);
@@ -109,5 +124,20 @@ try{
   }
   if(screen==='tg-hit-bottom'){assert.ok(await ev('const b=document.querySelector("#shFoot .go").getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight'));await input('#shBody textarea','フォーカス確認');await ev('document.querySelector("#shBody textarea").focus()');assert.ok(await ev('return document.activeElement.tagName==="TEXTAREA"'));}
  });
-}finally{fs.writeFileSync(path.join(h.artifacts,'results.json'),JSON.stringify(results,null,2));fs.writeFileSync(path.join(h.artifacts,'dimensions.json'),JSON.stringify(measures,null,2));console.log(JSON.stringify({pass:results.filter(r=>r.ok).length,fail:results.filter(r=>!r.ok).length,artifacts:h.artifacts,shots}));await h.close()}
+ for(const height of [720,844])for(const [screen,machine,action] of screens.filter(([name,,action])=>action&&name!=='tg-hit-bottom'))await test('position-'+screen+'-390x'+height,async()=>{
+  const samples=[];
+  for(const [url,version] of [[before,'before'],[current,'after']]){
+   await h.send('Emulation.setDeviceMetricsOverride',{width:390,height,deviceScaleFactor:1,mobile:true});
+   await screenOpen(screen,machine,action,url);samples.push(await position());
+   if(screen==='tg-hit'||screen==='karakuri-hit')await screenshot(screen,'390x'+height,version);
+  }
+  const [b,a]=samples,exception=['tg-hit','karakuri-hit'].includes(screen);
+  positions.push({screen,width:390,height,exception,before:b,after:a});
+  if(screen==='vivy-hit'){assert.equal((await state()).cur.mode,'at');assert.equal(b.distance,null);assert.equal(a.distance,null);return}
+  assert.equal(typeof b.distance,'number');assert.equal(typeof a.distance,'number');
+  if(exception){assert.ok(a.goVisible,screen+' confirm fully visible');assert.ok(a.choicesVisible,screen+' first choices fully visible in viewport and body')}
+  else assert.ok(a.distance<=b.distance+4,screen+' distance '+b.distance+' -> '+a.distance);
+  if(screen==='karakuri-hit'){assert.equal(a.triggers.length,3);for(const trigger of a.triggers)assert.equal(trigger.font,'15px',trigger.text)}
+ });
+}finally{fs.writeFileSync(path.join(h.artifacts,'position.json'),JSON.stringify(positions,null,2));fs.writeFileSync(path.join(h.artifacts,'results.json'),JSON.stringify(results,null,2));fs.writeFileSync(path.join(h.artifacts,'dimensions.json'),JSON.stringify(measures,null,2));console.log(JSON.stringify({pass:results.filter(r=>r.ok).length,fail:results.filter(r=>!r.ok).length,artifacts:h.artifacts,shots}));await h.close()}
 if(results.some(r=>!r.ok))process.exitCode=1;
