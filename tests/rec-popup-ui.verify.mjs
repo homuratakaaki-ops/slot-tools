@@ -125,7 +125,7 @@ try{
   fs.writeFileSync(path.join(h.artifacts,'two-line-360.json'),JSON.stringify(rows,null,2));
   fs.writeFileSync(path.join(h.artifacts,'two-line-360-coverage.json'),JSON.stringify(coverage,null,2));
   console.log('two-line-360 '+JSON.stringify(rows));
-  for(const width of [360,390])for(const [url,version] of [[fixBefore,'before'],[current,'after']]){await h.width(width);await start('vivy',url);await grid('示唆');await screenshot('vivy-hints',width,version)}
+  for(const width of [360,390])for(const [url,version] of [[before,'before'],[fixBefore,'fix01'],[current,'after']]){await h.width(width);await start('vivy',url);await grid('示唆');await screenshot('vivy-hints',width,version)}
  });
  await test('scope-and-position-function',async()=>{
   for(const name of ['sheet','positionSheet']){const block=s=>s.slice(s.indexOf('function '+name+'('),s.indexOf('\n}',s.indexOf('function '+name+'('))+2);assert.equal(block(source),block(baseline),name+' must remain unchanged')}
