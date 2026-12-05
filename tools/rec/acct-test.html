@@ -4132,9 +4132,10 @@ el("stStart").addEventListener("click",()=>{
   {const bad=["stRealG","stLcdG","stMedal","stStock","stTotal","stExp"].map(id=>{const v=int(el(id).value);return {id,v}}).find(x=>badNum(x.v)||(x.v!=null&&x.v<0&&x.id!=="stExp"));
    if(bad){const lb=el(bad.id).parentElement.querySelector(".lbl");e.textContent="数字は整数で、0以上にしてください（"+((lb&&lb.textContent)||bad.id).replace(/任意|チェッカーに.*$/,"").trim()+"）";e.classList.remove("hide");return}}
   if(!MACHINES.tokyoghoul&&(pickedMachine==="tokyoghoul"||masterMachine({machine:m,mid:pickedMid})?.recDef==="tokyoghoul"||machineKey({machine:m})===machineKey({machine:"東京喰種"}))){e.textContent="機種の定義を読み込めませんでした";e.classList.remove("hide");return}
-  {const sd=MACHINES[pickedMachine||"generic"];if(sd.setupEditable)setupVals=visibleSetup(sd,setupVals);if(sd.kiteiChoices&&!kiteiValid(setupVals,"prevCzKiteiCands"))return}
-  {const bad=Object.keys(setupVals).find(k=>badNum(setupVals[k])||(typeof setupVals[k]==="number"&&setupVals[k]<0));if(bad){e.textContent="打ち始めの項目は整数で、0以上にしてください";e.classList.remove("hide");return}}
-  if(pickedMachine==="vivy"&&setupVals.c3!=null&&setupVals.c3<1){e.textContent="周期は1以上で入れてください";e.classList.remove("hide");return}
+  const sd=MACHINES[pickedMachine||"generic"],startVals=sd.setupEditable?visibleSetup(sd,setupVals):setupVals;
+  if(sd.kiteiChoices&&!kiteiValid(startVals,"prevCzKiteiCands"))return;
+  {const bad=Object.keys(startVals).find(k=>badNum(startVals[k])||(typeof startVals[k]==="number"&&startVals[k]<0));if(bad){e.textContent="打ち始めの項目は整数で、0以上にしてください";e.classList.remove("hide");return}}
+  if(pickedMachine==="vivy"&&startVals.c3!=null&&startVals.c3<1){e.textContent="周期は1以上で入れてください";e.classList.remove("hide");return}
   if(!pickedMachine){
     const hit=masterMachine({machine:m,mid:pickedMid})?.recDef||Object.keys(MACHINES).find(k=>k!=="generic"&&MACHINES[k]&&machineKey({machine:MACHINES[k].name})===machineKey({machine:m}));
     if(hit&&confirm("「"+m+"」には専用の記録画面があります。そちらで始めますか？")){pickedMachine=hit;renderSetupFields();e.textContent="専用の項目が出ました。内容を確認して、もう一度「打ち始める」を押してください。";e.classList.remove("hide");return}
@@ -4145,8 +4146,8 @@ el("stStart").addEventListener("click",()=>{
   const machineId=pickedMachine||"generic",d=MACHINES[machineId];
   const rare={};d.rares.forEach(r=>{rare[r.key]=r.strong?{w:0,s:0}:{n:0,hit:0,nMission:0,nPending:0}});
   // 機種ごとの打ち始め項目：c3 と melon は器の状態へ、それ以外はメモ扱い
-  const setup={};d.setup.forEach(f=>{const v=setupVals[f.key];if(v!=null&&v!=="")setup[f.key]=v});
-  if(d.kiteiChoices&&setupVals.prevCzKiteiCands)setup.prevCzKiteiCands=setupVals.prevCzKiteiCands.slice();
+  const setup={};d.setup.forEach(f=>{const v=startVals[f.key];if(v!=null&&v!=="")setup[f.key]=v});
+  if(d.kiteiChoices&&startVals.prevCzKiteiCands)setup.prevCzKiteiCands=startVals.prevCzKiteiCands.slice();
   const c3=setup.c3!=null?setup.c3:(d.vivy?1:0);
   if(setup.melon!=null&&rare.melon)rare.melon.n=setup.melon;
   let zen0=false;d.setup.forEach(f=>{if(f.applyStage&&setup[f.key]!=null&&f.applyStage[setup[f.key]]!=null)zen0=f.applyStage[setup[f.key]]});
