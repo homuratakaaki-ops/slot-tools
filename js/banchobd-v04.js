@@ -180,7 +180,6 @@
     return e;
   }
   function recentAT(S){return events(S).filter(isAT).at(-1);}
-  function nearestAT(S,e){return events(S).slice(0,events(S).indexOf(e)).filter(isAT).at(-1);}
   function describe(e){
     if(e.kind==='play')return finishes[e.finish]+(e.g===null?'':' ／ '+e.g+'G')+(e.finish==='at'?' ／ '+routes[e.route]:'')+
       (e.cz==='none'?'':' ／ '+czs[e.cz]+' '+(colors[e.color]||'')+' '+results[e.czResult])+
@@ -214,14 +213,27 @@
       '<div class="b4-grid" id="b4-detailfields">'+body+'</div><div class="b4-row">'+
       button(e?'訂正を保存':'詳細を記録','b4Detail','data-id="'+parent+'" data-kind="'+kind+'"')+uiButton('戻る','b4Cancel')+'</div></div>';
   }
+  const eventCandidate=(list,e)=>list.some(x=>x.id===e.id)?
+    list.map(x=>x.id===e.id?e:x):list.concat(e);
   function saveEvent(S,e){
     if(!validate(e))return err('記録内容を見直してください。');
-    const list=events(S), old=list.find(x=>x.id===e.id);
-    S.banEvents=old?list.map(x=>x.id===e.id?e:x):list.concat(e);
-    return !!old;
+    S.banEvents=eventCandidate(events(S),e);
   }
-  const noFor=(S,id)=>events(S).some(e=>e.kind==='returnCheck'&&e.atId===id&&e.value==='no');
-  const followingAT=(S,id)=>events(S).slice(events(S).findIndex(e=>e.id===id)+1).find(isAT);
+  function returnConflict(list){
+    const no=new Set(list.filter(e=>e.kind==='returnCheck'&&e.value==='no').map(e=>e.atId));
+    let previous=null;
+    for(const e of list){
+      if(!isAT(e))continue;
+      if(e.finish==='return'&&previous&&no.has(previous.id))return true;
+      previous=e;
+    }
+    return false;
+  }
+  function saveATCandidate(S,list){
+    if(returnConflict(list))return err('「引き戻しなし」のATの次に引き戻しがあるため保存できません。記録・訂正から確認してください。');
+    S.banEvents=list;
+    return true;
+  }
   function history(S){
     const main=events(S).filter(e=>!e.atId);
     const sections=[{at:null,list:[]}];
@@ -313,10 +325,9 @@
       const id=editing||rid(), list=events(S), old=list.find(e=>e.id===id), e=gatherPlay(id);
       if(!e)return false;
       if(old&&isAT(old)&&!isAT(e)&&list.some(x=>x.atId===id))return err('先にこのATの詳細を削除してください。');
-      const prev=old?nearestAT(S,old):recentAT(S);
-      if(e.finish==='return'&&prev&&noFor(S,prev.id))return err('直前のATに「引き戻しなし」があります。記録・訂正から先に直してください。');
       if(sum(projection(S).gameLog)-(old?.g||0)+(e.g||0)>Number.MAX_SAFE_INTEGER)return err('通常Gの合計が上限を超えます。');
-      saveEvent(S,e); editing=null; detailFor=null; pane=old?'history':'record';
+      if(!saveATCandidate(S,eventCandidate(list,e)))return false;
+      editing=null; detailFor=null; pane=old?'history':'record';
       return old?'記録を訂正しました':'まとめて記録しました';
     },
     b4OpenDetail({S},{id,kind}){
@@ -337,7 +348,8 @@
       const e=events(S).find(x=>x.id===id);
       if(!e)return false;
       if(events(S).some(x=>x.atId===id))return err('先にこのATの詳細を削除してください。');
-      S.banEvents=events(S).filter(x=>x.id!==id);editing=null;detailFor=null;return '記録を削除しました';
+      if(!saveATCandidate(S,events(S).filter(x=>x.id!==id)))return false;
+      editing=null;detailFor=null;return '記録を削除しました';
     },
     b4Detail({S},{id:atId,kind}){
       if(!events(S).some(e=>e.id===atId&&isAT(e))||!has(details,kind))return false;
@@ -348,11 +360,13 @@
       if(kind==='ccc')e.value=value('b4-ccc');
       if(kind==='gold'){e.charge=value('b4-charge');e.initial=value('b4-gold');}
       if(kind==='match')e.round=numeric('b4-round'),e.value=value('b4-vs');
-      if(kind==='returnCheck'&&e.value==='no'&&followingAT(S,atId)?.finish==='return')return err('次に引き戻しが記録されているため「なし」にはできません。');
       if(['end','returnCheck','ccc'].includes(kind)&&events(S).some(x=>x.kind===kind&&x.atId===atId&&x.id!==e.id))return err('このATには登録済みです。記録から訂正してください。');
       if(kind==='match'&&e.round!==null&&events(S).some(x=>x.kind===kind&&x.atId===atId&&x.round===e.round&&x.id!==e.id))return err('この対決は登録済みです。記録から訂正してください。');
       if(!validate(e))return err('入力を見直してください。上位ATの戦数は1以上または空欄です。');
-      saveEvent(S,e); editing=null; detailFor=null; pane='history';return 'AT詳細を記録しました';
+      if(kind==='returnCheck'){
+        if(!saveATCandidate(S,eventCandidate(events(S),e)))return false;
+      }else saveEvent(S,e);
+      editing=null; detailFor=null; pane='history';return 'AT詳細を記録しました';
     },
     b4Quick({S},{kind,value:v}){
       const e={id:rid(),kind,value:v};

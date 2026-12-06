@@ -105,3 +105,38 @@ test('旧版を読み込んでも二重加算せず、不明な旧データは�
   assert.equal(S.banEvents.length,1);
   assert.equal(config.normalizeState(structuredClone(S)).banEvents.length,1);
 });
+
+test('途中のATを削除・訂正しても「引き戻しなし」の直後に引き戻しを作れない',()=>{
+  const {config,S,set,play,tpl}=setup();
+  play({g:100});
+  const at1=S.banEvents[0].id;
+  set({check:'no'});
+  assert.equal(config.actions.b4Detail({S},{id:at1,kind:'returnCheck'}),'AT詳細を記録しました');
+  play({g:50});
+  const at2=S.banEvents.at(-1).id;
+  play({finish:'return',g:30});
+  const before=JSON.stringify(S.banEvents);
+  const beforeTemplate=tpl();
+  assert.match(beforeTemplate,/■AT引き戻し▶︎ 1\/2/);
+  assert.equal(config.actions.b4Delete({S},{id:at2}),false);
+  assert.equal(JSON.stringify(S.banEvents),before);
+  assert.equal(tpl(),beforeTemplate);
+  for(const [finish,cz] of [['stop','none'],['cz','challenge']]){
+    config.actions.b4Edit({S},{id:at2});
+    assert.equal(play({finish,cz,g:50,czresult:'failure'}),false);
+    assert.equal(JSON.stringify(S.banEvents),before);
+    assert.equal(tpl(),beforeTemplate);
+  }
+  set({check:'no'});
+  assert.equal(config.actions.b4Detail({S},{id:at2,kind:'returnCheck'}),false);
+  assert.equal(JSON.stringify(S.banEvents),before);
+});
+
+test('引き戻し当選までの通常30Gを初当たり分母に含める：100G＋30G＝1/130',()=>{
+  const {S,play,tpl}=setup();
+  play({g:100});
+  play({finish:'return',g:30});
+  assert.equal(S.banEvents.length,2);
+  assert.match(tpl(),/■AT初当たり▶︎ 1\/130/);
+  assert.match(tpl(),/■AT引き戻し▶︎ 1\/1/);
+});
