@@ -41,3 +41,30 @@ test('番長番付の正式導線とサイトマップにテストURLを載せ�
   assert.ok(publish.length<=1);
   if(publish.length)assert.match(publish[0],/^<p>\d{1,2}\/\d{1,2}｜<a href="banchobd-checker\.html">押忍！番長番付 設定判別カウンターを公開<\/a><\/p>$/);
 });
+
+test('解析と広告のタグはパリピ孔明と同一で、本番2ページのheadにだけ置く',()=>{
+  const analytics=/<!-- Google tag \(gtag\.js\) -->\s*<script\b[^>]*googletagmanager\.com\/gtag\/js[^>]*><\/script>\s*<script>[\s\S]*?<\/script>/;
+  const ads=/<script\b[^>]*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>/;
+  const markers=[
+    'googletagmanager.com/gtag/js?id=G-QCKV9H0DT1',
+    "gtag('config', 'G-QCKV9H0DT1')",
+    'adsbygoogle.js?client=ca-pub-6389066329814944',
+  ];
+  for(const part of ['checker','guide']){
+    const live=read('banchobd-'+part+'.html'),head=live.split('</head>')[0];
+    const reference=read('paripi-'+part+'.html').split('</head>')[0];
+    const old=read('banchobd-test-'+part+'.html');
+    for(const marker of markers){
+      assert.equal(live.split(marker).length-1,1,marker);
+      assert.ok(!old.includes(marker),marker);
+    }
+    const block=pattern=>{
+      const expected=reference.match(pattern)?.[0],actual=head.match(pattern)?.[0];
+      assert.ok(expected&&actual,part);
+      assert.equal(actual,expected,part);
+      return actual;
+    };
+    assert.ok(head.indexOf(block(analytics))<head.indexOf(block(ads)),part);
+    assert.doesNotMatch(old,/<script\b/i);
+  }
+});
