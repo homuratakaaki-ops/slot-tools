@@ -44,6 +44,16 @@ body{padding-bottom:85px}.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-in
 #atDetailFields select,#atDetailFields input{min-width:0;max-width:100%;width:100%;min-height:48px;background:#252435;border:1px solid var(--line);border-radius:10px;color:white;padding:10px;font-size:16px}
 .v5-detail-row{padding:8px;border:1px solid var(--line);border-radius:8px;margin:6px 0}
 .v5-impact{display:flex;align-items:center;gap:10px}
+.dataops{--dataops-danger:#ff5c5c;margin:18px 0 76px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.dataops>summary{display:flex;align-items:center;min-height:44px;padding:0 12px;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer;list-style:none}
+.dataops>summary::-webkit-details-marker{display:none}
+.dataops>summary::before{content:'▾ ';margin-right:4px}
+.dataops[open]>summary::before{content:'▴ '}
+.dataops-body{padding:0 12px 12px}
+.dataops-body .hint{margin-top:0;margin-bottom:8px}
+.dataops .dataops-reset{width:100%;min-height:48px;border-radius:10px;border:1px solid var(--dataops-danger);background:rgba(255,92,92,.12);color:var(--dataops-danger);font-size:13px;font-weight:800}
+.dataops .dataops-reset[data-armed]{background:rgba(255,92,92,.22)}
+.dataops-status:not(:empty){margin:8px 0 0}
 #cardPane{--pink-dim:#a8265f;--txt:#f6f3fb;--gold:#f0c580;--body:system-ui,sans-serif;--panel2:#252435;min-width:0}
 #cardPane #main{max-width:520px;margin:0 auto}
 #cardPane .sec-h{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;font-weight:800;color:var(--gold);letter-spacing:.1em;margin-bottom:8px}
@@ -98,12 +108,21 @@ body{padding-bottom:85px}.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-in
 <fieldset id="destinationWrap" hidden><legend>突入・復帰したAT</legend><div class="segments" id="destination"><button data-value="normal">通常AT</button><button data-value="upper">上位AT</button><button data-value="unknown">未確認</button></div></fieldset>
 <details class="at-end" id="atEndWrap" hidden><summary><strong>AT終了時の入力</strong><span id="endStatus">終了画面は後から追記OK</span></summary><p class="hint">AT終了画面を選んで、この記録を保存・更新。AT初当りは重複して増えません。</p><div id="endScreen" class="screen-choices" role="group" aria-label="AT終了画面"></div><div id="atDetailFields"></div><p class="hint">復活・エンディングの画面も記録できます。</p></details><section class="zone-review"><div class="title-row"><div><h2>ゾーンの確認・修正</h2><p class="hint">違うところだけ変更できます。</p></div><button class="textbutton" id="resetZones">自動に戻す</button></div><p class="hint">見ていない帯は「不明」。観測前の帯など、数えないものは「対象外」に。</p><div id="zoneList"></div><details id="futureWrap"><summary>未到達のゾーン</summary><div id="futureList"></div></details><p class="hint">不明・対象外は当選率の分子にも分母にも含めません。</p></section>
 </fieldset><div class="confirmation" id="confirmation" aria-live="polite"></div><button id="save" class="primary">まとめて登録</button><div id="savedActions" hidden><button id="nextEntry" class="primary">次の記録を入力</button><button id="viewSaved" class="subbutton view-saved">記録を見る・訂正する</button><p class="hint">訂正・AT終了画面の追記は「記録」タブからできます。</p></div><p role="status" id="notice"></p></section>
-<aside><section class="card"><div class="title-row"><div><div class="kicker">登録するとここに反映</div><h2>今回の実戦集計</h2></div><button id="undo" class="subbutton" disabled>取消</button></div><div class="counters" id="counters"></div><div id="breakdown" class="breakdown"></div><div id="ratios" class="hint"></div><h3>押忍ポイント：当選／確認済み</h3><p class="hint">各帯の不明件数も残します。</p><div class="table-wrap"><table><thead><tr><th>pt</th><th>通常時</th><th>変更・AT後</th><th>不明</th></tr></thead><tbody id="totals"></tbody></table></div><div id="colorTotals"></div></section></aside></div></section>
+<aside><section class="card"><div class="title-row"><div><div class="kicker">登録するとここに反映</div><h2>今回の実戦集計</h2></div><button id="undo" class="subbutton" disabled>取消</button></div><div class="counters" id="counters"></div><div id="breakdown" class="breakdown"></div><div id="ratios" class="hint"></div><h3>押忍ポイント：当選／確認済み</h3><p class="hint">各帯の不明件数も残します。</p><div class="table-wrap"><table><thead><tr><th>pt</th><th>通常時</th><th>変更・AT後</th><th>不明</th></tr></thead><tbody id="totals"></tbody></table></div><div id="colorTotals"></div></section></aside></div>
+<details class="dataops" id="banchobdDataOps">
+  <summary>データリセット</summary>
+  <div class="dataops-body">
+    <p class="hint">このページに記録した内容をすべて消します。消したあとでも「直前を取消」で1回だけ元に戻せます。</p>
+    <button type="button" class="dataops-reset" id="banchobdResetBtn">全データをリセット</button>
+    <p class="hint dataops-status" id="banchobdResetNotice" role="status"></p>
+  </div>
+</details>
+</section>
 <section id="recordsPane" class="tab-pane" role="tabpanel" aria-labelledby="tab-records" hidden><p id="recordNotice" class="hint" role="status"></p><div class="pane-title"><h2>これまでの記録</h2><button id="recordUndo" class="subbutton" disabled>直前を取消</button></div><section class="card"><h3 class="no-top">記録した示唆</h3><p class="hint">AT終了画面・番番ゾーン終了ボイス・番長カード・番記者モードの写真を確認。</p><div id="hintSummary"></div><details><summary>種類別の記録数を見る</summary><div id="hintCounts"></div></details></section><div class="history-filters" id="historyFilters" role="group" aria-label="記録の絞り込み"><button data-filter="all" aria-pressed="true">すべて</button><button data-filter="play" aria-pressed="false">実戦</button><button data-filter="atEnd" aria-pressed="false">AT終了画面</button><button data-filter="voice" aria-pressed="false">ボイス</button><button data-filter="card" aria-pressed="false">カード・写真</button></div><section class="card history-card"><h3 class="no-top">AT当選ごとの記録</h3><p class="hint">新しい区間を上に表示。区間の中は、カード・ボイス・CZ・AT当選を古い順に並べます。</p><div id="history"></div></section></section>
 <section id="cardPane" class="tab-pane" role="tabpanel" aria-labelledby="tab-card" hidden><div id="main"></div></section>
 <section id="referencePane" class="tab-pane" role="tabpanel" aria-labelledby="tab-reference" hidden><div class="pane-title"><h2>参照・解析情報</h2><span class="hint">2026年12月6日確認</span></div><p class="hint">実戦中に確認する情報をまとめています。各項目の出典から詳しい内容も確認できます。</p><div id="referenceContent"></div></section>
 <details class="notes"><summary>記録と集計の注意</summary><p>自動入力は候補なので、見ていない帯は「不明」「対象外」に変更してください。当選付近の帯は、当選契機により初期値を変えています。</p><p>ATのG数天井とCZのポイント天井は別に記録します。AT天井は番番ゾーン中の直撃件数に混ぜません。手入力の規定pt帯はその記録だけ追加し、250・450pt等をすべての記録の分母へ自動追加することはありません。ポイントからモード・天井を断定しません。</p><p>初当りCCCは通常のCZ合算と分けて表示します。AT突入を確認できた結果ならAT初当りは1回。通常CZのゾーン集計に含める条件が未確定なので、CCCの帯は初期値を「不明」としています。AT中のCCCや昇格・継続は初当りとして追加しません。</p><p>通常Gは、今回新たに打った区間のみ入力します。AT間Gとは別です。「当選せず終了」は観測を締めるときに使います。同じ区間を次の記録に重ねて登録しないでください。不明な数値は空欄で記録できます。</p><p>記録は、登録したAT当選を区切りにまとめます。引き戻しも区切りますが、AT初当りの回数には加えません。ボイス・カードで絞り込んでも、元のAT区間の見出しを残します。後から成否を訂正した場合は区切りも更新します。</p><p>AT終了画面は当選記録に1つ保存します。途中のボイス・カード・番記者写真は別の記録として保存し、当選・通常Gの集計には加えません。カードの設定示唆内容は未判明のため、設定推測には加えません。記録を訂正した場合は示唆の集計も置き換えます。</p><p>確認した解析：<a href="https://p-town.dmm.com/machines/5127" target="_blank" rel="noopener">DMMぱちタウン</a> ／ <a href="https://hisshobon.com/machineinfo/189233/" target="_blank" rel="noopener">必勝本</a></p></details></main><nav class="bottom-nav" role="tablist" aria-label="画面切り替え"><button id="tab-input" data-tab="input" role="tab" aria-controls="inputPane" aria-selected="true">入力</button><button id="tab-records" data-tab="records" role="tab" aria-controls="recordsPane" aria-selected="false">記録</button><button id="tab-reference" data-tab="reference" role="tab" aria-controls="referencePane" aria-selected="false">参照</button><button id="tab-card" data-tab="card" role="tab" aria-controls="cardPane" aria-selected="false">カード</button></nav><footer>© 2026 slot-tools.jp</footer><div id="toast" class="toast" role="status"></div>
 <script src="checker-engine.js?v=20261102-orphan"></script>
 <script src="checker-data/banchobd-test.js?v=20261206-banchobd-3r1"></script>
-<script type="module" src="js/banchobd-v05-ui.js?v=20261207-banchobd-publish"></script>
+<script type="module" src="js/banchobd-v05-ui.js?v=20261207-banchobd-reset"></script>
 </body></html>

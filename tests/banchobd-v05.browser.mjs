@@ -45,6 +45,7 @@ for(const width of [320,360,390,412]){
     }
     window.auditStorage=[];
     window.rawStorage=key=>nativeGet.call(local,key);
+    window.seedStorage=(key,value)=>nativeSet.call(local,key,value);
     for(const method of ['getItem','setItem','removeItem','clear','key']){
       const original=Storage.prototype[method];
       Storage.prototype[method]=function(...args){
@@ -184,6 +185,69 @@ for(const width of [320,360,390,412]){
   if(width===390){
     for(const name of ['input','records','reference','card']){await tab(name);await shot(name,true);}
   }
+  const savedBeforeReset=await get(prod);
+  assert.ok((await read()).length>2);
+  await tab('card');
+  await q('#imgIn').setInputFiles(path.join(root,'icons','checker-apple-touch-icon.png'));
+  await page.waitForFunction(()=>document.getElementById('toast').textContent==='画像を設定しました');
+  const iconSample=()=>q('#cardCanvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(870,155,40,40).data).join(','));
+  const savedIcon=await iconSample();
+
+  await tab('input');
+  await q('#normalG').fill('444');
+  await q('#points').fill('210');
+  await q('#context [data-value="after"]').click();
+  const resetPanel=q('#banchobdDataOps'), resetButton=q('#banchobdResetBtn');
+  assert.equal(await resetPanel.evaluate(el=>el.open),false);
+  await resetPanel.locator('summary').click();
+  await fit('open reset');
+  if(width===390&&art)await resetPanel.screenshot({path:path.join(art,'390-reset-open.png'),animations:'disabled'});
+  await resetButton.click();
+  assert.equal(await resetButton.innerText(),'実行する？');
+  assert.equal(await get(prod),savedBeforeReset);
+  if(width===390&&art)await resetPanel.screenshot({path:path.join(art,'390-reset-armed.png'),animations:'disabled'});
+  await page.waitForFunction(()=>document.getElementById('banchobdResetBtn').textContent==='全データをリセット');
+  assert.equal(await get(prod),savedBeforeReset);
+  assert.equal(await q('#normalG').inputValue(),'444');
+
+  if(width===390){
+    // A concurrent update must not be overwritten by a reset, even after confirmation.
+    const concurrent=savedBeforeReset+' ';
+    await page.evaluate(([key,raw])=>window.seedStorage(key,raw),[prod,concurrent]);
+    await resetButton.click();await resetButton.click();
+    assert.equal(await get(prod),concurrent);
+    assert.equal(await q('#normalG').inputValue(),'444');
+    assert.match(await q('#storageNotice').innerText(),/別のタブで記録が更新/);
+    await page.evaluate(([key,raw])=>window.seedStorage(key,raw),[prod,savedBeforeReset]);
+  }
+  await resetButton.click();await resetButton.click();
+  assert.deepEqual((await read()),[]);
+  assert.equal(await q('#normalG').inputValue(),'');
+  assert.equal(await q('#points').inputValue(),'');
+  assert.equal(await q('#context [data-value="usual"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await q('#banchobdResetNotice').innerText(),'リセットしました。「直前を取消」で戻せます。');
+  assert.match(await q('#ratios').innerText(),/通常Gの記録はまだありません/);
+  await tab('records');assert.match(await q('#history').innerText(),/まだ記録はありません/);
+  await tab('card');
+  assert.equal(await q('#tpl').inputValue(),original.replace('■AT直撃🌈  ▶︎ 0回','■AT直撃🌈  ▶︎ 0回(番番0/特殊0/不明0)'));
+  assert.equal(await q('[data-icon-choice="upload"]').evaluate(el=>el.classList.contains('on')),true);
+  assert.equal(await iconSample(),savedIcon);
+  await verifyStorage({written:true});
+
+  await tab('records');await q('#recordUndo').click();
+  assert.equal(await get(prod),savedBeforeReset);
+  await tab('input');await resetButton.click();await resetButton.click();
+  await q('#undo').click();
+  assert.equal(await get(prod),savedBeforeReset);
+  await resetButton.click();await resetButton.click();
+  const emptySaved=await get(prod);
+  await verifyStorage({written:true});
+  await page.reload();await tab('card');
+  assert.equal(await get(prod),emptySaved);
+  assert.deepEqual(await read(),[]);
+  assert.equal(await q('#tpl').inputValue(),original.replace('■AT直撃🌈  ▶︎ 0回','■AT直撃🌈  ▶︎ 0回(番番0/特殊0/不明0)'));
+  await verifyStorage();
+
   const prodBeforeRedirect=await get(prod);
   for(const slug of ['checker','guide']){
     const url=origin+'/banchobd-'+slug+'.html';
@@ -210,6 +274,6 @@ for(const width of [320,360,390,412]){
   }
   assert.deepEqual(errors,[]);
   await ctx.close();
-  console.log('PASS '+width+'px: v9 input, update/delete/undo, AT details, contradiction guards, production-only storage, reload, PNG/clipboard, both redirects');
+  console.log('PASS '+width+'px: v9 input, update/delete/undo, AT details, contradiction guards, production-only storage, reload, PNG/clipboard, reset/undo/icon isolation, both redirects');
 }
 }finally{await browser.close();await new Promise(r=>server.close(r));}

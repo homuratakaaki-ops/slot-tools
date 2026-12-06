@@ -185,7 +185,7 @@ function drawZones(){if(!M.valid(form)){$('zoneList').innerHTML='<p class="hint"
 function drawConfirmation(){if(!M.valid(form)){$('confirmation').innerHTML='<strong>入力値を確認してください</strong>';return}const add=M.counts(form),z=M.zoneValues(form),pending=Object.entries(z).filter(([,v])=>v==='pending').map(([b])=>b),skip=Object.entries(z).filter(([,v])=>v==='skip').map(([b])=>b);const additions=[['challenge','チャレンジ'],['battle','バトル'],['ccc','初当りCCC'],['at','AT初当り'],['banzone','番番強レア直撃'],['ceiling','AT天井'],['special','特殊契機'],['unknownAt','AT契機不明'],['returns','引き戻し'],['end','当選せず終了']].filter(([k])=>add[k]).map(([,name])=>name+' ＋1');$('confirmation').innerHTML='<strong>'+(form.points===''?'ポイント不明':Number(form.points)+'pt')+' ／ '+L.event[form.event]+'</strong><p>'+routeText(form)+'</p><p>'+additions.join('・')+'</p><ul><li>確認済みのゾーン '+Object.values(z).filter(v=>v==='hit'||v==='miss').length+'帯を当選率に反映</li>'+(pending.length?'<li>'+pending.join('・')+'pt帯は不明として別記</li>':'')+(skip.length?'<li>'+skip.join('・')+'pt帯は対象外</li>':'')+(form.event==='at'&&form.atRoute==='ceiling'?'<li>天井当選は、番番ゾーン中の直撃件数に加えません</li>':'')+(form.atG!==''&&form.event==='at'?'<li>AT間 '+Number(form.atG)+'G（通常Gの分母には足しません）</li>':'')+'</ul>'}
 function addEndConfirmation(){if(M.hasAT(form))$('confirmation').innerHTML+='<p>AT終了画面：'+(form.endScreen==='unknown'?'未確認（終了後に追記できます）':D.screens[form.endScreen].name)+'</p>'}
 function drawTotals(){const {a}=summary(),t=a.total;$('counters').innerHTML=[['チャレンジ',t.challenge],['バトル',t.battle],['AT初当り',t.at],['引き戻し',t.returns]].map(([name,n])=>'<div class="counter"><span>'+name+'</span><b>'+n+'<small> 回</small></b>'+(name==='AT初当り'?'<small>天井 '+t.ceiling+' ／ 番番直撃 '+t.banzone+'</small>':name==='引き戻し'?'<small>うち上位 '+t.upperReturn+'</small>':'')+'</div>').join('');$('breakdown').innerHTML='<span>初当りCCC <b>'+t.ccc+'</b></span><span>特殊契機 <b>'+t.special+'</b></span><span>AT契機不明 <b>'+t.unknownAt+'</b></span><span>当選せず終了 <b>'+t.end+'</b></span>';const ratio=n=>n&&a.g?'1/'+(a.g/n).toFixed(1):'—';$('ratios').textContent=records.filter(r=>!['voice','card','reporter'].includes(r.form.event)).length===0&&!legacy?'通常Gの記録はまだありません。':a.missingG?'通常G '+a.g+'G ／ '+a.missingG+'件未入力のため確率は未表示':'通常G '+a.g+'G ／ 通常CZ '+ratio(t.challenge+t.battle)+' ／ AT '+ratio(t.at);const allBands=[...new Set([...M.bands,...Object.keys(a.zones).map(Number)])].sort((x,y)=>x-y);$('totals').innerHTML=allBands.map(b=>{const z=a.zones[b]??{usual:[0,0],opening:[0,0],pending:0};return '<tr><td>'+b+'</td><td>'+z.usual.join('/')+'</td><td>'+z.opening.join('/')+'</td><td class="unknown">'+z.pending+'</td></tr>'}).join('');$('colorTotals').innerHTML='<h3>チャレンジの色別成績</h3><p class="hint">'+['white','blue','yellow','green','red','rainbow'].map(c=>L.color[c]+' '+(a.colors[c]??[0,0]).join('/')).join(' ／ ')+'</p>';$('undo').disabled=!undoStack.length;drawHistory();drawHintTotals();importStatus()}
-function switchTab(name){activeTab=name;for(const tabName of ['input','records','reference','card']){$(tabName+'Pane').hidden=tabName!==name;$('tab-'+tabName).setAttribute('aria-selected',String(tabName===name))}if(name==='card')renderCard();document.querySelector('.notes').hidden=name!=='input';window.scrollTo({top:0,behavior:'auto'})}
+function switchTab(name){if(name!=='input')disarmDataReset();activeTab=name;for(const tabName of ['input','records','reference','card']){$(tabName+'Pane').hidden=tabName!==name;$('tab-'+tabName).setAttribute('aria-selected',String(tabName===name))}if(name==='card')renderCard();document.querySelector('.notes').hidden=name!=='input';window.scrollTo({top:0,behavior:'auto'})}
 function timeText(r){return r.createdAt?new Date(r.createdAt).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}):'記録 '+r.id}
 function editPlay(id,endOnly=false){completed=false;const r=records.find(r=>r.id===id);form=structuredClone(r.form);editing=id;syncInputs();drawForm();switchTab('input');if(endOnly||form.endScreen!=='unknown')$('atEndWrap').open=true;$('notice').textContent=endOnly?'AT終了画面やAT中の記録を追記して「訂正して更新」を押してください。回数は重複しません。':'訂正中です。元の1件と関連集計を更新します。';if(endOnly)$('atEndWrap').scrollIntoView({behavior:'auto',block:'center'})}
 function recordMatchesFilter(r){return historyFilter==='all'||historyFilter==='voice'&&r.form.event==='voice'||historyFilter==='card'&&(r.form.event==='card'||r.form.event==='reporter')||historyFilter==='play'&&r.form.event!=='voice'&&r.form.event!=='card'&&r.form.event!=='reporter'||historyFilter==='atEnd'&&r.form.event!=='voice'&&r.form.event!=='card'&&r.form.event!=='reporter'&&M.hasAT(r.form)&&(r.form.endScreen!=='unknown'||r.form.atDetails)}
@@ -256,9 +256,63 @@ $('cancelCard').onclick=()=>{cardEditing=null;cardGame='';cardPoints='';$('cardP
 $('cancelReporter').onclick=()=>{reporterEditing=null;reporterMode='';drawReporterInputs();$('reporterNotice').textContent='番記者写真の訂正をやめました。'};
 $('cancelVoice').onclick=()=>{voiceEditing=null;$('voiceChoice').value='';$('voicePoints').value='';updateVoiceForm();$('voiceNotice').textContent='ボイスの訂正をやめました。'};
 $('saveVoice').onclick=()=>{const key=$('voiceChoice').value,points=$('voicePoints').value;if(!D.voices[key]||(points!==''&&!M.numeric(points)))return;const snapshot={editing,action:'voice',draft:structuredClone(form),completed,completedLabel,voiceEditing,voiceChoice:key,voicePoints:points};const updated=voiceEditing!==null,original=updated?records.find(r=>r.id===voiceEditing):null;const f={...M.fresh(),event:'voice',voice:key,points,endScreen:'unknown',context:form.context};const r={id:voiceEditing??++sequence,form:f,zones:{},createdAt:original?.createdAt??new Date().toISOString()};if(!commitRecords(updated?records.map(old=>old.id===r.id?r:old):[...records,r],snapshot))return;drawTotals();voiceEditing=null;$('voiceChoice').value='';$('voicePoints').value='';updateVoiceForm();$('voiceNotice').textContent=updated?'ボイスを訂正しました。':'ボイスを記録しました。';};
+const resetButton=$('banchobdResetBtn');
+const resetPanel=$('banchobdDataOps');
+const resetNotice=$('banchobdResetNotice');
+let resetTimer,resetUntil=0;
+function disarmDataReset(){
+  if(!resetButton||!resetUntil)return;
+  clearTimeout(resetTimer);
+  resetUntil=0;
+  resetButton.textContent='全データをリセット';
+  resetButton.removeAttribute('data-armed');
+}
+function resetDrafts(){
+  form=M.fresh();
+  editing=null;completed=false;completedLabel='登録しました';
+  voiceEditing=null;cardEditing=null;reporterEditing=null;
+  cardGame='';cardPoints='';reporterMode='';
+  for(const id of ['voiceChoice','voicePoints','cardPoints'])$(id).value='';
+  for(const id of ['notice','recordNotice','voiceNotice','cardNotice','reporterNotice'])$(id).textContent='';
+  $('atEndWrap').open=false;
+  historyFilter='all';
+  document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter==='all')));
+  syncInputs();drawForm();updateVoiceForm();drawCardGames();drawCardChoices();drawReporterInputs();
+}
+if(resetButton){
+  resetPanel.addEventListener('toggle',()=>{if(!resetPanel.open)disarmDataReset()});
+  resetButton.onclick=()=>{
+    const confirmed=resetUntil>performance.now();
+    disarmDataReset();
+    if(!confirmed){
+      resetButton.textContent='実行する？';
+      resetButton.setAttribute('data-armed','');
+      resetUntil=performance.now()+3000;
+      resetNotice.textContent='もう一度「実行する？」を押すとリセットします（3秒で解除）。';
+      resetTimer=setTimeout(()=>{
+        disarmDataReset();
+        resetNotice.textContent='リセットを解除しました。';
+      },3000);
+      return;
+    }
+    if(!commitRecords([],{action:'reset'})){
+      resetNotice.textContent='リセットできませんでした。画面上部の案内を確認してください。';
+      return;
+    }
+    resetDrafts();drawTotals();
+    resetNotice.textContent='リセットしました。「直前を取消」で戻せます。';
+  };
+}
 $('recordUndo').onclick=()=>$('undo').click();
 const previousUndo=$('undo').onclick;$('undo').onclick=()=>{const next=undoStack.at(-1);if(!next||!persist(next.records,next.legacy))return;
 records=next.records;legacy=next.legacy;
+if(next.action==='reset'){
+  undoStack.pop();drawTotals();
+  const restored='リセット前の記録に戻しました。';
+  if(resetNotice)resetNotice.textContent=restored;
+  $('recordNotice').textContent=restored;
+  return;
+}
 if(next.action==='import'||next.action==='delete'){
   undoStack.pop();drawTotals();$('recordNotice').textContent=next.action==='import'?'r1の読み込みを取り消しました。':'削除を取り消しました。';return;
 }

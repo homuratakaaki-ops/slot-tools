@@ -68,3 +68,17 @@ test('解析と広告のタグはパリピ孔明と同一で、本番2ページ�
     assert.doesNotMatch(old,/<script\b/i);
   }
 });
+
+test('データリセットは本番カウンターの入力ペイン末尾だけに折りたたんで置く',()=>{
+  const page=read('banchobd-checker.html');
+  const input=page.split('<section id="inputPane"')[1].split('<section id="recordsPane"')[0];
+  const reset=input.match(/<details class="dataops" id="banchobdDataOps">([\s\S]*?)<\/details>/);
+  assert.ok(reset);
+  assert.match(reset[1],/<summary>データリセット<\/summary>/);
+  assert.ok(reset[1].includes('このページに記録した内容をすべて消します。消したあとでも「直前を取消」で1回だけ元に戻せます。'));
+  assert.match(reset[1],/<button[^>]+id="banchobdResetBtn">全データをリセット<\/button>/);
+  assert.match(input.slice(reset.index+reset[0].length),/^\s*<\/section>\s*$/);
+  for(const file of ['banchobd-guide.html','banchobd-test-checker.html','banchobd-test-guide.html']){
+    assert.doesNotMatch(read(file),/banchobdResetBtn|banchobdDataOps/);
+  }
+});
