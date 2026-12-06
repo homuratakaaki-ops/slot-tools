@@ -135,6 +135,24 @@ for(const width of [320,360,390,412]){
   // Quick v9 records save and undo independently of the open play form.
   await tab('input');
   await q('#voicePanel summary').click();await q('#voiceChoice').selectOption('misao');await q('#saveVoice').click();
+  const voiceNotice=q('#voiceNotice');
+  assert.equal(await voiceNotice.innerText(),'ボイスを記録しました。');
+  const voiceStyle=await voiceNotice.evaluate(el=>({
+    borderColor:getComputedStyle(el).borderTopColor,
+    borderWidth:getComputedStyle(el).borderTopWidth,
+    marker:getComputedStyle(el,'::before').content,
+  }));
+  assert.deepEqual(voiceStyle,{borderColor:'rgb(255, 112, 170)',borderWidth:'2px',marker:'"✓"'});
+  if(width===390&&art){
+    await voiceNotice.scrollIntoViewIfNeeded();
+    await shot('voice-saved');
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await voiceNotice.evaluate(el=>getComputedStyle(el).animationName),'none');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await q('#voiceChoice').selectOption('copanda');
+  assert.equal(await voiceNotice.textContent(),'');
+  assert.equal(await voiceNotice.evaluate(el=>getComputedStyle(el,'::before').content),'none');
   await q('#cardPanel summary').click();await q('#cardGames [data-game="150"]').click();await q('[data-card="kongou"]').click();
   await q('#reporterPanel summary').click();await q('[data-reporter-mode="panda"]').click();await q('[data-photo-color="red"]').click();
   assert.deepEqual((await read()).slice(-3).map(r=>r.form.event),['voice','card','reporter']);
