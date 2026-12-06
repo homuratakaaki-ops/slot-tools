@@ -72,7 +72,12 @@ check('検収済みテスト版と全バイト一致（定数集約・補足・�
     .replace("n(S.mothraG,'g44')+'回',n(S.mothraG,'g55')+'回',n(S.mothraG,'g66')+'回'","...MOTHRA_G.map(c=>n(S.mothraG,c[0])+'回')")
     .replace("[['g44','44G(4以上)'],['g55','55G(5以上)'],['g66','66G(6濃厚)']].map(c=>({label:c[1]","MOTHRA_G.map(c=>({label:c[3]");
   assert.equal(source,expected);
-  for(const file of ['checker-engine.js','checkers.html','sitemap.xml'])assert.equal(read(file),git('show','c49d590:'+file),file);
+  assert.equal(read('checker-engine.js'),git('show','c49d590:checker-engine.js'));
+  // The later Bancho release adds exactly one public list row and two sitemap entries.
+  const banchoRow='    <div class="checker-row"><a class="checker-main" href="banchobd-checker.html">押忍！番長番付</a><a class="checker-guide" href="banchobd-guide.html">使い方</a></div>\n';
+  const banchoMap=['checker','guide'].map(part=>'  <url>\n    <loc>https://slot-tools.jp/banchobd-'+part+'.html</loc>\n    <lastmod>2026-12-07</lastmod>\n  </url>\n').join('');
+  assert.equal(read('checkers.html').replace(banchoRow,''),git('show','c49d590:checkers.html'),'checkers.html');
+  assert.equal(read('sitemap.xml').replace(banchoMap,''),git('show','c49d590:sitemap.xml'),'sitemap.xml');
 });
 check('本番保存キー・画像名・テスト版ファイルと導線の撤去',()=>{
   assert.equal(c.storageKey,'godzieva2-checker-v1');assert.equal(c.card.downloadName,'godzieva2_check.png');assert.equal(c.card.detailDownloadName,'godzieva2_check_detail.png');

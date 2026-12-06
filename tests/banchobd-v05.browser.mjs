@@ -19,25 +19,55 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
-const api='/banchobd-test-checker.html';
+const api='/banchobd-checker.html';
 const original=readFileSync(new URL('./fixtures/banchobd-nana-original.txt',import.meta.url),'utf8');
 const art=process.env.SCREEN_DIR;
 if(art)mkdirSync(art,{recursive:true});
-const v4='banchobd-checker-v4-review', prod='banchobd-checker';
-const rawR1='{"counts":{"at":2,"returnAt":1,"czChallenge":2},"gameLog":[200,70],"zoneVoice":{"copanda":1},"pointObservations":[{"scope":"usual","pt":300,"result":"miss"}],"futureKey":[1]}';
+const prod='banchobd-checker';
+const oldRecords={
+  [M.OLD_KEY]:'{"counts":{"at":2,"returnAt":1},"gameLog":[200,70]}',
+  'banchobd-checker-v4-review':'{"banEvents":[{"id":"old","kind":"play","finish":"at","g":999}]}',
+  [M.KEY]:M.encode([{id:1,form:{...M.fresh(),event:'at',normalG:'999'},createdAt:'2026-12-06T14:00:00.000Z'}],null),
+};
 try{
 for(const width of [320,360,390,412]){
   const errors=[];
   const ctx=await browser.newContext({viewport:{width,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:1,permissions:['clipboard-read','clipboard-write']});
   await ctx.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+  // Audit actual app storage reads/writes; the fixture uses the original methods.
+  await ctx.addInitScript(({origin,oldRecords})=>{
+    if(location.origin!==origin)return;
+    const nativeGet=Storage.prototype.getItem,nativeSet=Storage.prototype.setItem;
+    const local=window.localStorage;
+    if(nativeGet.call(local,'b5-publish-fixture')===null){
+      for(const [key,value] of Object.entries(oldRecords))nativeSet.call(local,key,value);
+      nativeSet.call(local,'b5-publish-fixture','ready');
+    }
+    window.auditStorage=[];
+    window.rawStorage=key=>nativeGet.call(local,key);
+    for(const method of ['getItem','setItem','removeItem','clear','key']){
+      const original=Storage.prototype[method];
+      Storage.prototype[method]=function(...args){
+        if(this===local)window.auditStorage.push([method,args[0]??null]);
+        return original.apply(this,args);
+      };
+    }
+  },{origin,oldRecords});
   const page=await ctx.newPage();
   page.setDefaultTimeout(6000);
   page.on('pageerror',e=>errors.push(e.message));
   page.on('dialog',d=>d.accept());
   const q=s=>page.locator(s);
-  const get=k=>page.evaluate(k=>localStorage.getItem(k),k);
-  const set=(k,v)=>page.evaluate(([k,v])=>localStorage.setItem(k,v),[k,v]);
-  const read=async()=>M.load(await get(M.KEY)).records;
+  const get=k=>page.evaluate(k=>window.rawStorage(k),k);
+  const audit=()=>page.evaluate(()=>window.auditStorage);
+  async function verifyStorage({written=false}={}){
+    const calls=await audit();
+    assert.ok(calls.some(([op,key])=>op==='getItem'&&key===prod));
+    if(written)assert.ok(calls.some(([op,key])=>op==='setItem'&&key===prod));
+    assert.ok(calls.every(([op,key])=>['getItem','setItem'].includes(op)&&key===prod),JSON.stringify(calls));
+    for(const [k,raw] of Object.entries(oldRecords))assert.equal(await get(k),raw,k);
+  }
+  const read=async()=>M.load(await get(prod)).records;
   const no=()=>q('[data-field="returnCheck"]').selectOption('no');
   const tab=async k=>{await q('#tab-'+k).click();await q('#'+k+'Pane').waitFor({state:'visible'});await fit(k);};
   const check=async s=>assert.ok((await q('#tpl').inputValue()).includes(s),s);
@@ -55,9 +85,12 @@ for(const width of [320,360,390,412]){
   const save=()=>q('#save').click();
   await page.goto(origin+api);
   await page.waitForFunction(()=>document.getElementById('endScreen').childElementCount>0);
-  await set(M.OLD_KEY,rawR1);await set(v4,'{"sentinel":44}');await set(prod,'{"sentinel":12}');
-  assert.equal(await get(M.KEY),null);
-  assert.equal(await q('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
+  assert.equal(await get(prod),null);
+  await verifyStorage();
+  assert.equal(await q('meta[name=robots]').count(),0);
+  assert.equal(await q('#importR1, .v5-import').count(),0);
+  assert.equal(await q('link[rel=canonical]').getAttribute('href'),'https://slot-tools.jp/banchobd-checker.html');
+  assert.equal(await q('header a').last().getAttribute('href'),'banchobd-guide.html');
   assert.equal(await q('[role=tab]').count(),4);
   assert.equal(await q('#points').inputValue(),'');
   await tab('card');
@@ -94,16 +127,16 @@ for(const width of [320,360,390,412]){
   // Confirm a candidate that changes/deletes the intervening AT is refused in the real UI.
   await tab('records');await q('[data-end-edit="2"]').click();await no();await save();
   await tab('records');await q('[data-end-edit="3"]').click();await no();await save();
-  await tab('records');const before=await get(M.KEY);
+  await tab('records');const before=await get(prod);
   await q('[data-record-id="4"]').getByRole('button',{name:'この記録を削除'}).click();
   assert.match(await q('#recordNotice').innerText(),/引き戻しにはできません/);
   await q('[data-edit="4"]').click();await q('#event [data-value="end"]').click();await save();
   assert.match(await q('#notice').innerText(),/引き戻しにはできません/);
-  assert.equal(await get(M.KEY),before);
+  assert.equal(await get(prod),before);
   await tab('records');
   await q('[data-record-id="5"]').getByRole('button',{name:'この記録を削除'}).click();
   assert.equal((await read()).length,4);
-  await q('#recordUndo').click();assert.equal(await get(M.KEY),before);
+  await q('#recordUndo').click();assert.equal(await get(prod),before);
   await tab('card');
   for(const s of ['■AT初当たり▶︎ 4/130','■AT直撃🌈  ▶︎ 3回(番番1/特殊1/不明1)','■AT引き戻し▶︎ 1/4','500枚▶︎ 1/1','ﾚﾍﾞﾙ①▶︎ 1/1回','書道▶︎ 1/1','■鏡対決選択率▶︎ 1/1','■絶拳ｲﾝﾊﾟｸﾄ▶︎ 1回','操と雫(6確)                ▶︎ 1回'])await check(s);
   const canvas=await q('#cardCanvas').evaluate(c=>c.toDataURL('image/png'));
@@ -115,23 +148,10 @@ for(const width of [320,360,390,412]){
   await q('#dlBtn').click();
   const download=await downloadPromise;
   assert.match(download.suggestedFilename(),/\.png$/);
+  await verifyStorage({written:true});
   await page.reload();
-  await tab('card');assert.equal(await q('#tpl').inputValue(),savedTemplate);assert.equal(await get(M.KEY),before);
-  await tab('input');await q('.v5-import summary').click();await q('#importR1').click();
-  assert.match(await q('#importNotice').innerText(),/読み取れない項目/);
-  assert.equal(await get(M.OLD_KEY),rawR1);
-  assert.equal(await q('#importR1').isDisabled(),true);
-  await q('#importR1').evaluate(b=>b.click());
-  assert.equal((await read()).length,5);
-  await tab('card');await check('■AT初当たり▶︎ 6/400');await check('■AT引き戻し▶︎ 2/5');
-  await tab('records');await q('#recordUndo').click();assert.equal(await get(M.KEY),before);
-  await tab('card');assert.equal(await q('#tpl').inputValue(),savedTemplate);
-  await tab('input');await shot('input',true);
-  await tab('records');await shot('records',true);
-  await tab('reference');await shot('reference',true);
-  await tab('card');await shot('card',true);
-  assert.equal(await get(M.OLD_KEY),rawR1);
-  assert.equal(await get(v4),'{"sentinel":44}');assert.equal(await get(prod),'{"sentinel":12}');
+  await verifyStorage();
+  await tab('card');assert.equal(await q('#tpl').inputValue(),savedTemplate);assert.equal(await get(prod),before);
   // Quick v9 records save and undo independently of the open play form.
   await tab('input');
   await q('#voicePanel summary').click();await q('#voiceChoice').selectOption('misao');await q('#saveVoice').click();
@@ -158,9 +178,38 @@ for(const width of [320,360,390,412]){
   assert.deepEqual((await read()).slice(-3).map(r=>r.form.event),['voice','card','reporter']);
   await tab('records');await q('#recordUndo').click();
   assert.deepEqual((await read()).slice(-2).map(r=>r.form.event),['voice','card']);
+  await verifyStorage({written:true});
   await page.reload();await tab('card');await check('応援するね！            ▶ 1回');await check('🌈剛鉄  ▶︎ 1回');
+  await verifyStorage();
+  if(width===390){
+    for(const name of ['input','records','reference','card']){await tab(name);await shot(name,true);}
+  }
+  const prodBeforeRedirect=await get(prod);
+  for(const slug of ['checker','guide']){
+    const url=origin+'/banchobd-'+slug+'.html';
+    await page.goto(origin+'/banchobd-test-'+slug+'.html?preview=d54bc69');
+    assert.equal(await q('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
+    assert.equal(await q('link[rel=canonical]').getAttribute('href'),'https://slot-tools.jp/banchobd-'+slug+'.html');
+    assert.equal(await q('script').count(),0);
+    assert.equal(await q('main a').getAttribute('href'),'banchobd-'+slug+'.html');
+    assert.deepEqual(await audit(),[]);
+    if(width===390&&art)await shot('redirect-'+slug+'-before');
+    await page.waitForURL(url);
+    if(slug==='checker')await q('#endScreen button').first().waitFor({state:'attached'});
+    else {
+      assert.equal(await q('h1').count(),1);
+      assert.equal(await q('meta[name=robots]').count(),0);
+      assert.equal(await q('a.cta').getAttribute('href'),'banchobd-checker.html');
+      assert.doesNotMatch(await q('main').innerText(),/r1の記録|v0\.4/);
+    }
+    assert.equal(await get(prod),prodBeforeRedirect);
+    for(const [k,raw] of Object.entries(oldRecords))assert.equal(await get(k),raw,k);
+    const calls=await audit();
+    assert.ok(calls.every(([op,key])=>slug==='checker'&&op==='getItem'&&key===prod),JSON.stringify(calls));
+    if(width===390)await shot(slug==='guide'?'guide':'redirect-checker-after',slug==='guide');
+  }
   assert.deepEqual(errors,[]);
   await ctx.close();
-  console.log('PASS '+width+'px: v9 input, update/delete/undo, AT details, contradiction guards, r1 isolation, reload, PNG/clipboard, all four tabs');
+  console.log('PASS '+width+'px: v9 input, update/delete/undo, AT details, contradiction guards, production-only storage, reload, PNG/clipboard, both redirects');
 }
 }finally{await browser.close();await new Promise(r=>server.close(r));}

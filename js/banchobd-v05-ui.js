@@ -25,11 +25,15 @@ const M=CounterModel,$=id=>document.getElementById(id),L=M.labels;
 let form=M.fresh(),records=[],editing=null,undoStack=[],sequence=0,activeTab='input',historyFilter='all',voiceEditing=null,cardEditing=null,cardGame='',cardPoints='',reporterEditing=null,reporterMode='',completed=false,completedLabel='登録しました';
 const D=CounterData;
 const r1=window.CheckerConfigs.banchobd;
+// A cached review page without a mode flag must never write the production key.
+const reviewMode=document.documentElement.dataset.banchobdMode!=='production';
+const storageKey=reviewMode?M.KEY:'banchobd-checker';
+const importR1=reviewMode?$('importR1'):null;
 let savedRaw=null, state;
-try{savedRaw=localStorage.getItem(M.KEY);state=M.load(savedRaw);}
+try{savedRaw=localStorage.getItem(storageKey);state=M.load(savedRaw);}
 catch{state={records:[],legacy:null,error:true};}
 records=state.records;
-let legacy=state.legacy;
+let legacy=reviewMode?state.legacy:null;
 sequence=records.reduce((max,r)=>Math.max(max,r.id),0);
 const summary=()=>M.combined(records,legacy);
 function storageError(message){
@@ -41,9 +45,9 @@ if(state.error)storageError('保存済みの記録を読み込めません。既
 function persist(next,imported){
   if(state.error)return false;
   try{
-    if(localStorage.getItem(M.KEY)!==savedRaw)return storageError('別のタブで記録が更新されました。上書きせずに止めました。再読み込みしてください。');
+    if(localStorage.getItem(storageKey)!==savedRaw)return storageError('別のタブで記録が更新されました。上書きせずに止めました。再読み込みしてください。');
     const raw=M.encode(next,imported);
-    localStorage.setItem(M.KEY,raw);
+    localStorage.setItem(storageKey,raw);
     savedRaw=raw;
     return true;
   }catch{return storageError('端末に保存できませんでした。空き容量やブラウザの設定を確認してください。');}
@@ -56,12 +60,13 @@ function commitRecords(next,snapshot){
   return true;
 }
 function importStatus(message){
-  $('importR1').disabled=!!legacy||state.error;
+  if(!importR1)return;
+  importR1.disabled=!!legacy||state.error;
   $('importNotice').textContent=message??(legacy
     ?'r1を集計に追加済みです。時系列には混ぜていません。'+(legacy.warning?' 読み取れない項目があったため、読める項目だけ取り込みました。':'')
     :'以前の記録は履歴ではなく集計にだけ足します。');
 }
-$('importR1').onclick=()=>{
+if(importR1)importR1.onclick=()=>{
   if(legacy)return;
   let raw;
   try{raw=localStorage.getItem(M.OLD_KEY);}

@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+
+const read=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
+test('番長番付の本番URLはインデックス可、旧URLは索引対象外の案内のみ',()=>{
+  for(const part of ['checker','guide']){
+    const file='banchobd-'+part+'.html';
+    const canonical='<link rel="canonical" href="https://slot-tools.jp/'+file+'">';
+    const live=read(file),old=read('banchobd-test-'+part+'.html');
+    assert.ok(live.includes(canonical));
+    assert.doesNotMatch(live,/<meta[^>]+name="robots"/i);
+    assert.ok(live.includes('<meta property="og:url" content="https://slot-tools.jp/'+file+'">'));
+    assert.ok(old.includes(canonical));
+    assert.ok(old.includes('name="robots" content="noindex,nofollow"'));
+    assert.ok(old.includes('http-equiv="refresh" content="3; url='+file+'"'));
+    assert.ok(old.includes('href="'+file+'"'));
+    assert.doesNotMatch(old,/<script\b|localStorage|sessionStorage/i);
+  }
+  const checker=read('banchobd-checker.html');
+  assert.ok(checker.includes('data-banchobd-mode="production"'));
+  assert.doesNotMatch(checker,/id="importR1"|banchobd-test-guide\.html/);
+  for(const attribute of ['name="description"','property="og:type"','property="og:site_name"','property="og:title"','property="og:description"','rel="manifest"','name="theme-color"','rel="apple-touch-icon"'])assert.ok(checker.includes(attribute),attribute);
+});
+test('番長番付の正式導線とサイトマップにテストURLを載せない',()=>{
+  const row=read('checkers.html').match(/スマスロ・AT機<\/div>\s*<div class="checker-list">([\s\S]+?)<\/div>/)?.[1];
+  assert.ok(row?.includes('href="banchobd-checker.html">押忍！番長番付</a>'));
+  assert.ok(row?.includes('href="banchobd-guide.html">使い方</a>'));
+  const sitemap=read('sitemap.xml');
+  for(const slug of ['checker','guide']){
+    const tags=[...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].filter(m=>m[1].includes('<loc>https://slot-tools.jp/banchobd-'+slug+'.html</loc>'));
+    assert.equal(tags.length,1);
+    assert.match(tags[0][1],/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+  }
+  for(const file of ['sitemap.xml','index.html','checkers.html'])assert.doesNotMatch(read(file),/banchobd-test-(?:checker|guide)\.html/);
+  const news=read('index.html').split('<div class="section-label">NEW</div>')[1].split('</section>')[0];
+  const rows=news.match(/<p>.*?<\/p>/g)??[];
+  assert.ok(rows.length>0&&rows.length<=8);
+  const publish=rows.filter(row=>row.includes('押忍！番長番付 設定判別カウンターを公開'));
+  // この告知は上限8行に達すると後から押し出される。
+  assert.ok(publish.length<=1);
+  if(publish.length)assert.match(publish[0],/^<p>\d{1,2}\/\d{1,2}｜<a href="banchobd-checker\.html">押忍！番長番付 設定判別カウンターを公開<\/a><\/p>$/);
+});
