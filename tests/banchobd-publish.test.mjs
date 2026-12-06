@@ -82,3 +82,23 @@ test('データリセットは本番カウンターの入力ペイン末尾だ�
     assert.doesNotMatch(read(file),/banchobdResetBtn|banchobdDataOps/);
   }
 });
+
+test('番長番付の参照タブは現行の記録方法を一度ずつ案内する',()=>{
+  const ui=read('js/banchobd-v05-ui.js'),page=read('banchobd-checker.html');
+  for(const source of [ui,page])assert.doesNotMatch(source,/仮ページ|見本|未追加|記録できず/);
+  for(const copy of [
+    'このほかの設定差と記録のしかた',
+    'このカウンターでの記録',
+    '後半開始時の色ごとに、成功／成否確認済みの回数を集計（入力タブの集計とテンプレ）',
+    '「AT終了時の入力」で、伍王像を突破した500枚契機ごとに突入の有無を記録（突入／確認済み）',
+    '「AT終了時の入力」で、金パネル（書道・ロボコンの初期パネル）、上位ATの対決（2戦目以降の鏡）、絶拳インパクトを記録',
+    'AT中の500枚契機CCCとは区別して記録。通常CZ（チャレンジ・バトル）の回数には含めない。',
+    '公開解析を参照して整理しています。',
+    '種類と回数のみ記録',
+  ]){
+    assert.equal(ui.split(copy).length-1,1,copy);
+    assert.ok(!page.includes(copy),copy);
+  }
+  assert.equal(page.split('src="js/banchobd-v05-ui.js?v=20261207-banchobd-reftext"').length-1,1);
+  assert.ok(!page.includes('js/banchobd-v05-ui.js?v=20261207-banchobd-reset'));
+});
