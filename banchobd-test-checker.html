@@ -57,12 +57,13 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
 </style>
 </head>
 <body>
-<header><div class="hd-row"><div class="hd-title">押忍！番長番付<small>SETTING CHECKER ・ slot-tools.jp</small><div class="hd-links"><a class="hd-link" href="checkers.html">← 機種選択</a><a class="hd-link" href="banchobd-test-guide.html">使い方</a></div></div><div class="hd-actions"><button class="hd-btn mode" id="modeBtn">＋加算</button><button class="hd-btn" id="undoBtn">↩ 取消</button></div></div><div class="feed" id="feed">タップでカウント。最後の操作はここに表示されます。</div></header>
+<header><div class="hd-row"><div class="hd-title">押忍！番長番付<small>SETTING CHECKER ・ slot-tools.jp</small><div class="hd-links"><a class="hd-link" href="checkers.html">← 機種選択</a><a class="hd-link" href="banchobd-test-guide.html">使い方</a></div></div><div class="hd-actions"><button class="hd-btn mode" id="modeBtn" hidden>＋加算</button><button class="hd-btn" id="undoBtn">↩ 取消</button></div></div><div class="feed" id="feed">最後の操作はここに表示されます。記録の訂正は「記録・訂正」から。</div></header>
 <main id="main"></main>
 <nav id="nav"><button data-p="0" class="on">入力</button><button data-p="1">示唆</button><button data-p="2">参照</button><button data-p="3">カード</button></nav>
 <div class="toast" id="toast"></div>
 <script src="checker-engine.js?v=20261102-orphan"></script>
 <script src="checker-data/banchobd-test.js?v=20261206-banchobd-3r1"></script>
+<script src="js/banchobd-v04.js?v=20261206-banchobd-4"></script>
 <script>CheckerEngine.mount(CheckerConfigs.banchobd);</script>
 </body>
 </html>
