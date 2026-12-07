@@ -78,6 +78,7 @@
 | `vivy-rec-instructions-v01.md` | tools/rec Vivy専用記録の実装指示書 v0.1（featureブランチの push まで） |
 | `banchobd-rec-spec-v1.md` | tools/rec 番長番付専用記録（js/defs/banchobd.js）の仕様書 v1.0（骨格書 v0.1 夢爽裁定 12/7〜8）。**番長番付記録の正本** |
 | `banchobd-rec-instructions-v01.md` | tools/rec 番長番付専用記録の実装指示書 v0.1（featureブランチの push まで） |
+| `banchobd-rec-instructions-v02.md` | tools/rec 番長番付専用記録の修正指示書 v0.2（R1：CZ成功→AT移行の取消を1操作に、R2：?v= 更新。仕様書 v1.0 の補足を含む） |
 | `rec-1202-spec-v04.md` | tools/rec 12/2 改修（Vivy の AT終了→リブート順・前回の店ボタン・バトル報酬に上乗せ・示唆／会話演出・中段🔔／共通🔔・＋N で pt 連動、§4 テスト版確認後の追加修正6点）の仕様書 v0.4。**12/2 改修の正本**（v0.3 は `rec-1202-spec-v03.md`） |
 | `rec-common-skeleton-v03.md` | tools/rec 共通改修（機種マスター・店舗の利用順・開始時再プレイ欄の廃止・クレジット電卓）の骨格書 v0.3（夢爽裁可 11/26） |
 | `rec-common-1-spec-v01.md` | tools/rec 共通改修 段1の仕様書 v0.1（開始画面の再プレイ欄の廃止・店舗を最近使った順に並べる） |
