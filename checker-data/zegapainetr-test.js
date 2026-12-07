@@ -31,11 +31,23 @@
       ['copper','銅','設定2以上濃厚',2],['silver','銀','設定3以上濃厚',3],
       ['gold','金','設定4以上濃厚',4],['kerot','ケロット柄','設定5または6濃厚',5],
       ['rainbow','レインボー','設定6濃厚',6]
-    ]}
+    ]},
+    // 12/7追補2：ボーナス終了画面10種（示唆は出典で調査中のため記録のみ）。1人・2人の画面は背景色を添える。
+    endScreen:{label:'ボーナス終了画面',rows:[
+      ['kyo','キョウ','背景が水色',0],['shizuno1','シズノ①','背景が緑（1人）',0],
+      ['shinAbyss','シン＆アビス','背景が緑（2人）',0],['kaminagi','カミナギ','背景がピンク',0],
+      ['shizuno2','シズノ②','背景が紫',0],['kyoKaminagiShizuno','キョウ＆カミナギ＆シズノ','示唆は調査中',0],
+      ['all','全員集合','示唆は調査中',0],['enemy','敵キャラ集合','示唆は調査中',0],
+      ['heroine','ヒロイン集合','示唆は調査中',0],['kyoHaruShizuno','キョウ＆ハル＆シズノ','示唆は調査中',0]
+    ]},
+    // 12/7追補2：エピソードボーナスの種類。通常時の直撃かどうかに関係なく記録する（通常時エピソードの回数とは別）。
+    episodeKind:{label:'エピソードボーナスの種類',rows:episodeHints.map(([no,name,hint])=>['ep'+no,no+' '+name,hint,0])}
   };
   const hints={
     counts:'CZは突入した種類を1つだけ記録。CZからボーナスに当たったら、CZとボーナス初当りを各1回数えます。',
-    trophy:'ボーナス終了時にサブ液晶へ出たものを記録。リール右横のメダルとは別です。'
+    trophy:'ボーナス終了時にサブ液晶へ出たものを記録。リール右横のメダルとは別です。',
+    endScreen:'ボーナス終了時に出た画面を1回記録します。10種類とも示唆内容は出典で調査中のため、回数の記録だけで設定は推測しません。',
+    episodeKind:'エピソードボーナスで流れた話を記録します。示唆は期待度アップで、確定ではありません。通常時に直撃したエピソードは、入力タブの「通常時エピソード」にも1回記録します（種類の記録は直撃以外でも構いません）。'
   };
   const keys=Object.keys(groups);
   const defaults={gameLog:[],...Object.fromEntries(keys.map(k=>[k,Object.fromEntries(groups[k].rows.map(r=>[r[0],0]))])),img:null,iconChoice:null};
@@ -67,7 +79,8 @@
       section(ctx,'counts');
   }
   function suggest(ctx){
-    return section(ctx,'trophy')+'<p class="hint ban-links"><a href="'+source+'#:~:text=ケロット柄" target="_blank" rel="noopener">トロフィーの出典を見る</a></p>';
+    return section(ctx,'trophy')+'<p class="hint ban-links"><a href="'+source+'#:~:text=ケロット柄" target="_blank" rel="noopener">トロフィーの出典を見る</a></p>'+
+      section(ctx,'endScreen')+section(ctx,'episodeKind')+'<p class="hint ban-links"><a href="'+source+'" target="_blank" rel="noopener">終了画面・エピソードの出典（ちょんぼりすた）</a></p>';
   }
   function refs(){
     return css+'<section class="sec"><div class="sec-h">設定別 初当り・出玉率</div><table class="ban-card"><thead><tr><th scope="col">設定</th><th scope="col">CZ初当り</th><th scope="col">ボーナス<br>初当り</th><th scope="col">出玉率</th><th scope="col">通常時<br>エピソード</th></tr></thead><tbody>'+

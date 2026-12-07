@@ -59,6 +59,19 @@ test('ゼーガETR：公式エピソード6番号と第三者の示唆は参照�
  ]);
  assert.match(refs,/番号だけで設定や成立契機は確定しません/);
  assert.match(refs,/スロプラNEXTの番号別回数を通常時エピソードへ足さない/);
- for(const tab of [0,1])assert.doesNotMatch(c.pages(x,()=>{})[tab](),/ウェットダメージ/);
+ assert.doesNotMatch(c.pages(x,()=>{})[0](),/ウェットダメージ/);
  assert.doesNotMatch(c.template(x),/ウェットダメージ/);
+});
+test('ゼーガETR：終了画面10種とエピソード6種は示唆タブの記録だけ（濃厚・通常時エピソードに足さない）',()=>{
+ const x=ctx(), hint=c.pages(x,()=>{})[1]();
+ for(const s of ['キョウ|背景が水色','シズノ①|背景が緑（1人）','シン＆アビス|背景が緑（2人）','カミナギ|背景がピンク','シズノ②|背景が紫','キョウ＆ハル＆シズノ|示唆は調査中'])assert.ok(hint.includes(s),s);
+ for(const s of ['episodeKind.ep09|09 ウェットダメージ|設定3・5期待度アップ','episodeKind.ep26|26 森羅万象 前編|設定6期待度アップ'])assert.ok(hint.includes(s),s);
+ assert.equal((hint.match(/endScreen\./g)||[]).length,10);assert.equal((hint.match(/episodeKind\./g)||[]).length,6);
+ Object.assign(x.S.endScreen,{kyo:2,all:1});Object.assign(x.S.episodeKind,{ep09:1,ep26:1});
+ assert.equal(c.card.bottom(x).columns[0].items[0].text,'設定濃厚 なし');
+ assert.match(c.template(x),/確定演出 0回/);assert.match(c.template(x),/通常時エピソード 0回/);
+ assert.match(c.template(x),/■ボーナス終了画面\nキョウ ×2\n全員集合 ×1/);
+ assert.match(c.template(x),/■エピソードボーナスの種類\n09 ウェットダメージ ×1\n26 森羅万象 前編 ×1/);
+ const d=c.card.detail(x).map(g=>g.title);assert.ok(d.includes('ボーナス終了画面')&&d.includes('エピソードボーナスの種類'));
+ const old=c.normalizeState({counts:{cz:3},trophy:{gold:1}});assert.equal(old.endScreen.kyo,0);assert.equal(old.episodeKind.ep01,0);assert.equal(old.counts.cz,3);
 });

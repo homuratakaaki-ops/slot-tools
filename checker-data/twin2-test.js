@@ -13,17 +13,32 @@
     [5,248.2,337.8,143.1,'107.0〜108.7%'],[6,243.6,331.0,140.3,'109.0〜110.8%']
   ];
   const rows=[['bb','BB（SBB込み）','SBB・同色BB・異色BBはここに1回'],['mb','MB','ミドルボーナス']];
+  // 当選契機。役名は出典の表記。カバン契機はBB以上のためMBには置かない。
+  const triggers=[
+    ['weak','弱チャンス目','弱チャンス目からの当選',true],['cherry','チェリー','チェリーからの当選',true],
+    ['chance','チャンス目','チャンス目からの当選',true],['kaban','カバン','カバンからの当選（BB以上）',false],
+    ['solo','単独','ベル・リプレイ・単独当選',true],['unknown','不明','契機が分からないとき',true]
+  ];
+  const trig=id=>triggers.filter(t=>id==='bb'||t[3]);
   const trophies=[['bronze','銅',2],['silver','銀',3],['gold','金',4],['kirin','キリン柄',5],['rainbow','レインボー',6]];
   const trophyHint=min=>'設定'+min+(min===6?'濃厚':'以上濃厚');
-  const defaults={counts:{bb:0,mb:0},trophies:Object.fromEntries(trophies.map(([id])=>[id,0])),img:null,iconChoice:null};
+  const defaults={bb:Object.fromEntries(trig('bb').map(([id])=>[id,0])),mb:Object.fromEntries(trig('mb').map(([id])=>[id,0])),trophies:Object.fromEntries(trophies.map(([id])=>[id,0])),img:null,iconChoice:null};
   const integer=v=>Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):0;
-  const n=(S,id)=>integer(S.counts?.[id]);
+  const n=(S,id)=>trig(id).reduce((sum,[t])=>sum+integer(S[id]?.[t]),0);
+  const byTrigger=(S,id)=>trig(id).map(([t,label])=>({label,value:integer(S[id]?.[t])}));
   const sum=S=>n(S,'bb')+n(S,'mb');
   const counts=S=>rows.map(([id,label])=>({label,value:n(S,id)}));
-  function normalizeState(S){
-    const old=S.counts;
-    S.counts=old&&typeof old==='object'&&!Array.isArray(old)?{...old}:{};
-    for(const [id] of rows)S.counts[id]=integer(S.counts[id]);
+  function normalizeState(S,src=S){
+    // 引数1つで呼ばれたときは S 自体が元データ。書き換える前に旧形式かどうかを控える。
+    const old=src&&typeof src.counts==='object'&&src.counts?src.counts:null;
+    const hadGroup=Object.fromEntries(rows.map(([id])=>[id,!!(src&&src[id])]));
+    for(const [id] of rows){
+      const given=S[id];
+      S[id]=given&&typeof given==='object'&&!Array.isArray(given)?{...given}:{};
+      for(const [t] of trig(id))S[id][t]=integer(S[id][t]);
+      // 契機を分ける前の回数（counts.bb / counts.mb）は「不明」へ1回だけ移す。旧項目は捨てずに残す。
+      if(!hadGroup[id]&&old)S[id].unknown+=integer(old[id]);
+    }
     const oldTrophies=S.trophies;
     S.trophies=oldTrophies&&typeof oldTrophies==='object'&&!Array.isArray(oldTrophies)?{...oldTrophies}:{};
     for(const [id] of trophies)S.trophies[id]=integer(S.trophies[id]);
@@ -31,9 +46,12 @@
   }
   const css='<style>.twin-table{width:100%;font-size:clamp(10px,3.2vw,12px);border-collapse:collapse}.twin-table td,.twin-table th{padding:7px 2px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.twin-table th:first-child{text-align:left}.twin-links a{color:var(--cyan);text-decoration:underline}</style>';
   function input(ctx){
-    return '<section class="sec"><div class="sec-h">ボーナス<span class="sub" data-twin-total>合計 '+sum(ctx.S)+'回</span></div><div class="cgrid">'+
-      rows.map(([id,label,note])=>ctx.crow('counts.'+id,label,note)).join('')+'</div>'+
-      '<div class="hint">ARTの突入・継続だけでは数えません。ボーナス1回につき、BBかMBのどちらか一方を押します。</div></section>';
+    const S=ctx.S;
+    return '<section class="sec"><div class="sec-h">ボーナス<span class="sub" data-twin-total>合計 '+sum(S)+'回</span></div>'+
+      '<div class="hint">ボーナス1回につき、BBかMBの当選契機の行を1つだけ押します。BB・MBの回数と合計は自動で出ます。ARTの突入・継続だけでは数えません。</div></section>'+
+      rows.map(([id,label])=>'<section class="sec"><div class="sec-h">'+label+'の当選契機<span class="sub" data-twin-sum="'+id+'">計 '+n(S,id)+'回</span></div><div class="cgrid">'+
+        trig(id).map(([t,name,note])=>ctx.crow(id+'.'+t,name,note)).join('')+'</div></section>').join('')+
+      '<div class="hint">カバン契機のボーナスはBB以上のため、MBにはカバンの行がありません。契機ごとの設定差は出典にまだ載っていないため、回数の記録だけです。</div>';
   }
   function trophyCounts(S){
     return trophies.map(([id,label])=>({label,value:integer(S.trophies?.[id])})).filter(r=>r.value>0);
@@ -53,10 +71,11 @@
   }
   function template({S}){
     const observed=trophyCounts(S);
-    return '設定判別メモ｜'+title+'\nBB（SBB込み） '+n(S,'bb')+'回／MB '+n(S,'mb')+'回／ボーナス合計 '+sum(S)+'回'+(observed.length?'\nサミートロフィー：'+observed.map(({label,value})=>label+' '+value+'回').join('／'):'')+'\n\nby slot-tools.jp\n解析出典：ちょんぼりすた';
+    const detail=rows.map(([id,label])=>{const r=byTrigger(S,id).filter(x=>x.value>0);return r.length?'\n■'+label+'の当選契機\n'+r.map(x=>x.label+' ×'+x.value).join('\n'):'';}).join('');
+    return '設定判別メモ｜'+title+'\nBB（SBB込み） '+n(S,'bb')+'回／MB '+n(S,'mb')+'回／ボーナス合計 '+sum(S)+'回'+detail+(observed.length?'\nサミートロフィー：'+observed.map(({label,value})=>label+' '+value+'回').join('／'):'')+'\n\nby slot-tools.jp\n解析出典：ちょんぼりすた';
   }
   window.CheckerConfigs.twin2={
-    uiV2:true,nanaCollab:false,storageKey:'twin2-checker-v1-test',defaults,mergeKeys:['counts','trophies'],sourceUrl:source,normalizeState,
+    uiV2:true,nanaCollab:false,storageKey:'twin2-checker-v1-test',defaults,mergeKeys:['bb','mb','trophies'],sourceUrl:source,normalizeState,
     pages:(ctx,card)=>[()=>input(ctx),()=>suggest(ctx),refs,card],
     template,compactTemplate:template,
     share:{title:title+' 設定判別メモ',hashtags:'#ツインエンジェル2 #設定判別'},
@@ -68,7 +87,7 @@
         {x:70,items:[{text:'BB（SBB込み） '+n(S,'bb')+'回',value:n(S,'bb')}]},
         {x:560,items:[{text:'MB '+n(S,'mb')+'回',value:n(S,'mb')} ]}
       ]}),
-      detail:({S})=>[{title:'ボーナス',items:counts(S).filter(r=>r.value>0)},{title:'サミートロフィー',items:trophyCounts(S)}]
+      detail:({S})=>[{title:'ボーナス',items:counts(S).filter(r=>r.value>0)},...rows.map(([id,label])=>({title:label+'の当選契機',items:byTrigger(S,id).filter(r=>r.value>0)})),{title:'サミートロフィー',items:trophyCounts(S)}]
     }
   };
 })();

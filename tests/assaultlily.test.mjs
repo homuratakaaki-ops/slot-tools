@@ -9,7 +9,7 @@ const document={getElementById:id=>id==='gameLogIn'?field:warning};
 vm.runInNewContext(read('checker-data/assaultlily-test.js'),{window,document});
 const cfg=window.CheckerConfigs.assaultlily;
 const newCtx=()=>({S:structuredClone(cfg.defaults),crow:(key,label)=>key+' '+label});
-test('通常CZ・ブーケ・RUSH経路・SUPER復帰を分離、合算推測なし',()=>{
+test('通常CZ・ボーナス・RUSH経路・SUPER復帰を分離、合算推測なし',()=>{
   const ctx=newCtx();
   const pages=cfg.pages(ctx,()=>null);
   assert.match(pages[0](),/シュッツエンゲルCZ/);
@@ -19,7 +19,7 @@ test('通常CZ・ブーケ・RUSH経路・SUPER復帰を分離、合算推測な
   assert.equal((pages[2]().match(/<td>[^<]+<\/td>/g)||[]).length,18);
   ctx.S.cz.riri=1;ctx.S.bonus.bouquet=1;ctx.S.rush.bonus=1;ctx.S.superRush.return=1;
   const tpl=cfg.template(ctx);
-  assert.match(tpl,/通常CZ 1回／ブーケボーナス 1回／RUSH突入 1回/);
+  assert.match(tpl,/通常CZ 1回／ボーナス 1回／RUSH突入 1回/);
   assert.match(tpl,/RUSH SUPER復帰 ×1/);
   assert.doesNotMatch(tpl,/1\/\d|初当り合算/);
 });
@@ -55,7 +55,14 @@ test('天上ノ庭経由を通常CZの途中昇格・失敗やCZ経由と混ぜ�
   ctx.S.cz.riri=1;
   ctx.S.rush.garden=1;
   const tpl=cfg.template(ctx);
-  assert.match(tpl,/通常CZ 1回／ブーケボーナス 0回／RUSH突入 3回/);
+  assert.match(tpl,/通常CZ 1回／ボーナス 0回／RUSH突入 3回/);
   assert.match(tpl,/天上ノ庭経由 ×1/);
   assert.doesNotMatch(tpl,/シュッツエンゲルCZ ×|CZ経由 ×/);
+});
+test('ブーケボーナスの表記を使わない（12/7 夢爽裁定）',()=>{
+  const ctx=newCtx();ctx.S.bonus.bouquet=2;
+  const out=cfg.pages(ctx,()=>null).slice(0,3).map(f=>f()).join('')+cfg.template(ctx)+read('assaultlily-test-guide.html');
+  assert.doesNotMatch(out,/ブーケ/);
+  assert.match(cfg.template(ctx),/ボーナス ×2/);
+  assert.equal(cfg.defaults.bonus.bouquet,0);
 });

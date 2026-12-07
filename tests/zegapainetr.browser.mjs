@@ -100,7 +100,7 @@ try{
       const [group,id]=key.split('.');await plus(key);assert.equal((await state())[group][id],1);count++;
     }
   }
-  assert.equal(count,10);
+  assert.equal(count,26);
   await click('#modeBtn');await plus('trophy.rainbow');await plus('trophy.rainbow');
   assert.equal((await state()).trophy.rainbow,0);await click('#undoBtn');
   assert.equal((await state()).trophy.rainbow,1);await click('#modeBtn');

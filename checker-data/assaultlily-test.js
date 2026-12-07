@@ -18,13 +18,13 @@
       ['schutz','シュッツエンゲルCZ','最初から突入したときに1回']
     ]},
     bonus:{label:'通常時のボーナス',rows:[
-      ['bouquet','ブーケボーナス','通常時の開始を1回']
+      ['bouquet','ボーナス','通常時の開始を1回']
     ]},
     rush:{label:'アサルトリリィRUSHの突入経路',rows:[
       ['direct','直行','通常時からの直行と確認できたとき'],
       ['cz','CZ経由','リリィチャレンジから直接RUSHへ'],
       ['garden','天上ノ庭経由','天上ノ庭チャレンジからRUSHへ'],
-      ['bonus','ボーナス経由','ブーケボーナス消化中のRUSH当選'],
+      ['bonus','ボーナス経由','ボーナス消化中のRUSH当選'],
       ['return','引き戻し','ボーナス・AT終了後にソメイヨシノステージを経てRUSH当選'],
       ['unknown','経路不明','RUSH突入は確認したが、経路は不明']
     ]},
@@ -35,7 +35,7 @@
   const hints={
     cz:'RUSH中のボスヒュージ襲来（報酬CZ）とラストバレットジャッジメントは、通常時のCZに含めません。梨璃・夢結CZからシュッツエンゲルに昇格したときは、最初に入ったCZだけ数えます。天上ノ庭チャレンジは通常CZに足しません。',
     bonus:'RUSH中のエピソードボーナスなどは含めません。',
-    rush:'1回のRUSH突入につき経路は1つ。ボーナスから入っても、ブーケボーナスとRUSHは別々の記録です。RUSH中の継続やSUPERへの昇格は、ここに足しません。',
+    rush:'1回のRUSH突入につき経路は1つ。ボーナス中にRUSHへ入っても、ボーナスとRUSHは別々に記録します。RUSH中の継続やSUPERへの昇格は、ここに足しません。',
     superRush:'ゲーム数や白7だけでは判定せず、SUPERへの復帰を見たときに記録します。'
   };
   const keys=Object.keys(groups);
@@ -48,7 +48,7 @@
   const total=(S,k)=>rows(S,k).reduce((sum,r)=>sum+r.value,0);
   const totals=S=>[
     {label:'通常CZ',value:total(S,'cz')},
-    {label:'ブーケボーナス',value:total(S,'bonus')},
+    {label:'ボーナス',value:total(S,'bonus')},
     {label:'RUSH突入',value:total(S,'rush')}
   ];
   const normalizeState=S=>{
