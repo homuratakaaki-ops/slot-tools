@@ -81,7 +81,7 @@
     applyEnd(F,c,ctx){if(!F)return;if(ctx.kind==='at'){if(F.bContinuation)ctx.api.push('extra','継続　'+(F.bContinuation.level??'—')+'／失敗',{extra:'継続',sel:F.bContinuation});c.bPt=0;c.bUpper=false}else c.bPt=ctx.api.int(F.bPt.value);if(ctx.sel?.stage)c.stage=ctx.sel.stage},
     button(name,mkb,a){const c=a.S.cur,map={zone:[c.bZone?'番番ゾーン 終了':'番番ゾーン',zone],kitei:[c.bZen==='stage'?'前兆 失敗':c.bZen==='reached'?'前兆ステージ':'規定到達',kitei],hint:['示唆',hint],duel:['対決',duel],charge:['チャージ結果',charge],continue:['継続',continueAt],upper:['CCC・上位',upper]};const entry=map[name];return entry?mkb(entry[0],'',()=>entry[1](a)):null}
   };
-  const czEnd={groups:[group('lamp','聖火ランプ',['青','黄','緑','赤','未確認']),group('stage','開始ステージ',stages)],successToAt:'AT'};
+  const czEnd={groups:[group('lamp','聖火ランプ',['青','黄','緑','赤','未確認']),group('stage','開始ステージ',stages)],successToAt:'AT',successOneOp:true};
   const atEnd={numsBefore:[{key:'shownGain',label:'最終獲得枚数'}],groups:[group('screen','AT終了画面',screens),group('stage','AT終了後の開始ステージ',stages)]};
   root.SlotToolsDefs=root.SlotToolsDefs||{};
   root.SlotToolsDefs.banchobd={name:'押忍！番長番付',lcdG:true,setupEditable:true,recordToG:true,exportStructured:true,noteSeparate:true,hitCredit:false,

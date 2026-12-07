@@ -18,7 +18,7 @@ const grid=l=>button(l,'#gridRows');
 const reload=async()=>{await h.open('/empty');await h.open(page)};
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
 async function pad(selector,value){await click(selector);await click('#kpClear');for(const n of String(value))await button(n,'#kpKeys');await click('#kpOk')}
-async function start({pt=80,url=page,name='押忍！番長番付'}={}){await seed(url);await button(name,'#scSetup');await input('#stRealG',300);await input('#stLcdG',120);if(name==='押忍！番長番付'){await pad('[data-setup-field="c3"] input',1);if(pt!==null)await pad('[data-setup-field="pt"] input',pt)}await click('#stStart');assert.ok(await state())}
+async function start({pt=80,c3=1,url=page,name='押忍！番長番付'}={}){await seed(url);await button(name,'#scSetup');await input('#stRealG',300);await input('#stLcdG',120);if(name==='押忍！番長番付'){await pad('[data-setup-field="c3"] input',c3);if(pt!==null)await pad('[data-setup-field="pt"] input',pt)}await click('#stStart');assert.ok(await state())}
 async function hit(label='漢磨きチャレンジ'){await grid('当選');await button(label);await button('当選を記録')}
 async function fail({g=140,pt=95,real=330}={}){await grid((await state()).hit.label+' 終了');await button('失敗');await button('赤');await pad('[data-field=lcdG]',g);await pad('[data-field=bPt]',pt);await pad('[data-field=realG]',real);await button('失敗を記録')}
 async function undoReload(){await click('#bUndo');const before=await state();await reload();assert.deepEqual(await state(),before)}
@@ -50,6 +50,39 @@ await test('B20',async()=>{await start();await grid('番番ゾーン');await gri
 await test('B21',async()=>{for(const mode of ['zone','zen','upper']){await start();if(mode==='zone')await grid('番番ゾーン');if(mode==='zen'){await grid('規定到達');await button('前兆ステージから記録')}if(mode==='upper')await hit('上位AT');const c=await state();await reload();assert.deepEqual(await state(),c)}});
 await test('B22',async()=>{const deterministic=await h.send('Page.addScriptToEvaluateOnNewDocument',{source:"{const NativeDate=Date;globalThis.Date=class extends NativeDate{constructor(...a){super(...(a.length?a:['2026-12-08T00:00:00.000Z']))}static now(){return 1796688000000}};let n=123456;Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)}"});const comparisons=[];for(const name of ['ViVY','東京喰種','からくりサーカス2','汎用']){const outputs=[];for(const url of [base,page]){await seed(url);if(name==='汎用')await input('#stMachine','架空の比較台');else await button(name,'#scSetup');await click('#stStart');await click('[data-step="5"]');await grid('メモ');await input('#shBody textarea','比較');await button('記録する');outputs.push(await ev('return {json:__rec.toEnvelope(__rec.S.cur),native:structuredClone(__rec.S.cur),ui:[".cnts","#badges","#gridRows"].map(q=>document.querySelector(q).outerHTML)}'))}const clean=x=>{if(Array.isArray(x))return x.map(clean);if(x&&typeof x==='object')return Object.fromEntries(Object.entries(x).filter(([k])=>!['sessionId','at','t','startAt','endAt','startedAt','endedAt','updatedAt','exportedAt','generatedAt'].includes(k)).map(([k,v])=>[k,clean(v)]));return x};assert.deepEqual(clean(outputs[1]),clean(outputs[0]),name);comparisons.push({name,equal:true})}fs.writeFileSync(path.join(h.artifacts,'B22.json'),JSON.stringify(comparisons,null,2));await h.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:deterministic.identifier})});
 await test('B23',async()=>{await seed(missing);assert.equal(await ev('return [...document.querySelectorAll("#stMachines button")].find(b=>b.textContent==="押忍！番長番付").disabled'),true);await button('からくりサーカス2','#scSetup');await click('#stStart');assert.equal((await state()).machineId,'karakuri2');assert.deepEqual(await ev('return __errs.filter(e=>!e.includes("missing-banchobd"))'),[])});
+await test('B24',async()=>{
+  for(const label of ['漢磨きチャレンジ','漢磨きバトル']){
+    await start({c3:2});
+    assert.deepEqual(await triple(),[300,120,80,2]);
+    await hit(label);
+    const afterHit=await state();
+    assert.equal(afterHit.mode,'cz');
+    assert.equal(afterHit.hit.label,label);
+    assert.equal(afterHit.events.at(-1).type,'hitStart');
+    await grid(label+' 終了');await button('成功');
+    const afterSuccess=await state();
+    assert.equal(afterSuccess.mode,'at');
+    assert.equal(afterSuccess.hit.label,'AT');
+    const czEnd=afterSuccess.events.findLast(e=>e.type==='hitEnd');
+    const atStart=afterSuccess.events.at(-1);
+    assert.ok(czEnd);
+    assert.equal(czEnd.hit,label);
+    assert.equal(atStart.type,'hitStart');
+    assert.equal(atStart.hit,'AT');
+    assert.ok(czEnd.op!=null);
+    assert.equal(czEnd.op,atStart.op);
+    const assertRestored=async()=>{
+      const restored=await state();
+      assert.equal(restored.mode,'cz');
+      assert.deepEqual(restored.hit,afterHit.hit);
+      for(const key of ['realG','lcdG','bPt','c3'])assert.equal(restored[key],afterHit[key],label+' '+key);
+      assert.equal(restored.events.at(-1).type,'hitStart');
+      assert.deepEqual(restored.events,afterHit.events);
+    };
+    await click('#bUndo');await assertRestored();
+    await reload();await assertRestored();
+  }
+});
 await test('counter-correction-and-independent-undo',async()=>{await start();await pad('#bPtButton',105);assert.equal((await state()).events.at(-1).prevPt,80);await grid('メモ');await input('#shBody textarea','独立したメモ');await button('記録する');await undoReload();assert.equal((await state()).bPt,105);await undoReload();assert.equal((await state()).bPt,80);await pad('[data-cnt=lcdG]',150);assert.deepEqual(await triple(),[330,150,80,1]);await click('#bStepUndo');assert.deepEqual(await triple(),[300,120,80,1])});
 await test('color-replacement-upper-and-cancel',async()=>{await start();await hit();await grid('後半の色');await button('赤');await grid('後半の色 赤');await button('青');await click('#bUndo');assert.equal((await state()).events.find(e=>e.extra==='後半の色').sel.color,'赤');await start();await hit('上位AT');await grid('対決');await button('サッカー');await button('鏡');await button('勝利');await button('記録する');assert.equal((await state()).events.at(-1).sel.opponent,'鏡');await grid('レア役');await button('弁当');assert.equal((await state()).bPt,80);await grid('継続');await button('失敗');await button('記録する');await click('#shClose');await grid('メモ');await input('#shBody textarea','終了をキャンセル');await button('記録する');assert.equal((await state()).events.filter(e=>e.extra==='継続').length,0);assert.equal((await state()).mode,'at')});
 await test('definition-failure-preserves-storage',async()=>{await start();await grid('番番ゾーン');const c=await state();await seed(missing,{sessions:[],cur:c,settings:{lend:46},stores:[]});assert.match(await ev('return document.body.textContent'),/機種の定義を読み込めませんでした/);assert.deepEqual(await ev('return JSON.parse(localStorage.getItem("slot-tools-rec-tg-test")).cur'),c)});
