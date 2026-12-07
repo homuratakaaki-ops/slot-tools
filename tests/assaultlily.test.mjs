@@ -6,7 +6,7 @@ const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const window={};
 const warning={textContent:''}, field={value:'',setAttribute(){}};
 const document={getElementById:id=>id==='gameLogIn'?field:warning};
-vm.runInNewContext(read('checker-data/assaultlily-test.js'),{window,document});
+vm.runInNewContext(read('checker-data/assaultlily.js'),{window,document});
 const cfg=window.CheckerConfigs.assaultlily;
 const newCtx=()=>({S:structuredClone(cfg.defaults),crow:(key,label)=>key+' '+label});
 test('通常CZ・ボーナス・RUSH経路・SUPER復帰を分離、合算推測なし',()=>{
@@ -33,13 +33,8 @@ test('通常Gの不正値は通知のみ、妥当値と取消を処理',()=>{
   field.value='123';assert.match(cfg.actions.addGameLog(ctx),/123G/);
   assert.equal(ctx.S.gameLog[0],123);cfg.actions.popGameLog(ctx);assert.equal(ctx.S.gameLog.length,0);
 });
-test('検索除外・導線なし・保存キーの分離',()=>{
-  assert.equal(cfg.storageKey,'assaultlily-checker-v1-test');
-  for(const path of ['assaultlily-test-checker.html','assaultlily-test-guide.html']){
-    assert.match(read(path),/name="robots" content="noindex,nofollow"/);
-    assert.doesNotMatch(read(path),/gtag|googletagmanager|adsbygoogle/);
-  }
-  for(const path of ['index.html','checkers.html','sitemap.xml'])assert.doesNotMatch(read(path),/assaultlily-test-/);
+test('本番の保存キー',()=>{
+  assert.equal(cfg.storageKey,'assaultlily-checker-v1');
 });
 test('天上ノ庭経由を通常CZの途中昇格・失敗やCZ経由と混ぜない',()=>{
   const ctx=newCtx(),[input,,ref]=cfg.pages(ctx,()=>null);
@@ -61,7 +56,7 @@ test('天上ノ庭経由を通常CZの途中昇格・失敗やCZ経由と混ぜ�
 });
 test('ブーケボーナスの表記を使わない（12/7 夢爽裁定）',()=>{
   const ctx=newCtx();ctx.S.bonus.bouquet=2;
-  const out=cfg.pages(ctx,()=>null).slice(0,3).map(f=>f()).join('')+cfg.template(ctx)+read('assaultlily-test-guide.html');
+  const out=cfg.pages(ctx,()=>null).slice(0,3).map(f=>f()).join('')+cfg.template(ctx)+read('assaultlily-guide.html');
   assert.doesNotMatch(out,/ブーケ/);
   assert.match(cfg.template(ctx),/ボーナス ×2/);
   assert.equal(cfg.defaults.bonus.bouquet,0);

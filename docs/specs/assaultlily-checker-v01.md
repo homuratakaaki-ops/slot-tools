@@ -17,3 +17,7 @@
 ## 12/7 追補2（夢爽裁定）
 
 - 「ブーケボーナス」は実機・出典で使われない呼び名のため、画面・ガイド・カード・テキストの表記を「ボーナス」に統一する。保存値のキー（bonus.bouquet）は変えず、記録は引き継ぐ。
+
+## 12/7 正式公開（夢爽裁定）
+
+- 本番URL `assaultlily-checker.html`／`assaultlily-guide.html`、保存キー `assaultlily-checker-v1`、データ `checker-data/assaultlily.js`。GA・AdSense（パリピ孔明と同一）、機種一覧（番長番付の直下）、sitemap、NEW欄に掲載。旧テストURLは noindex の移転案内（3秒で本番へ）。テスト版の記録は本番へ引き継がない。

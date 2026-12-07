@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const warning={textContent:''},input={value:'',setAttribute(){}};
 const env={window:{},document:{getElementById:id=>id==='gameLogWarning'?warning:input}};
-vm.runInNewContext(read('checker-data/zegapainetr-test.js'),env);
+vm.runInNewContext(read('checker-data/zegapainetr.js'),env);
 const c=env.window.CheckerConfigs.zegapainetr;
 const ctx=()=>({S:structuredClone(c.defaults),crow:(...r)=>r.join('|')});
 test('ゼーガETR：CZ３種・初当り・通常時エピソードが独立の入力',()=>{
@@ -42,11 +42,7 @@ test('ゼーガETR：通常Gの不正値は保存せず注意、旧項目保持�
  assert.deepEqual(Array.from(x.S.gameLog),[200]);
  c.actions.popGameLog(x);assert.equal(x.S.gameLog.length,0);
  x.S.counts.future={raw:42};c.normalizeState(x.S);assert.equal(x.S.counts.future.raw,42);
- assert.equal(c.storageKey,'zegapainetr-checker-v1-test');
-});
-test('ゼーガETR：noindex、既存一覧に導線なし',()=>{
- for(const p of ['zegapainetr-test-checker.html','zegapainetr-test-guide.html'])assert.match(read(p),/noindex,nofollow/);
- for(const p of ['index.html','checkers.html','sitemap.xml'])assert.doesNotMatch(read(p),/zegapainetr/);
+ assert.equal(c.storageKey,'zegapainetr-checker-v1');
 });
 
 test('ゼーガETR：公式エピソード6番号と第三者の示唆は参照だけ',()=>{

@@ -76,8 +76,12 @@ check('検収済みテスト版と全バイト一致（定数集約・補足・�
   // The later Bancho release adds exactly one public list row and two sitemap entries.
   const banchoRow='    <div class="checker-row"><a class="checker-main" href="banchobd-checker.html">押忍！番長番付</a><a class="checker-guide" href="banchobd-guide.html">使い方</a></div>\n';
   const banchoMap=['checker','guide'].map(part=>'  <url>\n    <loc>https://slot-tools.jp/banchobd-'+part+'.html</loc>\n    <lastmod>2026-12-07</lastmod>\n  </url>\n').join('');
-  assert.equal(read('checkers.html').replace(banchoRow,''),git('show','c49d590:checkers.html'),'checkers.html');
-  assert.equal(read('sitemap.xml').replace(banchoMap,''),git('show','c49d590:sitemap.xml'),'sitemap.xml');
+  // 同日の新台3機種の公開で、番長番付の行の直下に3行、サイトマップに6件を足す。
+  const dec07=[['zegapainetr','スマスロゼーガペインETR'],['assaultlily','Lアサルトリリィ'],['twin2','スマスロ 快盗天使ツインエンジェル2']];
+  const dec07Rows=dec07.map(([id,name])=>'    <div class="checker-row"><a class="checker-main" href="'+id+'-checker.html">'+name+'</a><a class="checker-guide" href="'+id+'-guide.html">使い方</a></div>\n').join('');
+  const dec07Map=dec07.flatMap(([id])=>['checker','guide'].map(part=>'  <url>\n    <loc>https://slot-tools.jp/'+id+'-'+part+'.html</loc>\n    <lastmod>2026-12-07</lastmod>\n  </url>\n')).join('');
+  assert.equal(read('checkers.html').replace(banchoRow+dec07Rows,''),git('show','c49d590:checkers.html'),'checkers.html');
+  assert.equal(read('sitemap.xml').replace(banchoMap+dec07Map,''),git('show','c49d590:sitemap.xml'),'sitemap.xml');
 });
 check('本番保存キー・画像名・テスト版ファイルと導線の撤去',()=>{
   assert.equal(c.storageKey,'godzieva2-checker-v1');assert.equal(c.card.downloadName,'godzieva2_check.png');assert.equal(c.card.detailDownloadName,'godzieva2_check_detail.png');

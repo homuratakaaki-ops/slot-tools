@@ -96,7 +96,7 @@
       keys.map(k=>{const records=groups[k].rows.filter(r=>n(S,k,r[0])>0);return records.length?'\n■'+groups[k].label+'\n'+records.map(r=>r[1]+' ×'+n(S,k,r[0])).join('\n')+'\n':'';}).join('')+'\nby slot-tools.jp\n解析出典:ちょんぼりすた・一撃';
   }
   window.CheckerConfigs.zegapainetr={
-    uiV2:true,nanaCollab:false,storageKey:'zegapainetr-checker-v1-test',defaults,mergeKeys:keys,sourceUrl:source,normalizeState,
+    uiV2:true,nanaCollab:false,storageKey:'zegapainetr-checker-v1',defaults,mergeKeys:keys,sourceUrl:source,normalizeState,
     actions:{
       addGameLog(ctx){
         const field=document.getElementById('gameLogIn'), warning=document.getElementById('gameLogWarning');

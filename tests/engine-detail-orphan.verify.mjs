@@ -62,11 +62,11 @@ check('Nene garo repro: ほか 12項目 and 牙狼 ×4 (29%) same as main',()=>{
   for(const x of [m,r])assert.ok(x.some(y=>y.type==='item'&&y.item._section==='RUSH終了'&&y.item._text==='牙狼 ×4 (29%)'));
   assert.deepEqual(r,m);
 });
-// 36機種・ランダム入力（seed 固定）。取り残しが無い記録は main と完全一致、ある記録は見出しを右の列の先頭へ送り、差は項目の減少だけ。
+// 39機種（12/7 新台3機種の公開で36→39）・ランダム入力（seed 固定）。取り残しが無い記録は main と完全一致、ある記録は見出しを右の列の先頭へ送り、差は項目の減少だけ。
 let seed=20261102;const rand=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
 function fill(o,p,max){for(const [k,v] of Object.entries(o)){if(typeof v==='number')o[k]=rand()<p?1+Math.floor(rand()*max):0;else if(v&&typeof v==='object'&&!Array.isArray(v))fill(v,p,max);}}
 const stats={machines:0,records:0,same:0,orphan:0,omitted:0,reduced:{}};
-check('36 machines x random records: no-orphan identical to main / orphan fixed, ≤40, only fewer items',()=>{
+check('39 machines x random records: no-orphan identical to main / orphan fixed, ≤40, only fewer items',()=>{
   for(const [id,c] of configs){
     stats.machines++;
     const samples=[];for(const p of [0.2,0.5,0.8,1])for(let i=0;i<60;i++){const S=clone(c.defaults);fill(S,p,[1,5,50][i%3]);if(Array.isArray(S.gameLog)&&rand()<0.5)S.gameLog=[300,500];samples.push(S);}
@@ -84,7 +84,7 @@ check('36 machines x random records: no-orphan identical to main / orphan fixed,
       stats.reduced[fewer]=(stats.reduced[fewer]||0)+1;
     }
   }
-  assert.equal(stats.machines,36);
+  assert.equal(stats.machines,39);
 });
 console.log('STATS '+JSON.stringify(stats));
 check('all root HTML changes are exactly the engine query',()=>{
@@ -96,8 +96,8 @@ check('all root HTML changes are exactly the engine query',()=>{
     const now=file==='vvv2-checker.html'?git('show','a9561f645f02587bc73f7d93577109b8640a03fa:'+file):live;
     // テスト版ページ（*-test-checker.html）は検収中に ?v が変わるので、新しいエンジンを読むことだけを見る。
     if(file.endsWith('-test-checker.html')){assert.ok(now.includes('checker-engine.js?v=20261102-orphan'),file);count++;continue;}
-    // 番長番付の正式URLはエンジン移行時の旧ツリーに存在しない。専用E2Eとは別に共通エンジンの参照版を固定。
-    if(file==='banchobd-checker.html'){assert.ok(now.includes('checker-engine.js?v=20261102-orphan'),file);count++;continue;}
+    // 番長番付と12/7新台3機種の正式URLはエンジン移行時の旧ツリーに存在しない。専用E2Eとは別に共通エンジンの参照版を固定。
+    if(['banchobd-checker.html','zegapainetr-checker.html','assaultlily-checker.html','twin2-checker.html'].includes(file)){assert.ok(now.includes('checker-engine.js?v=20261102-orphan'),file);count++;continue;}
     let base=git('show','d279952:'+file);
     if(file==='godzieva2-checker.html')base=base.replace('checker-data/godzieva2.js?v=20261101-nana4','checker-data/godzieva2.js?v=20261102-nana5');
     if(file==='garei-zero-re-checker.html')base=base.replace('checker-data/garei_zero_re.js?v=20261014','checker-data/garei_zero_re.js?v=20261127');

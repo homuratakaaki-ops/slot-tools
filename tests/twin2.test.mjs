@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const sandbox={window:{}};
-vm.runInNewContext(read('checker-data/twin2-test.js'),sandbox);
+vm.runInNewContext(read('checker-data/twin2.js'),sandbox);
 const c=sandbox.window.CheckerConfigs.twin2;
 const T=['weak','cherry','chance','kaban','solo','unknown'];
 test('BB・MBは当選契機ごとに入力し、BB・MB・合計は自動（カバンはBBだけ）',()=>{
@@ -56,8 +56,6 @@ test('six reference rows and 24 exact cells, ranges preserved',()=>{
     '1/248.2','1/337.8','1/143.1','107.0〜108.7%','1/243.6','1/331.0','1/140.3','109.0〜110.8%'
   ]);
 });
-test('test namespace, noindex, no inbound entry points',()=>{
-  assert.equal(c.storageKey,'twin2-checker-v1-test');
-  for (const page of ['twin2-test-checker.html','twin2-test-guide.html']) assert.match(read(page),/<meta name="robots" content="noindex,nofollow">/);
-  for (const page of ['index.html','checkers.html','sitemap.xml']) assert.doesNotMatch(read(page),/twin2-test/);
+test('production storage key',()=>{
+  assert.equal(c.storageKey,'twin2-checker-v1');
 });

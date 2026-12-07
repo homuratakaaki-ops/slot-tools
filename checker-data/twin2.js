@@ -75,7 +75,7 @@
     return '設定判別メモ｜'+title+'\nBB（SBB込み） '+n(S,'bb')+'回／MB '+n(S,'mb')+'回／ボーナス合計 '+sum(S)+'回'+detail+(observed.length?'\nサミートロフィー：'+observed.map(({label,value})=>label+' '+value+'回').join('／'):'')+'\n\nby slot-tools.jp\n解析出典：ちょんぼりすた';
   }
   window.CheckerConfigs.twin2={
-    uiV2:true,nanaCollab:false,storageKey:'twin2-checker-v1-test',defaults,mergeKeys:['bb','mb','trophies'],sourceUrl:source,normalizeState,
+    uiV2:true,nanaCollab:false,storageKey:'twin2-checker-v1',defaults,mergeKeys:['bb','mb','trophies'],sourceUrl:source,normalizeState,
     pages:(ctx,card)=>[()=>input(ctx),()=>suggest(ctx),refs,card],
     template,compactTemplate:template,
     share:{title:title+' 設定判別メモ',hashtags:'#ツインエンジェル2 #設定判別'},

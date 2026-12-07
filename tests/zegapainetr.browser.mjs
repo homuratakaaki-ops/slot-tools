@@ -10,7 +10,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const artifacts=fs.mkdtempSync(path.join(process.env.CHECKER_ARTIFACTS||os.tmpdir(),'slot-zegapainetr-'));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'slot-zegapainetr-profile-'));
 const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const KEY='zegapainetr-checker-v1-test',errors=[],measures=[];
+const KEY='zegapainetr-checker-v1',errors=[],measures=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
 const server=http.createServer((req,res)=>{
@@ -40,7 +40,7 @@ const state=()=>run(`return JSON.parse(localStorage.getItem(${JSON.stringify(KEY
 const click=selector=>run(`const el=d.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing '+${JSON.stringify(selector)});el.click();`);
 const plus=key=>click(`[data-c="${key}"] .plus`);
 async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);}
-async function load(width=390,page='/zegapainetr-test-checker.html'){
+async function load(width=390,page='/zegapainetr-checker.html'){
   await send('Emulation.setDeviceMetricsOverride',{width,height:740,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:origin+page});
   let ready=false;
@@ -91,7 +91,7 @@ try{
   `});
   await load();
   assert.deepEqual(await run('return [...d.querySelectorAll("#nav button")].map(b=>b.textContent);'),['入力','示唆','参照','カード']);
-  const key='zegapainetr-checker-v1', sentinel='{"counts":{"at":9}}', other='{"counts":{"at":8}}';
+  const key='zegapainetr-checker-v1-test', sentinel='{"counts":{"at":9}}', other='{"counts":{"at":8}}';
   await run(`localStorage.setItem(${JSON.stringify(key)},${JSON.stringify(sentinel)});localStorage.setItem('garo-checker-v1',${JSON.stringify(other)});`);
   let count=0;
   for(const p of [0,1]){
@@ -160,7 +160,7 @@ try{
   assert.deepEqual(await run(`return [localStorage.getItem(${JSON.stringify(key)}),localStorage.getItem('garo-checker-v1')];`),[sentinel,other]);
   pass('both PNG cards / summary / separate save keys');
   for(const width of [320,360,390,412]){
-    await load(width,'/zegapainetr-test-guide.html');
+    await load(width,'/zegapainetr-guide.html');
     assert.equal(await run('return d.documentElement.scrollWidth-d.documentElement.clientWidth;'),0);
     const guide=await run('return d.querySelector("main").textContent;');
     assert.match(guide,/ゼーガシステムでの連チャンはボーナス初当りに足しません/);
