@@ -95,7 +95,7 @@
   ]};
   root.SlotToolsDefs=root.SlotToolsDefs||{};
   root.SlotToolsDefs.zegapain={
-    name:'ゼーガペインETR',lcdG:true,setupEditable:true,recordToG:true,exportStructured:true,noteSeparate:true,
+    name:'ゼーガペインETR',ext,lcdG:true,setupEditable:true,recordToG:true,exportStructured:true,noteSeparate:true,
     snapKeysExtra:['zegapainSystemOn'],
     counter3:{label:'CZスルー',reset:'none',incOnCzFail:['シズノ覚醒ゾーン','シズノ覚醒ゾーンEX','シズノ覚醒ゾーン輪廻の絆']},
     rareFixHidden:true,
