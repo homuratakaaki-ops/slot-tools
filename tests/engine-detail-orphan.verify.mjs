@@ -84,7 +84,8 @@ check('39 machines x random records: no-orphan identical to main / orphan fixed,
       stats.reduced[fewer]=(stats.reduced[fewer]||0)+1;
     }
   }
-  assert.equal(stats.machines,39);
+  // 番長番付簡易型の追加分も共通描画の総なめ対象に含める。
+  assert.equal(stats.machines,40);
 });
 console.log('STATS '+JSON.stringify(stats));
 check('all root HTML changes are exactly the engine query',()=>{
@@ -97,7 +98,8 @@ check('all root HTML changes are exactly the engine query',()=>{
     // テスト版ページ（*-test-checker.html）は検収中に ?v が変わるので、新しいエンジンを読むことだけを見る。
     if(file.endsWith('-test-checker.html')){assert.ok(now.includes('checker-engine.js?v=20261102-orphan'),file);count++;continue;}
     // 番長番付と12/7新台3機種の正式URLはエンジン移行時の旧ツリーに存在しない。専用E2Eとは別に共通エンジンの参照版を固定。
-    if(['banchobd-checker.html','zegapainetr-checker.html','assaultlily-checker.html','twin2-checker.html'].includes(file)){assert.ok(now.includes('checker-engine.js?v=20261102-orphan'),file);count++;continue;}
+    // 簡易型も旧ツリーに存在しないため、共通エンジンの参照版を固定する。
+    if(['banchobd-simple-checker.html','banchobd-checker.html','zegapainetr-checker.html','assaultlily-checker.html','twin2-checker.html'].includes(file)){assert.ok(now.includes('checker-engine.js?v=20261102-orphan'),file);count++;continue;}
     let base=git('show','d279952:'+file);
     if(file==='godzieva2-checker.html')base=base.replace('checker-data/godzieva2.js?v=20261101-nana4','checker-data/godzieva2.js?v=20261102-nana5');
     if(file==='garei-zero-re-checker.html')base=base.replace('checker-data/garei_zero_re.js?v=20261014','checker-data/garei_zero_re.js?v=20261127');

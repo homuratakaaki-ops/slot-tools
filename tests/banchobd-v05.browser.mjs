@@ -91,7 +91,10 @@ for(const width of [320,360,390,412]){
   assert.equal(await q('meta[name=robots]').count(),0);
   assert.equal(await q('#importR1, .v5-import').count(),0);
   assert.equal(await q('link[rel=canonical]').getAttribute('href'),'https://slot-tools.jp/banchobd-checker.html');
-  assert.equal(await q('header a').last().getAttribute('href'),'banchobd-guide.html');
+  // 簡易型の公開で、使い方の直後にリンクが1本増える。
+  assert.deepEqual(await q('.v5-links a').evaluateAll(links=>links.map(a=>[a.getAttribute('href'),a.textContent])),[
+    ['checkers.html','← 機種選択'],['banchobd-guide.html','使い方'],['banchobd-simple-checker.html','簡易型（タップで数える）']
+  ]);
   assert.equal(await q('[role=tab]').count(),4);
   assert.equal(await q('#points').inputValue(),'');
   await tab('card');

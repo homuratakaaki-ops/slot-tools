@@ -54,7 +54,7 @@
     const gameInput=(key,label)=>'<div class="inrow"><label for="'+key+'">'+label+'</label><input id="'+key+'" type="number" min="0" step="1" data-number-key="'+key+'" data-number-set-flag="'+key+'Set" value="'+(S[key+'Set']===1?n(S,key):'')+'"></div>';
     const czLinks=key=>id=>['cz.'+key,...(id==='success'?['at.total']:[])];
     return section('通常時',gameInput('gameStart','開始時の通常ゲーム数')+gameInput('gameEnd','終了時の通常ゲーム数')+
-      (gamesEntered(S)&&S.gameEnd<S.gameStart?'<p class="hint warn">終了が開始より小さいため計算していません</p>':'')+
+      (gamesEntered(S)&&S.gameEnd<S.gameStart?'<p class="bs-warn" role="alert">⚠ 終了が開始より小さいため計算していません。数字を確かめてください</p>':'')+
       '<div class="bs-label">通常G '+normalG(S)+(atRate(S)?'／AT初当り '+atRate(S):'')+'</div>'+
       '<div class="bs-row" id="bs-at-total"><div class="bs-label">AT初当り '+n(S,'at.total')+'回<small>チャレンジ '+challengeSuccess+'／バトル '+n(S,'battle.success')+'／直撃 '+directTotal(S)+'／天井 '+n(S,'atOther.ceiling')+'／不明 '+n(S,'atOther.unknown')+'</small></div></div>',
       'メニュー画面の「通常ゲーム数」を、打ち始めと打ち終わりに入れる（総ゲーム数ではない）')+

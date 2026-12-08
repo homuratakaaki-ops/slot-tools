@@ -81,7 +81,10 @@ check('検収済みテスト版と全バイト一致（定数集約・補足・�
   const dec07Rows=dec07.map(([id,name])=>'    <div class="checker-row"><a class="checker-main" href="'+id+'-checker.html">'+name+'</a><a class="checker-guide" href="'+id+'-guide.html">使い方</a></div>\n').join('');
   const dec07Map=dec07.flatMap(([id])=>['checker','guide'].map(part=>'  <url>\n    <loc>https://slot-tools.jp/'+id+'-'+part+'.html</loc>\n    <lastmod>2026-12-07</lastmod>\n  </url>\n')).join('');
   assert.equal(read('checkers.html').replace(banchoRow+dec07Rows,''),git('show','c49d590:checkers.html'),'checkers.html');
-  assert.equal(read('sitemap.xml').replace(banchoMap+dec07Map,''),git('show','c49d590:sitemap.xml'),'sitemap.xml');
+  // 簡易型の正式公開で追加する1件だけを除き、既存サイトマップの一致を維持する。
+  const simpleMap='  <url>\n    <loc>https://slot-tools.jp/banchobd-simple-checker.html</loc>\n    <lastmod>2026-12-09</lastmod>\n  </url>\n';
+  assert.equal(read('sitemap.xml').split(simpleMap).length-1,1);
+  assert.equal(read('sitemap.xml').replace(simpleMap,'').replace(banchoMap+dec07Map,''),git('show','c49d590:sitemap.xml'),'sitemap.xml');
 });
 check('本番保存キー・画像名・テスト版ファイルと導線の撤去',()=>{
   assert.equal(c.storageKey,'godzieva2-checker-v1');assert.equal(c.card.downloadName,'godzieva2_check.png');assert.equal(c.card.detailDownloadName,'godzieva2_check_detail.png');
