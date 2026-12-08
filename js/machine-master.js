@@ -99,7 +99,7 @@
     {mid:'p0002',kind:P,name:'PA大海物語WithアグネスPE',aliases:['PA大海物語Withアグネス・ラムPE','PA大海物語Withアグネス・ラム Premium Edition','アグネスPE']},
     {mid:'p0003',kind:P,name:'eリコリス・リコイル',aliases:['リコリス・リコイル']},
     {mid:'s0079',kind:S,name:'LパチスロゼーガペインETR',aliases:['スマスロゼーガペインETR','ゼーガペインETR'],recDef:'zegapain'},
-    {mid:'p0004',kind:P    {mid:'p0004',kind:P,name:'Pスーパー海物語IN沖縄6',aliases:['スーパー海物語イン沖縄6','P海物語IN沖縄6']},
+    {mid:'p0004',kind:P,name:'Pスーパー海物語IN沖縄6',aliases:['スーパー海物語イン沖縄6','P海物語IN沖縄6']},
   ];
 
   // 比べるための形：全角半角・大文字小文字・カタカナひらがな・空白と記号の違いを無視し、頭の「スマスロ」「パチスロ」「L」「S」を外す
