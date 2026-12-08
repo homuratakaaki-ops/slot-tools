@@ -55,11 +55,12 @@ test('一覧は番長番付を先頭に、その直下へ3機種。サイトマ�
   }
   for(const file of ['sitemap.xml','index.html','checkers.html'])for(const [id] of MACHINES)assert.doesNotMatch(read(file),new RegExp(id+'-test-(?:checker|guide)\\.html'));
   const news=read('index.html').split('<div class="section-label">NEW</div>')[1].split('</section>')[0];
+  assert.doesNotMatch(read('index.html'),/tools\/rec\/|ゼーガペイン専用の実戦記録/);
   const rows=news.match(/<p>.*?<\/p>/g)??[];
   assert.equal(rows.length,8);
   assert.deepEqual(rows,[
     '<p>12/9｜<a href="banchobd-simple-checker.html">押忍！番長番付 簡易型カウンター（タップで数える）を追加</a></p>',
-    '<p>12/9｜<a href="tools/rec/">ゼーガペイン専用の実戦記録を追加</a></p>',
+    '<p>11/28｜<a href="godzieva2-checker.html">ゴジエヴァ2 モスラ初期G数の記録と終了ボイスの示唆を追加</a></p>',
     '<p>12/8｜<a href="banchobd-checker.html">押忍！番長番付 テンプレのキャラ名表記を修正</a></p>',
     '<p>12/7｜<a href="zegapainetr-checker.html">スマスロゼーガペインETR 設定判別カウンターを公開</a></p>',
     '<p>12/7｜<a href="assaultlily-checker.html">Lアサルトリリィ 設定判別カウンターを公開</a></p>',
