@@ -99,6 +99,7 @@ test('番長番付の参照タブは現行の記録方法を一度ずつ案内�
     assert.equal(ui.split(copy).length-1,1,copy);
     assert.ok(!page.includes(copy),copy);
   }
-  assert.equal(page.split('src="js/banchobd-v05-ui.js?v=20261207-banchobd-reftext"').length-1,1);
+  assert.equal(page.split('src="js/banchobd-v05-ui.js?v=20261208-typo"').length-1,1);
+  assert.ok(!page.includes('js/banchobd-v05-ui.js?v=20261207-banchobd-reftext'));
   assert.ok(!page.includes('js/banchobd-v05-ui.js?v=20261207-banchobd-reset'));
 });

@@ -85,7 +85,7 @@ test('示唆は単発入力、写真の値は履歴だけ、既存の設定濃�
   set({end:'lightning'});config.actions.b4Detail({S},{id,kind:'end'});
   set({cardg:50,cardpt:322});config.actions.b4Quick({S},{kind:'card',value:'kongou'});
   set({photo:'machiko',frame:'red'});config.actions.b4Quick({S},{kind:'photo'});
-  assert.match(tpl(),/剛鉄  ▶︎ 1回/);
+  assert.match(tpl(),/鋼鉄  ▶︎ 1回/);
   assert.match(tpl(),/稲妻\(256pt or戻し\)▶︎ 1回/);
   assert.doesNotMatch(tpl(),/マチ子|322/);
   assert.deepEqual([...config.card.blocks({S}).at(-1)],['確定演出','計0回']);

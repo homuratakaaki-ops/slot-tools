@@ -57,8 +57,14 @@ test('一覧は番長番付を先頭に、その直下へ3機種。サイトマ�
   const news=read('index.html').split('<div class="section-label">NEW</div>')[1].split('</section>')[0];
   const rows=news.match(/<p>.*?<\/p>/g)??[];
   assert.equal(rows.length,8);
-  assert.deepEqual(rows.slice(0,4),[
-    ...MACHINES.map(([id,name])=>'<p>12/7｜<a href="'+id+'-checker.html">'+name+' 設定判別カウンターを公開</a></p>'),
+  assert.deepEqual(rows,[
+    '<p>12/8｜<a href="banchobd-checker.html">押忍！番長番付 テンプレのキャラ名表記を修正</a></p>',
+    '<p>12/7｜<a href="zegapainetr-checker.html">スマスロゼーガペインETR 設定判別カウンターを公開</a></p>',
+    '<p>12/7｜<a href="assaultlily-checker.html">Lアサルトリリィ 設定判別カウンターを公開</a></p>',
+    '<p>12/7｜<a href="twin2-checker.html">スマスロ 快盗天使ツインエンジェル2 設定判別カウンターを公開</a></p>',
     '<p>12/7｜<a href="banchobd-checker.html">押忍！番長番付 設定判別カウンターを公開</a></p>',
+    '<p>11/28｜<a href="articles.html">かのかり 次回BIG示唆の実戦検証記事を公開</a></p>',
+    '<p>11/28｜<a href="godzieva2-checker.html">ゴジエヴァ2 モスラ初期G数の記録と終了ボイスの示唆を追加</a></p>',
+    '<p>11/28｜<a href="vivy-checker.html">Vivy AT終了画面の示唆を追加</a></p>',
   ]);
 });

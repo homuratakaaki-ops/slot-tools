@@ -1,5 +1,5 @@
 import CounterData from '../checker-data/banchobd-v05.mjs';
-import CounterModel from './banchobd-v05-model.mjs';
+import CounterModel from './banchobd-v05-model.mjs?v=20261208-typo';
 (function(){
 'use strict';
 
