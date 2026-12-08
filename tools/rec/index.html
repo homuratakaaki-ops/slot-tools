@@ -503,9 +503,10 @@ textarea{min-height:80px;resize:vertical}
 <div class="toast" id="toast"></div>
 
 <script src="../../js/rec-store.js?v=20261031"></script>
-<script src="../../js/machine-master.js?v=20261127"></script>
+<script src="../../js/machine-master.js?v=20261208"></script>
 <script src="../../js/play-stats.js?v=20261204"></script>
 <script src="../../js/defs/tokyoghoul.js?v=20261204"></script>
+<script src="../../js/defs/banchobd.js?v=20261208"></script>
 <script src="../../js/tg-hanbetsu-view.js?v=20261203"></script>
 <script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>
 <script>
@@ -758,6 +759,7 @@ const MACHINES={
     }
   }
 ,tokyoghoul:window.SlotToolsDefs?.tokyoghoul
+,banchobd:window.SlotToolsDefs?.banchobd
   ,vivy:{
     name:"ViVY",
     vivy:true,
@@ -876,7 +878,7 @@ function machineCandidates(input,kind,onPick){
   row.style.cssText="display:flex;flex-wrap:wrap;gap:6px;max-width:100%;margin-top:6px";
   const update=()=>{row.replaceChildren();for(const m of window.MachineMaster?.search(input.value,typeof kind==="function"?kind():kind,6)||[]){
     const b=mk("button","",m.name);b.style.cssText="min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere";
-    if(input.id==="stMachine"&&m.recDef==="tokyoghoul"&&!MACHINES.tokyoghoul)b.disabled=true;
+    if(input.id==="stMachine"&&["tokyoghoul","banchobd"].includes(m.recDef)&&!MACHINES[m.recDef])b.disabled=true;
     b.addEventListener("click",()=>{input.value=m.name;onPick(m);row.replaceChildren()});row.append(b);
   }};
   input.addEventListener("input",update);update();return row;
@@ -983,6 +985,7 @@ function validSessionShape(c){
 }
 // 取り込み時の判定：中身の型まで厳しく（外から来るデータは信用しない）
 function validSession(c){
+  if(c?.machineId==="banchobd"&&((c.bPt!=null&&(!Number.isSafeInteger(c.bPt)||c.bPt<0))||(c.bUpper!==undefined&&typeof c.bUpper!=="boolean")))return false;
   if(c&&Object.hasOwn(c,"cond")&&!condOk(c.cond))return false;
   if(!validSessionShape(c))return false;
   if(MACHINES[c.machineId]?.kiteiChoices){
@@ -1041,11 +1044,11 @@ let idbMode=false,idbCache=new Map(),outbox={put:[],del:[]},flushBusy=false,skip
 document.body.inert=true;
 let definitionBlocked=false;
 async function missingDefinitionBlocksBoot(){
-  if(window.SlotToolsDefs?.tokyoghoul)return false;
+  const missing=["tokyoghoul","banchobd"].filter(k=>!window.SlotToolsDefs?.[k]);if(!missing.length)return false;
   // load() の検証・退避・移行より前に、生データだけを読む。
   try{
     const d=JSON.parse(localStorage.getItem(KEY)||"null");
-    if([d?.cur,...(d?.sessions||[]),...(d?.outbox?.put||[])].some(s=>s?.machineId==="tokyoghoul"))return true;
+    if([d?.cur,...(d?.sessions||[]),...(d?.outbox?.put||[])].some(s=>missing.includes(s?.machineId)))return true;
     // RecStore.getAll は版更新を伴う。ここでは版を指定せず、未作成DBは作らない。
     if(indexedDB.databases&&!(await indexedDB.databases()).some(d=>d.name===DB_NAME))return false;
     return await new Promise((resolve,reject)=>{
@@ -1057,7 +1060,7 @@ async function missingDefinitionBlocksBoot(){
         const db=q.result;
         if(!db.objectStoreNames.contains("sessions")){db.close();resolve(false);return}
         const tx=db.transaction("sessions","readonly"),r=tx.objectStore("sessions").getAll();
-        tx.oncomplete=()=>{db.close();resolve(r.result.some(s=>s?.machineId==="tokyoghoul"))};
+        tx.oncomplete=()=>{db.close();resolve(r.result.some(s=>missing.includes(s?.machineId)))};
         tx.onabort=()=>{db.close();reject(tx.error)};
       };
     });
@@ -1193,6 +1196,7 @@ document.addEventListener("click",e=>{
 function hasFailMark(c){return (MACHINES[c.machineId]?.hits||[]).some(h=>h.czEnd?.failMark)}
 function fixSession(c){
   if(!c)return;
+  MACHINES[c.machineId]?.ext?.fix(c);
   if(c.machineId==="vivy")["vPt","vPlate","vAc"].forEach(k=>{if(c[k]===undefined)c[k]=null});
   if(condOk(c.cond)&&condExch(c.cond)!=null)c.cond.exch=condExch(c.cond);
   ["realG","lcdG","c3"].forEach(k=>{if(c[k]!=null&&!(typeof c[k]==="number"&&Number.isFinite(c[k]))){const n=Number(c[k]);c[k]=Number.isFinite(n)?n:0}});
@@ -1900,6 +1904,7 @@ function push(type,text,extra,sheetDef){
   const ev={id:uid(),at:nowISO(),type,text,realG:c.realG,lcdG:DEF().lcdG?c.lcdG:null,c3:c.c3,mode:c.mode};
   if(DEF().vivy){ev.pt=c.vPt;ev.plate=c.vPlate;if(["zenchou","zenchouEnd","vZenFail","hitStart"].includes(type))ev.text=vivyDisplay(text)}
   if(extra)Object.assign(ev,extra);
+  DEF().ext?.decorate(ev,c);
   if(typeof ev.cr==="number"&&Number.isFinite(ev.cr))Object.assign(ev,setCredit(ev.cr,ev.at));
   const tags=extra&&Object.prototype.hasOwnProperty.call(extra,"tags")?extra.tags:autoTagsForEv(ev,DEF(),c,sheetDef);
   if(Array.isArray(tags)&&tags.length)ev.tags=[...new Set(tags)];else delete ev.tags;
@@ -1954,6 +1959,7 @@ function renderBadges(){
 }
 function renderCounters(){
   const c=S.cur,d=DEF();
+  if(!d.ext)document.querySelectorAll("[data-ext]").forEach(e=>{e._restore?.();e.remove()});
   const real=el("cRealG").parentElement,lcd=el("cLcdWrap"),row=real.closest(".cnts"),cycle=el("cC3").parentElement;
   row.style.display=d.vivy&&c.mode!=="at"?"grid":"";row.style.gridTemplateColumns=d.vivy&&c.mode!=="at"?"repeat(3,minmax(0,1fr))":"";
   let stack=el("vGStack"),pt=el("vPtButton");
@@ -1965,6 +1971,7 @@ function renderCounters(){
   el("cRealG").textContent=c.realG; el("cLcdG").textContent=c.lcdG; el("cC3").textContent=c.c3;
   el("c3Lbl").textContent=c3Label(d);
   el("cLcdWrap").classList.toggle("hide",!d.lcdG);
+  d.ext?.counters(RecAPI);
 }
 function fitMoneyValues(){
   document.querySelectorAll("#scMain .mpill b").forEach(value=>{
@@ -2009,6 +2016,7 @@ function makeGridButton(spec){
   const mkb=(label,cls,fn)=>{const b=mk("button",cls||"",label);b.addEventListener("click",fn);return b};
   if(d.vivy&&spec.startsWith("v:"))return vivyButton(spec.slice(2),mkb);
   if(d.vivy&&spec==="stage"&&zenIdx()===0)return mkb(vivyDisplay("前兆 発展せず"),"",zenchouCut);
+  if(d.ext&&spec.startsWith("x:"))return d.ext.button(spec.slice(2),mkb,RecAPI);
   if(spec==="lcdAdd")return d.lcdAdd?mkb(d.lcdAdd.label||"液晶上乗せ","pri"+(d.lcdAdd.tone?" tone-"+d.lcdAdd.tone:""),openLcdAdd):null;
   if(spec==="rare"){const b=mkb("レア役","pri",openRare);if(d.rareButtonSub){b.classList.add("rare-sub");b.append(mk("small","",d.rareButtonSub))}return b}
   if(spec==="over"){const p=curHitDef()?.overPick;return p?mkb(p.label,"",()=>groupSheet(p.label,[{key:"over",label:p.label,options:p.options,required:true}],sel=>{const o=p.options.find(o=>o.l===sel.over);mark();push("extra",p.extra+"："+o.l,{extra:p.extra,sel:{kind:"over",key:o.k,label:o.l}});closeSheet();toast(p.label+" "+o.l)})):null}
@@ -2100,12 +2108,15 @@ function renderLog(){
 document.querySelectorAll("[data-cnt]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.cnt;const name={realG:DEF().vivy?"データカウンタ":"実G",lcdG:"液晶G",c3:c3Label(DEF())}[k];askNum(name,S.cur[k],v=>{
   if(DEF().vivy&&k==="c3"&&(!Number.isSafeInteger(v)||v<1)){toast("周期は1以上で入れてください");return}
   v=Math.max(0,v);
+  if(DEF().ext?.onCounterEdit(k,v,RecAPI))return;
   if(k==="realG"&&DEF().lcdG){editRealWithLcd(v);return}
   if(DEF().vivy&&k==="lcdG"&&S.cur.mode!=="at"){const c=S.cur;c._steps.push({multi:[{k:"realG",prev:c.realG},{k:"lcdG",prev:c.lcdG}]});c.realG=Math.max(0,c.realG+v-c.lcdG);c.lcdG=v;save();render();checkAutoStage();return}
   if(k==="realG"||k==="lcdG")S.cur._steps.push({k,prev:S.cur[k]});
   S.cur[k]=v;save();render();checkAutoStage()})}));
+document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",e=>{const item=DEF().ext?.onStep(+b.dataset.step,RecAPI);if(item){e.stopImmediatePropagation();S.cur._steps.push(item);save();renderCounters()}},true));
 document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{const n=+b.dataset.step,pt=DEF().vivy&&S.cur.vPt!=null;S.cur.realG+=n;if(DEF().lcdG)S.cur.lcdG+=n;if(pt)S.cur.vPt+=n;S.cur._steps.push(pt?{step:n,pt:n}:n);save();renderCounters();checkAutoStage()}));
 el("bStepUndo").addEventListener("click",()=>{const st=S.cur._steps;if(!st.length){toast("戻せる操作がありません");return}let n=st.pop();
+  if(DEF().ext?.undoStep(n,RecAPI))return;
   if(n&&typeof n==="object"&&n.autoOp){
     const e=S.cur.events;
     if(e.length&&e[e.length-1].op===n.autoOp){undoLastOp(true)}
@@ -2174,7 +2185,7 @@ function recordRare(r,strong,extra){
   }
   {
     {
-      mark();const cell=c.rare[r.key];let lab=r.label,cnt="";
+      mark();DEF().ext?.onRare(r,c);const cell=c.rare[r.key];let lab=r.label,cnt="";
       if(extra)lab+="（"+r.ask.label+"："+extra+"）";
       if(r.strong){const slot=strong?"s":"w";cell[slot]=(cell[slot]||0)+1;lab=(strong?"強":"")+r.label;cnt="（"+cell[slot]+"回目）";push("rare",lab+cnt,{rareKey:r.key,slot})}
       else if(r.count===false){push("rare",lab,{rareKey:r.key,nocount:true})}
@@ -2285,7 +2296,7 @@ function openHit(){
     if(KF&&!KF.w.classList.contains("hide")){const v=int(KF.input.value);if(v!==null){if(!Number.isSafeInteger(v)||v<0){toast(d.hitKiteiG.label+"は0以上の整数で入れてください");return}values[d.hitKiteiG.key]=v}}
     const ex=(d.hitExtraGroups||[]).map(g=>sel[g.key]).filter(Boolean).join("、");
     startHit(hitDef(sel.type),sel.trig||null,{where:sel.where||null,hitSel:sel,extraTxt:ex?"　"+ex:"",fields:values,note:memo?.value.trim()});
-  },{goLabel:"当選を記録",...(d.hitCredit||d.noteSeparate||d.hitKiteiG?{after:(b,sel)=>{if(d.hitKiteiG){const k=d.hitKiteiG;if(d.kiteiChoices){const wrap=mk("div");wrap.dataset.numField=k.key;wrap.append(mk("div","lbl",k.label+"（任意）"));b.append(wrap);KP=kiteiPicker(wrap,d,sel,k.key,"kiteiCands");KP.box=wrap;wrap._reeval=()=>{if(d.hitTriggersBy){const row=b.querySelectorAll(".opts")[1],order=d.hitTriggersBy[sel.type]||d.hitTriggers;[...row.children].sort((a,b)=>order.indexOf(a.textContent)-order.indexOf(b.textContent)).forEach(btn=>{btn.classList.remove("q4");row.append(btn)})}const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;wrap.classList.toggle("hide",!ok);if(!ok)KP.clear()};wrap._reeval()}else{[KF]=numFields(b,[{key:k.key,label:k.label}],sel);KF.input.readOnly=true;KF.input.addEventListener("click",()=>askNum(k.label,int(KF.input.value),v=>KF.input.value=v??""));KF.w._reeval=()=>{const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;KF.w.classList.toggle("hide",!ok);if(!ok)KF.input.value=""};KF.w._reeval()}}if(d.hitCredit)CF=creditInput(b);if(d.noteSeparate)memo=memoInput(b)}}:{})});
+  },{initial:d.ext?.hitInitial?.(RecAPI),goLabel:"当選を記録",...(d.hitCredit||d.noteSeparate||d.hitKiteiG?{after:(b,sel)=>{if(d.hitKiteiG){const k=d.hitKiteiG;if(d.kiteiChoices){const wrap=mk("div");wrap.dataset.numField=k.key;wrap.append(mk("div","lbl",k.label+"（任意）"));b.append(wrap);KP=kiteiPicker(wrap,d,sel,k.key,"kiteiCands");KP.box=wrap;wrap._reeval=()=>{if(d.hitTriggersBy){const row=b.querySelectorAll(".opts")[1],order=d.hitTriggersBy[sel.type]||d.hitTriggers;[...row.children].sort((a,b)=>order.indexOf(a.textContent)-order.indexOf(b.textContent)).forEach(btn=>{btn.classList.remove("q4");row.append(btn)})}const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;wrap.classList.toggle("hide",!ok);if(!ok)KP.clear()};wrap._reeval()}else{[KF]=numFields(b,[{key:k.key,label:k.label}],sel);KF.input.readOnly=true;KF.input.addEventListener("click",()=>askNum(k.label,int(KF.input.value),v=>KF.input.value=v??""));KF.w._reeval=()=>{const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;KF.w.classList.toggle("hide",!ok);if(!ok)KF.input.value=""};KF.w._reeval()}}if(d.hitCredit)CF=creditInput(b);if(d.noteSeparate)memo=memoInput(b)}}:{})});
 }
 function startHit(h,trig,opts){
   const d=DEF(),c=S.cur;opts=opts||{};if(!opts.keepOp)mark();
@@ -2311,6 +2322,7 @@ function startHit(h,trig,opts){
   c.mode=target.kind;
   const fields={...(opts.fields||{})};if(d.noteSeparate&&opts.note)fields.note=opts.note;
   if(target.kind==="cz"&&c.nextMark){fields.afterMark=c.nextMark;c.nextMark=null}
+  d.ext?.onHitStart(target,c);
   push("hitStart",h.label+" 当選　"+gsText(c)+"G"+(trig?"（"+trig+"）":"")+(wasZen?"　"+wasZen+"から":"")+(opts.where?"　告知："+opts.where:"")+(opts.consumePending?"　報酬待ちから":"")+(opts.extraTxt||"")+stageTxt+fieldsText(fields),{...fields,hit:target.label,via:h.label,trig,where:opts.where||null,zenFrom:wasZen,fromPending:!!opts.consumePending,hitSel:opts.hitSel||null},h);
   if(opts.hitSel)applyHints(opts.hitSel);
   // G数は当選時に触らない。終了時に「今のG数」を入れて合わせる（SF6と同じ）
@@ -2337,6 +2349,7 @@ function gInputs(b,keep,toNormal){
   t.append(a,d2);w.append(t);b.append(w);
   b.append(mk("div","hint",fx?(hd.fixedEndGHint||"この当選はG数が決まっています（実"+fx.real+"／液晶"+fx.lcd+"）。ずれていれば直してください。"):(keep?"G数はそのまま続きます。ずれていれば直してください。":"終了後は0から数え直します。すでに回していれば今の数字を入れてください。")));
   if(d.vivy){F.vPt=vivyNum(b,"pt",c.vPt);F.c3=vivyNum(b,"周期",1);F.vPlate=null;vivyChoices(b,"プレート",d.plates,v=>F.vPlate=v,null,true);[F.realG,F.lcdG].forEach(i=>vivyPad(i,i.previousElementSibling.textContent))}
+  d.ext?.endInputs(b,F,{api:RecAPI,kind:c.hit?.kind,keep,toNormal});
   return F;
 }
 // 終了時の持ちメダル（任意）。入れると差枚が更新され、ログに残る
@@ -2348,6 +2361,7 @@ function medalInput(b){
 }
 // 終了シートの入力を確定前にまとめて検証する。問題があればメッセージを返す（null なら通過）
 function validateEndInputs(GF,MF){
+  const extError=DEF().ext?.validateEnd(GF);if(extError)return extError;
   if(GF){const r=int(GF.realG.value),l=int(GF.lcdG.value);
     if(GF.required&&r===null)return "データカウンタのG数を入れてください";
     if(GF.vPt&&(badNum(int(GF.vPt.value))||int(GF.vPt.value)<0))return "ptは0以上の整数で入れてください";
@@ -2425,6 +2439,7 @@ function czEndSheet(){
         if(sel.stage)c.stage=sel.stage;
         c.hit=null;c.mode="normal";
         if(ce.failMark)c.nextMark=ce.failMark;
+        d.ext?.applyEnd(GF,c,{api:RecAPI,kind:"cz",sel});
         push("hitEnd",txt+fieldsText(fields),{hit:h.label,sel:Object.assign(sel,{result:"失敗"}),result:"失敗",...fields});
         if(c.returnHit){
           // AT中から入ったCZの失敗：元のATに戻る（ステージ・権利・復活回数はそのまま）
@@ -2520,6 +2535,7 @@ function leaveAt(after,extraTxt,sel,GF,MF,fields){
   c.returnHit=null;
   c.hit=null;c.mode="normal";
   if(d.vivy&&GF){c.vPt=int(GF.vPt.value);c.c3=int(GF.c3.value);c.vPlate=GF.vPlate}
+  d.ext?.applyEnd(GF,c,{api:RecAPI,kind:"at",sel});
   push("hitEnd",t+fieldsText(fields),{hit:h.label,sel:sel||null,...fields});
   if(d.edCards){const start=c.events.findLast(e=>e.type==="hitStart"&&e.hit===h.label);const phases=c.events.filter(e=>(e.type==="phase"||(DEF().vivy&&e.type==="edStart"))&&e.edId&&c.events.indexOf(e)>c.events.indexOf(start));phases.forEach(e=>{const run=c.edRuns.find(r=>r.id===e.edId);if(run)push("edSum",edRunText(run,d),{edId:run.id})})}
   if(GF)applyG(GF);else{c.realG=0;c.lcdG=0;c._steps=[]}
@@ -3984,10 +4000,12 @@ function editableSetupFields(w,d,values){
   });update();
 }
 function renderSetupFields(){
+  el("stFields")._extCleanup?.();
   const d=MACHINES[pickedMachine||"generic"],w=el("stFields");w.innerHTML="";el("stNumbers").querySelector("[data-setup-field]")?.remove();el("stCycleOptions").replaceChildren();setupVals={};
   el("stLcdWrap").classList.toggle("hide",d.lcdG===false);
   const totalNote=d.checker&&!d.vivy?"チェッカーに送るなら開始時も必要（AT込みの累計）":"";el("stTotalHint").textContent=totalNote;el("stTotalHint").classList.toggle("hide",!totalNote);
   if(d.vivy){setupVals.c3=1;vivySetupUI(true)}
+  d.ext?.setupUI?.(RecAPI);
   if(d.setupEditable){editableSetupFields(w,d,setupVals);layoutSetupFields(d);return}
   d.setup.forEach(f=>{
     const cycleField=d===MACHINES.generic&&f.key==="c3";
@@ -4049,6 +4067,7 @@ function showSetup(){el("scStock").classList.add("hide");
   el("hdTitle").textContent="実戦記録";el("hdSub").classList.add("hide");el("stLend").value=S.settings.lend;el("stShop").value=S.settings.lastShop||"";
   const w=el("stMachines");w.innerHTML="";pickedMachine=null;pickedMid=null;el("stCandidates").replaceChildren();
   Object.keys(MACHINES).filter(k=>k!=="generic").forEach(k=>{const b=mk("button","",MACHINES[k]?.name||"東京喰種");if(!MACHINES[k]){b.disabled=true;w.append(b,mk("span","","機種の定義を読み込めませんでした"));return}b.addEventListener("click",()=>{vivySetupUI(false);pickedMachine=k;const m=masterMachine({machine:MACHINES[k].name});pickedMid=m?.mid||null;el("stMachine").value=m?.name||MACHINES[k].name;el("stCandidates").replaceChildren();w.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderSetupFields();setupMachineSelected(true)});w.append(b)});
+  if(!MACHINES.banchobd)w.querySelectorAll("button")[Object.keys(MACHINES).filter(k=>k!=="generic").indexOf("banchobd")].textContent="押忍！番長番付";
   const names=Object.keys(MACHINES).filter(k=>k!=="generic").map(k=>machineKey({machine:MACHINES[k]?.name||"東京喰種"}));
   const seen=[];S.sessions.slice().reverse().forEach(s=>{const name=machineKey(s);if(s.machineId==="generic"&&!seen.includes(name)&&!names.includes(name))seen.push(name)});
   seen.slice(0,4).forEach(m=>{const b=mk("button","",m);b.addEventListener("click",()=>{vivySetupUI(false);const found=masterMachine({machine:m});pickedMachine=found?.recDef||null;pickedMid=found?.mid||null;el("stMachine").value=m;el("stCandidates").replaceChildren();w.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderSetupFields();setupMachineSelected(true)});w.append(b)});
@@ -4056,7 +4075,7 @@ function showSetup(){el("scStock").classList.add("hide");
 }
 el("stMachine").addEventListener("input",()=>{vivySetupUI(false);pickedMid=null;if(pickedMachine){pickedMachine=null;el("stMachines").querySelectorAll("button").forEach(x=>x.classList.remove("on"));renderSetupFields()}});
 const stCandidates=machineCandidates(el("stMachine"),"slot",m=>{
-  if(m.recDef==="tokyoghoul"&&!MACHINES.tokyoghoul){toast("機種の定義を読み込めませんでした");return}
+  if(["tokyoghoul","banchobd"].includes(m.recDef)&&!MACHINES[m.recDef]){toast("機種の定義を読み込めませんでした");return}
   vivySetupUI(false);pickedMid=m.mid;pickedMachine=m.recDef||null;
   el("stMachines").querySelectorAll("button").forEach(b=>b.classList.toggle("on",!!m.recDef&&b.textContent===MACHINES[m.recDef].name));
   renderSetupFields();setupMachineSelected(true);
@@ -4131,6 +4150,7 @@ el("stStart").addEventListener("click",()=>{
   if(badNum(lend)||!lend||lend<=0){e.textContent="レートは整数で入れてください（例：46、52）";e.classList.remove("hide");el("stRateFields").classList.remove("hide");el("stRateChange").setAttribute("aria-expanded","true");el("stLend").focus();return}
   {const bad=["stRealG","stLcdG","stMedal","stStock","stTotal","stExp"].map(id=>{const v=int(el(id).value);return {id,v}}).find(x=>badNum(x.v)||(x.v!=null&&x.v<0&&x.id!=="stExp"));
    if(bad){const lb=el(bad.id).parentElement.querySelector(".lbl");e.textContent="数字は整数で、0以上にしてください（"+((lb&&lb.textContent)||bad.id).replace(/任意|チェッカーに.*$/,"").trim()+"）";e.classList.remove("hide");return}}
+  if(!MACHINES.banchobd&&(pickedMachine==="banchobd"||masterMachine({machine:m,mid:pickedMid})?.recDef==="banchobd")){e.textContent="機種の定義を読み込めませんでした";e.classList.remove("hide");return}
   if(!MACHINES.tokyoghoul&&(pickedMachine==="tokyoghoul"||masterMachine({machine:m,mid:pickedMid})?.recDef==="tokyoghoul"||machineKey({machine:m})===machineKey({machine:"東京喰種"}))){e.textContent="機種の定義を読み込めませんでした";e.classList.remove("hide");return}
   const sd=MACHINES[pickedMachine||"generic"],startVals=sd.setupEditable?visibleSetup(sd,setupVals):setupVals;
   if(sd.kiteiChoices&&!kiteiValid(startVals,"prevCzKiteiCands"))return;
@@ -4164,6 +4184,7 @@ el("stStart").addEventListener("click",()=>{
     money:{cash:[],deposits:[],spends:[],stockStart:int(el("stStock").value),replays:[],startMedal:int(el("stMedal").value)||0,startReplay:0,credit:null,endMedal:null,endReplay:0},
     endAt:null,endNote:""};
   if(d.vivy)Object.assign(S.cur,{vPt:setup.pt??null,vPlate:setup.plate??null,vAc:null,stage:d.stages.options.find(o=>o.k===setup.stage)?.l||null});
+  d.ext?.onStart(S.cur,setup);
   if(hasFailMark(S.cur))S.cur.nextMark=null;
   if(d.edCards)S.cur.edRuns=[];
   if(acctStartChoice){Object.assign(S.cur,{storeId:acctStartChoice.storeId,condId:acctStartChoice.condId,cond:JSON.parse(JSON.stringify(acctStartChoice.cond)),lend:acctStartChoice.cond.lend,shop:acctStartChoice.shop});delete S.cur.money.stockStart}
@@ -4171,6 +4192,8 @@ el("stStart").addEventListener("click",()=>{
   if(S.cur&&S.cur.shop){S.settings.lastShop=S.cur.shop}
   save();showMain();
 });
+
+const RecAPI={get S(){return S},DEF,mark,unmark,push,save,render,sheet,closeSheet,groupSheet,optRow,askNum,numInput,memoInput,mk,el,toast,int,startHit,hitDef,curHitDef,atEndSheet,czEndSheet};
 
 /* ---------- 起動 ---------- */
 (async()=>{

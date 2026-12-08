@@ -93,6 +93,7 @@
     {mid:'s0075',kind:S,name:'炎炎ノ消防隊2',aliases:['L炎炎ノ消防隊2']},
     {mid:'s0076',kind:S,name:'Lタクトオーパス',aliases:['Lタクトオーパス デスティニー']},
     {mid:'s0077',kind:S,name:'喰霊-零-Re',aliases:['Lパチスロ喰霊-零-Re']},
+    {mid:'s0078',kind:S,name:'押忍！番長番付',aliases:['番長番付','L押忍！番長番付','スマスロ番長番付'],recDef:'banchobd'},
     // ---- パチンコ ----
     {mid:'p0001',kind:P,name:'P大海物語5スペシャル',aliases:['PA大海物語5 スペシャル']},
     {mid:'p0002',kind:P,name:'PA大海物語WithアグネスPE',aliases:['PA大海物語Withアグネス・ラムPE','PA大海物語Withアグネス・ラム Premium Edition','アグネスPE']},
