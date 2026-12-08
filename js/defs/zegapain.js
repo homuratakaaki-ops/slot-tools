@@ -25,13 +25,15 @@
         ['サブ液晶 枠色','枠色'],
         ['サブ液晶 キャラ','キャラ'],
         ['CZ前兆エフェクト','前兆色'],
-        ['ゼーガシステム 開始／終了','システム']
+        ['ゼーガシステム 開始／終了','システム'],
+        ['CZスルー回数リセット','スルーリセット']
       ];
       const row=api.optRow(options.map(x=>({l:x[0],kind:x[1]})),it=>{
         api.closeSheet();
         if(it.kind==='枠色'){choose(api,'サブ液晶 枠色',colorOptions,'subLcdFrame');return}
         if(it.kind==='キャラ'){choose(api,'サブ液晶 キャラ',characters,'subLcdChar');return}
         if(it.kind==='前兆色'){choose(api,'CZ前兆エフェクト',cueColors,'zegaCue');return}
+        if(it.kind==='スルーリセット'){api.sheet('CZスルー回数のリセット',bb=>{bb.append(api.optRow(['規定回数の恩恵発動を確認','有利区間リセットを確認','キャンセル'],reason=>{api.closeSheet();if(reason==='キャンセル')return;const c=api.S.cur;api.mark();const previous=c.c3||0;c.c3=0;api.push('extra','CZスルー回数を0へ：'+reason,{extra:'czSkipReset',sel:{reason,previous}});api.toast('CZスルーをリセット');api.render()}))});return}
         const c=api.S.cur;api.mark();c.zegapainSystemOn=!c.zegapainSystemOn;api.push('extra',c.zegapainSystemOn?'ゼーガシステム開始':'ゼーガシステム終了',{extra:'zegapainSystem',sel:{on:c.zegapainSystemOn}});
         api.closeSheet();api.toast(c.zegapainSystemOn?'ゼーガシステム開始':'ゼーガシステム終了');api.render();
       });
@@ -91,7 +93,9 @@
   const group=(key,label,options)=>({key,label,options});
   const czEnd={groups:[]};
   const atEnd={groups:[
-    group('endScreen','終了画面',['昼','夕方','シズノ','カミナギ','メイウー','ハル','トガ','その他・不明'])
+    group('endScreen','終了画面（10種）',['キョウ','シズノ①','シン＆アビス','カミナギ','シズノ②','キョウ＆カミナギ＆シズノ','全員集合','敵キャラ','ヒロイン','キョウ＆ハル＆シズノ','未確認']),
+    group('medal','メダル表示',['あり','なし','未確認']),
+    group('trophy','ケロットトロフィー',['なし','銅','銀','金','ケロット柄','レインボー','未確認'])
   ]};
   root.SlotToolsDefs=root.SlotToolsDefs||{};
   root.SlotToolsDefs.zegapain={
