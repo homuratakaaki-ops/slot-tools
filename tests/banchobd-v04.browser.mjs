@@ -114,7 +114,7 @@ for(const width of [320,360,390,412]){
   await select('frame','red');
   await press('番記者写真を記録');
   await press('操「応援するね！」 0回');
-  await check('🌈剛鉄  ▶︎ 1回','応援するね！            ▶ 1回');
+  await check('🌈鋼鉄  ▶︎ 1回','応援するね！            ▶ 1回');
   assert.equal((await data()).filter(e=>e.kind==='photo'&&e.value==='machiko'&&e.frame==='red').length,1);
   await shot('示唆');
   await loc('nav button[data-p="2"]').click();

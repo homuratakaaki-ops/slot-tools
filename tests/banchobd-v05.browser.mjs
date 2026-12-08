@@ -180,7 +180,7 @@ for(const width of [320,360,390,412]){
   await tab('records');await q('#recordUndo').click();
   assert.deepEqual((await read()).slice(-2).map(r=>r.form.event),['voice','card']);
   await verifyStorage({written:true});
-  await page.reload();await tab('card');await check('応援するね！            ▶ 1回');await check('🌈剛鉄  ▶︎ 1回');
+  await page.reload();await tab('card');await check('応援するね！            ▶ 1回');await check('🌈鋼鉄  ▶︎ 1回');
   await verifyStorage();
   if(width===390){
     for(const name of ['input','records','reference','card']){await tab(name);await shot(name,true);}
