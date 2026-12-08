@@ -18,7 +18,7 @@
     {k:'school',l:'学校',tone:'blue'},
     {k:'maihama',l:'舞浜',tone:'blue'},
     {k:'satsuei',l:'偵察'},
-    {k:'evening',l:'夕方',tone:'orange'},
+    {k:'evening',l:'夕方',tone:'orange',hl:[['夕方','#efad54']]},
     {k:'deftera',l:'北極デフテラ',tone:'purple'},
     {k:'lastEntangle',l:'ラストエンタングル'}
   ];
@@ -41,7 +41,7 @@
   }
   function rare(api){
     api.sheet('レア役',b=>{
-      b.append(api.el('div','lbl','引いた役'));
+      b.append(api.mk('div','lbl','引いた役'));
       const row=api.optRow(rareEntries.map(entry=>({l:entry.label,entry})),it=>{
         const entry=it.entry,c=api.S.cur;api.mark();
         const cell=c.rare[entry.key]||(c.rare[entry.key]={});cell.n=(cell.n||0)+1;
