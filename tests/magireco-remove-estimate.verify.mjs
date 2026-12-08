@@ -67,7 +67,8 @@ const tracked=execFileSync('git',['-c','safe.directory='+root.replace(/[\\/]$/,'
 // mogumogu-checker.html・checker-data/mogumogu.js・mogumogu-guide.html は 10/21 のED中の巻物・CZ種別の内訳の追加で変更済み。
 // tonski-checker.html・checker-data/tonski.js・tonski-guide.html は 10/21 の333G到達時の女神の舞の記録追加で変更済み。
 // 番長番付の本番HTMLと12/7新台3機種（ゼーガペインETR・アサルトリリィ・ツインエンジェル2）は 12/7 の新規公開で、旧ツリーに存在しない。
-const changed=['banchobd-checker.html','zegapainetr-checker.html','zegapainetr-guide.html','checker-data/zegapainetr.js','assaultlily-checker.html','assaultlily-guide.html','checker-data/assaultlily.js','twin2-checker.html','twin2-guide.html','checker-data/twin2.js','mogumogu-checker.html','checker-data/mogumogu.js','mogumogu-guide.html','tonski-checker.html','checker-data/tonski.js','tonski-guide.html','magireco-checker.html','checker-data/magireco.js','mhsunbreak-checker.html','checker-data/mhsunbreak.js','tenten-checker.html','checker-data/tenten.js','takoslot-checker.html','checker-data/takoslot.js','paripi-checker.html','checker-data/paripi.js',
+// 番長番付簡易型は旧ツリーに存在しない追加機種。専用単体・ブラウザで検証する。
+const changed=['banchobd-simple-checker.html','checker-data/banchobd-simple.js','banchobd-checker.html','zegapainetr-checker.html','zegapainetr-guide.html','checker-data/zegapainetr.js','assaultlily-checker.html','assaultlily-guide.html','checker-data/assaultlily.js','twin2-checker.html','twin2-guide.html','checker-data/twin2.js','mogumogu-checker.html','checker-data/mogumogu.js','mogumogu-guide.html','tonski-checker.html','checker-data/tonski.js','tonski-guide.html','magireco-checker.html','checker-data/magireco.js','mhsunbreak-checker.html','checker-data/mhsunbreak.js','tenten-checker.html','checker-data/tenten.js','takoslot-checker.html','checker-data/takoslot.js','paripi-checker.html','checker-data/paripi.js',
   'checker-data/toaru2.js','toaru2-checker.html',
   'checker-data/kanokari.js','kanokari-checker.html',
   'checker-data/ricorico.js','ricorico-checker.html',

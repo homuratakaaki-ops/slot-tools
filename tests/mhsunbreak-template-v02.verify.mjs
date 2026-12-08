@@ -1,3 +1,4 @@
+// 番長番付簡易型は旧ツリーに存在しない追加機種。専用単体・ブラウザで検証する。
 // v02 は歴史的正本、現在の出力は v04。
 // Release comparison for the explicitly authorized MH v02 change.
 import fs from 'node:fs';
@@ -101,5 +102,5 @@ console.log('PASS ricorico/toaru2 templates: six exact outputs vs 3be5e98');
 // kanokari.js は設定推測タブ追加（docs/specs/kanokari-estimate-v01.md）のため除外。
 // ricorico.js は 10/14 の解析更新のため除外（テンプレは上で新規1行以外を比較済み）。
 // garei_zero_re.js は 10/14 の解析更新のため除外（tests/garei-1014.verify.mjs で検証）。
-for(const file of ['checker-engine.js','checker-bayes.js',...fs.readdirSync(new URL('../checker-data/',import.meta.url)).filter(f=>f.endsWith('.js')&&!f.endsWith('-test.js')&&!['zegapainetr.js','assaultlily.js','twin2.js','mhsunbreak.js','tenten.js','takoslot.js','paripi.js','toaru2.js','kanokari.js','ricorico.js','garei_zero_re.js','mahoako.js','mogumogu.js','tonski.js','seiya12.js','ragnador.js','garo.js','ggo.js','godzieva2.js','vivy.js','vvv2.js'].includes(f)).map(f=>'checker-data/'+f)])bytes(beforeOrphan(beforeTgRefs(file,read(file))),before(file));
+for(const file of ['checker-engine.js','checker-bayes.js',...fs.readdirSync(new URL('../checker-data/',import.meta.url)).filter(f=>f.endsWith('.js')&&!f.endsWith('-test.js')&&!['banchobd-simple.js','zegapainetr.js','assaultlily.js','twin2.js','mhsunbreak.js','tenten.js','takoslot.js','paripi.js','toaru2.js','kanokari.js','ricorico.js','garei_zero_re.js','mahoako.js','mogumogu.js','tonski.js','seiya12.js','ragnador.js','garo.js','ggo.js','godzieva2.js','vivy.js','vvv2.js'].includes(f)).map(f=>'checker-data/'+f)])bytes(beforeOrphan(beforeTgRefs(file,read(file))),before(file));
 console.log('PASS both common files and all other machine definitions byte-identical vs 3be5e98');

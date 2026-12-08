@@ -72,13 +72,13 @@ test('configuration, guaranteed minimum ranks, reference cells and positive-only
   assert.ok(c.card.detail({S}).flatMap(s=>s.items).every(r=>r.value>0));
   assert.equal(c.card.downloadName,'banchobd_simple_check.png');assert.equal(c.card.detailDownloadName,'banchobd_simple_check_detail.png');
 });
-test('page keeps analytics and ads, noindex, five tabs and isolated config',()=>{
+test('page keeps analytics and ads, indexable, five tabs and isolated config',()=>{
   const html=read('banchobd-simple-checker.html'),base=read('twin2-checker.html');
   for(const re of [/<!-- Google tag[\s\S]*?<\/script>\n<script>[\s\S]*?<\/script>/,/<script async src="https:\/\/pagead2[^>]*><\/script>/])assert.equal(html.match(re)[0],base.match(re)[0]);
-  assert.match(html,/<meta name="robots" content="noindex,nofollow">/);assert.match(html,/repeat\(5,1fr\)/);
+  assert.doesNotMatch(html,/noindex/i);assert.match(html,/repeat\(5,1fr\)/);
   assert.match(html,/<title>押忍！番長番付 簡易型カウンター/);assert.doesNotMatch(html,/ツインエンジェル|\?\?/);
   assert.match(html,/CheckerEngine.mount\(CheckerConfigs.banchobdSimple\)/);assert.doesNotMatch(html,/banchobd-test\.js|banchobd-v05/);
-  assert.match(html,/checker-data\/banchobd-simple\.js\?v=20261208-v02/);
+  assert.match(html,/checker-data\/banchobd-simple\.js\?v=20261208-pub/);
 });
 test('normal games use entered endpoints; zero, missing, reversed and legacy states are distinct',()=>{
   for(const [start,end,startSet,endSet,expected,warn] of [
@@ -88,7 +88,10 @@ test('normal games use entered endpoints; zero, missing, reversed and legacy sta
     const S=fresh();Object.assign(S,{gameStart:start,gameEnd:end,gameStartSet:startSet,gameEndSet:endSet,games:999});S.at.total=3;
     c.normalizeState(S);assert.equal(S.games,expected);
     S.games=999;const html=c.pages({S,crow:()=>''})[0]();assert.equal(S.games,expected);
-    assert.equal(html.includes('終了が開始より小さいため計算していません'),warn);
+    const warnings=[...html.matchAll(/<p class="bs-warn" role="alert">([^<]+)<\/p>/g)];
+    assert.equal(warnings.length,warn?1:0);
+    assert.equal((html.match(/class="bs-warn"/g)||[]).length,warn?1:0);
+    if(warn)assert.equal(warnings[0][1],"⚠ 終了が開始より小さいため計算していません。数字を確かめてください");
     assert.match(html,new RegExp('data-number-key="gameEnd" data-number-set-flag="gameEndSet" value="'+(endSet?end:'')+'"'));
     assert.ok(c.template({S}).includes('■AT初当たり▶︎ 3/'+expected));
     assert.equal(c.card.blocks({S})[0][1],expected?'3回 1/200.0':'3回');
@@ -122,4 +125,20 @@ test('unknown color changes only challenge and AT template totals, not the six c
   const S=fresh();S.colorUnknown.success=1;S.cz.challenge=1;S.at.total=1;
   assert.equal(c.template({S}),original.replace('■AT初当たり▶︎ 0/0','■AT初当たり▶︎ 1/0').replace('■CZ漢磨きﾁｬﾚﾝｼﾞ▶︎ 0回','■CZ漢磨きﾁｬﾚﾝｼﾞ▶︎ 1回'));
   assert.ok(c.card.detail({S})[0].items.some(i=>i.label==='色不明 成功'&&i.value===1));
+});
+
+test('simple counter publication links, sitemap and verbatim guide section',()=>{
+  const link='<a href="banchobd-simple-checker.html">簡易型（タップで数える）</a>';
+  const header=read('banchobd-checker.html').match(/<div class="v5-links">([\s\S]*?)<\/div>/)[1];
+  assert.equal(header.split(link).length-1,1);
+  assert.ok(header.includes('<a href="banchobd-guide.html">使い方</a>'+link));
+  assert.doesNotMatch(read('checkers.html'),/banchobd-simple-checker\.html/);
+  const urls=[...read('sitemap.xml').matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m=>m[1]);
+  const entry='<loc>https://slot-tools.jp/banchobd-simple-checker.html</loc>';
+  assert.equal(urls.filter(s=>s.includes(entry)).length,1);
+  const i=urls.findIndex(s=>s.includes('<loc>https://slot-tools.jp/banchobd-checker.html</loc>'));
+  assert.ok(urls[i+1].includes(entry));assert.ok(urls[i+1].includes('<lastmod>2026-12-09</lastmod>'));
+  const spec=read('docs/specs/banchobd-simple-publish-instructions.md');
+  const section=spec.match(/<section class="section"><h2>簡易型カウンター[\s\S]*?<\/section>/)[0];
+  assert.ok(read('banchobd-guide.html').includes(section.split('\n').map(l=>'  '+l).join('\n')+'\n  <section class="section"><h2>出典</h2>'));
 });

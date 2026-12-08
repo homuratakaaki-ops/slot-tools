@@ -98,6 +98,8 @@ try{
   const audit=[];
   const collect=async()=>{audit.push(...await run('return window.__storage.splice(0);'));};
   await load();
+  assert.equal(await run('return [...d.querySelectorAll("meta[name=robots]")].some(e=>/noindex/i.test(e.content));'),false);
+  assert.equal(await run('return d.querySelectorAll(".bs-warn").length;'),0);
   assert.deepEqual(await run('return [...d.querySelectorAll("#nav button")].map(b=>b.textContent);'),['入力','ゾーン','示唆','AT中','カード']);
   // Test fixtures bypass the instrumentation; application accesses do not.
   await run(`for(const key of ${JSON.stringify(forbidden)})window.__nativeStorage.setItem.call(localStorage,key,'{"sentinel":9}');`);
@@ -154,12 +156,24 @@ try{
   }
   pass('every row: plus/minus/undo; zone details retain open and closed states');
   await resetData();await numberInput('gameStart','1600');
-  assert.equal(await run('return !!d.querySelector(".hint.warn");'),false);
-  await numberInput('gameEnd','1000');assert.equal(await run('return d.querySelector(".hint.warn").textContent;'),'終了が開始より小さいため計算していません');
+  assert.equal(await run('return !!d.querySelector(".bs-warn");'),false);
+  await numberInput('gameEnd','1000');assert.equal(await run('return d.querySelector(".bs-warn").textContent;'),'⚠ 終了が開始より小さいため計算していません。数字を確かめてください');
+  assert.equal(await run('return d.querySelectorAll(".bs-warn").length;'),1);
+  assert.equal(await run('return d.querySelector(".bs-warn").getAttribute("role");'),'alert');
+  for(const width of [320,360,390,412]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height:740,deviceScaleFactor:1,mobile:true});
+    await layout(width,'warning',0);
+    const warning=await run('const e=d.querySelector(".bs-warn"),r=e.getBoundingClientRect(),s=getComputedStyle(e);return {left:r.left,right:r.right,overflow:e.scrollWidth-e.clientWidth,color:s.color,fontSize:s.fontSize,fontWeight:s.fontWeight,border:s.borderLeftWidth,background:s.backgroundColor};');
+    assert.ok(warning.left>=0&&warning.right<=width);assert.equal(warning.overflow,0);
+    assert.equal(warning.color,'rgb(255, 92, 92)');assert.equal(warning.fontSize,'13px');assert.equal(warning.fontWeight,'700');assert.equal(warning.border,'3px');assert.equal(warning.background,'rgba(255, 92, 92, 0.12)');
+    if(width===390)await shot('warn-390',width);
+  }
+  pass('single alert and specified styling; warning fits 320/360/390/412px');
   assert.equal(await run('return __checkerApp.getState().games;'),0);
-  await numberInput('gameEnd','');assert.equal((await state()).gameEndSet,0);assert.equal(await run('return !!d.querySelector(".hint.warn");'),false);
+  await numberInput('gameEnd','');assert.equal((await state()).gameEndSet,0);assert.equal(await run('return !!d.querySelector(".bs-warn");'),false);
   await numberInput('gameStart','0');assert.equal((await state()).gameStartSet,1);assert.equal(await run('return d.querySelector("[data-number-key=gameStart]").value;'),'0');
   await numberInput('gameStart','1000');await numberInput('gameEnd','1600');
+  assert.equal(await run('return d.querySelectorAll(".bs-warn").length;'),0);
   for(let i=0;i<3;i++)await click('[data-bump-many="atOther.unknown,at.total"]');
   assert.equal((await state()).games,600);assert.match(await run('return d.getElementById("main").textContent;'),/通常G 600／AT初当り 1\/200\.0/);
   assert.match(await run('return d.getElementById("bs-at-total").textContent;'),/チャレンジ 0／バトル 0／直撃 0／天井 0／不明 3/);
