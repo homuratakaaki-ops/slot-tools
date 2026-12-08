@@ -32,8 +32,7 @@
         if(it.kind==='枠色'){choose(api,'サブ液晶 枠色',colorOptions,'subLcdFrame');return}
         if(it.kind==='キャラ'){choose(api,'サブ液晶 キャラ',characters,'subLcdChar');return}
         if(it.kind==='前兆色'){choose(api,'CZ前兆エフェクト',cueColors,'zegaCue');return}
-        const c=api.S.cur;c.zegapainSystemOn=!c.zegapainSystemOn;
-        api.mark();api.push('extra',c.zegapainSystemOn?'ゼーガシステム開始':'ゼーガシステム終了',{extra:'zegapainSystem',sel:{on:c.zegapainSystemOn}});
+        const c=api.S.cur;api.mark();c.zegapainSystemOn=!c.zegapainSystemOn;api.push('extra',c.zegapainSystemOn?'ゼーガシステム開始':'ゼーガシステム終了',{extra:'zegapainSystem',sel:{on:c.zegapainSystemOn}});
         api.closeSheet();api.toast(c.zegapainSystemOn?'ゼーガシステム開始':'ゼーガシステム終了');api.render();
       });
       b.append(row);
