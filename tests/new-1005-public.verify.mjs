@@ -1,3 +1,4 @@
+// 番長番付簡易型は旧ツリーに存在しない追加機種。専用単体・ブラウザで検証する。
 // Release audit: run explicitly against the instructed base; not a history-dependent unit test.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -131,7 +132,7 @@ const approvedData={
   'checker-data/mogumogu.js':'5b176a4ddd8170d8def74bf13fe085f4ef16e722',
   'checker-data/tonski.js':'2f9bc4a92b3d98c5b77397b10f006b573bafa922'
 };
-for(const file of ['checker-engine.js','checker-bayes.js',...fs.readdirSync(new URL('checker-data/',root)).filter(f=>f.endsWith('.js')&&!f.endsWith('-test.js')&&!['zegapainetr.js','assaultlily.js','twin2.js','mhsunbreak.js','magireco.js','tenten.js','takoslot.js','paripi.js','toaru2.js','kanokari.js','ricorico.js','garei_zero_re.js','mahoako.js','seiya12.js','ragnador.js','garo.js','ggo.js','godzieva2.js','vivy.js','vvv2.js'].includes(f)).map(f=>'checker-data/'+f)]){
+for(const file of ['checker-engine.js','checker-bayes.js',...fs.readdirSync(new URL('checker-data/',root)).filter(f=>f.endsWith('.js')&&!f.endsWith('-test.js')&&!['banchobd-simple.js','zegapainetr.js','assaultlily.js','twin2.js','mhsunbreak.js','magireco.js','tenten.js','takoslot.js','paripi.js','toaru2.js','kanokari.js','ricorico.js','garei_zero_re.js','mahoako.js','seiya12.js','ragnador.js','garo.js','ggo.js','godzieva2.js','vivy.js','vvv2.js'].includes(f)).map(f=>'checker-data/'+f)]){
   const expected=approvedData[file]?execFileSync('git',['show',approvedData[file]+':'+file],{encoding:'utf8'}):hitBaseline(file);
   bytes(beforeOrphan(beforeTgRefs(file,read(file))),expected);
 }
