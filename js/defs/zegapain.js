@@ -45,6 +45,8 @@
     choose(api,'CZレベル',items,'zegaCzLevel');
   }
   const ext={
+    // The shared start path invokes this hook whenever a machine has an extension object.
+    onStart(){},
     button(name,mkb,api){
       if(name==='hint')return mkb('示唆','',()=>hint(api));
       if(name==='level')return mkb('CZレベル','',()=>level(api));
