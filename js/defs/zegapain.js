@@ -1,12 +1,26 @@
 'use strict';
 (function(root){
   const colorOptions=['白','青','黄','緑','桃','赤','紫','黒'];
-  const characters=['キョウ','ルーシェン','クリス','シマ','カワグチ','ハヤセ','ウシオ','トミガイ','アビス','ハル','レムレス','タルボ','トガ','カミナギ','アーク','メイエン','メイユー','ミナト','シズノ','ミズキ','シン','ルーパ','ツクルナ','リチェルカ','フォセッタ','ディータ','メイヴェル','イゾラ','ミサキ','カノウ','ナツミ'];
+  const characters=['キョウ','ルーシェン','クリス','シマ','カワグチ','ハヤセ','ウシオ','トミガイ','アビス','ハル','レムレス','タルボ','トガ','カミナギ','アーク','メイエン','メイユー','ミナト','シズノ','ミズキ','シン','ルーパ','ツクルナ','リチェルカ','フォセッタ','ディータ','メイヴェル','イゾラ','ミサキ','カノウ','ナツミ'].sort((a,b)=>a.localeCompare(b,'ja'));
   const frameKeys=Object.fromEntries(colorOptions.map((v,i)=>[v,'frame'+i]));
   const characterKeys=Object.fromEntries(characters.map((v,i)=>[v,'char'+i]));
-  const rareLabels=['弱チェリー','強チェリー','スイカ','チャンス目','ゼーガ目','是我チェリー','リプレイ'];
-  const stageLabels=['学校','舞浜','夕方','北極デフテラ','偵察','ラストエンタングル','その他'];
-  const cueColors=['白','青','緑','赤','紫','不明'];
+  const rareEntries=[
+    {key:'zegaRare0',label:'弱🍒チェリー',tone:'red'},
+    {key:'zegaRare4',label:'ゼーガ目'},
+    {key:'zegaRare1',label:'強🍒チェリー',tone:'red'},
+    {key:'zegaRare2',label:'🍉スイカ',tone:'green'},
+    {key:'zegaRare3',label:'チャンス目'},
+    {key:'zegaRare6',label:'リプレイ',tone:'blue'},
+    {key:'zegaRare5',label:'🍒是我チェリー',tone:'red'}
+  ];
+  const stageOptions=[
+    {k:'school',l:'学校',tone:'blue'},
+    {k:'maihama',l:'舞浜',tone:'blue'},
+    {k:'satsuei',l:'偵察'},
+    {k:'evening',l:'夕方',tone:'orange'},
+    {k:'deftera',l:'北極デフテラ',tone:'purple'},
+    {k:'lastEntangle',l:'ラストエンタングル'}
+  ];
   function record(api,kind,label,key){
     api.mark();
     api.push('extra',label,{extra:kind,sel:{kind,key,label}});
@@ -16,28 +30,48 @@
   }
   function choose(api,title,items,kind){
     api.sheet(title,b=>{
-      b.append(api.optRow(items,it=>record(api,kind,title+'：'+it,kind==='subLcdFrame'?frameKeys[it]:kind==='subLcdChar'?characterKeys[it]:it)));
+      const row=api.optRow(items,it=>record(api,kind,title+'：'+it,kind==='subLcdFrame'?frameKeys[it]:kind==='subLcdChar'?characterKeys[it]:it));
+      if(kind==='subLcdFrame'){
+        const styles={白:['#f2f2f2','rgba(242,242,242,.16)'],青:['#8bbaf3','rgba(110,170,240,.18)'],黄:['#e6cf69','rgba(230,200,70,.18)'],緑:['#69c08a','rgba(105,192,138,.18)'],桃:['#e879c9','rgba(232,121,201,.18)'],赤:['#f08e8e','rgba(240,110,110,.18)'],紫:['#c5a2ea','rgba(180,140,224,.18)'],黒:['#aaa','rgba(130,130,130,.18)']};
+        row.querySelectorAll('button').forEach((button,i)=>{const [color,bg]=styles[items[i]];button.style.color=color;button.style.borderColor=color;button.style.background=bg});
+      }
+      b.append(row);
     });
+  }
+  function rare(api){
+    api.sheet('レア役',b=>{
+      b.append(api.el('div','lbl','引いた役'));
+      const row=api.optRow(rareEntries.map(entry=>({l:entry.label,entry})),it=>{
+        const entry=it.entry,c=api.S.cur;api.mark();
+        const cell=c.rare[entry.key]||(c.rare[entry.key]={});cell.n=(cell.n||0)+1;
+        api.push('rare',entry.label+'（'+cell.n+'回目）',{rareKey:entry.key,phase:'normal'});
+        api.closeSheet();api.toast(entry.label);api.render();
+      });
+      row.style.cssText='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px';
+      row.querySelectorAll('button').forEach((button,i)=>{
+        button.style.cssText='grid-column:span '+(i<3?2:3)+';min-width:0;width:100%;min-height:44px;padding:13px 3px';
+        const tone=rareEntries[i].tone;if(tone)button.classList.add('tone-'+tone);
+      });
+      b.append(row);
+    });
+  }
+  function toggleMoonlight(api){
+    const c=api.S.cur;api.mark();c.zegapainMoonlightOn=!c.zegapainMoonlightOn;
+    const on=c.zegapainMoonlightOn;
+    api.push('extra',on?'月光ステージ ON':'月光ステージ OFF',{extra:'moonlightStage',sel:{on}});
+    api.toast(on?'月光ステージ ON':'月光ステージ OFF');api.render();
   }
   function hint(api){
     api.sheet('示唆・サブ液晶',b=>{
-      const options=[
-        ['サブ液晶 枠色','枠色'],
-        ['サブ液晶 キャラ','キャラ'],
-        ['CZ前兆エフェクト','前兆色'],
-        ['ゼーガシステム 開始／終了','システム'],
-        ['CZスルー回数リセット','スルーリセット']
-      ];
-      const row=api.optRow(options.map(x=>({l:x[0],kind:x[1]})),it=>{
+      const options=[['サブ液晶 枠色','枠色'],['サブ液晶 キャラ','キャラ'],['ゼーガシステム 開始／終了','システム']];
+      b.append(api.optRow(options.map(x=>({l:x[0],kind:x[1]})),it=>{
         api.closeSheet();
         if(it.kind==='枠色'){choose(api,'サブ液晶 枠色',colorOptions,'subLcdFrame');return}
         if(it.kind==='キャラ'){choose(api,'サブ液晶 キャラ',characters,'subLcdChar');return}
-        if(it.kind==='前兆色'){choose(api,'CZ前兆エフェクト',cueColors,'zegaCue');return}
-        if(it.kind==='スルーリセット'){api.sheet('CZスルー回数のリセット',bb=>{bb.append(api.optRow(['規定回数の恩恵発動を確認','有利区間リセットを確認','キャンセル'],reason=>{api.closeSheet();if(reason==='キャンセル')return;const c=api.S.cur;api.mark();const previous=c.c3||0;c.c3=0;api.push('extra','CZスルー回数を0へ：'+reason,{extra:'czSkipReset',sel:{reason,previous}});api.toast('CZスルーをリセット');api.render()}))});return}
-        const c=api.S.cur;api.mark();c.zegapainSystemOn=!c.zegapainSystemOn;api.push('extra',c.zegapainSystemOn?'ゼーガシステム開始':'ゼーガシステム終了',{extra:'zegapainSystem',sel:{on:c.zegapainSystemOn}});
+        const c=api.S.cur;api.mark();c.zegapainSystemOn=!c.zegapainSystemOn;
+        api.push('extra',c.zegapainSystemOn?'ゼーガシステム開始':'ゼーガシステム終了',{extra:'zegapainSystem',sel:{on:c.zegapainSystemOn}});
         api.closeSheet();api.toast(c.zegapainSystemOn?'ゼーガシステム開始':'ゼーガシステム終了');api.render();
-      });
-      b.append(row);
+      }));
     });
   }
   function level(api){
@@ -46,10 +80,25 @@
   }
   const ext={
     // Shared recorder hooks are invoked whenever a machine has an extension object.
-    fix(){},decorate(){},onCounterEdit(){return false},onStep(){},undoStep(){return false},
-    onRare(){},onHitStart(){},endInputs(){},validateEnd(){return null},applyEnd(){},onStart(){},
+    fix(){},
+    decorate(){
+      if(document.getElementById('zegaRecToneStyles'))return;
+      const style=document.createElement('style');style.id='zegaRecToneStyles';
+      style.textContent='.opts button.tone-orange{background:rgba(236,150,56,.18);border-color:rgba(236,150,56,.65);color:#efad54;min-height:44px}';
+      document.head.append(style);
+    },
+    onCounterEdit(){return false},onStep(){},undoStep(){return false},
+    onRare(){},
+    onHitStart(target,c){
+      if(target.label!=='シズノ覚醒ゾーンEX'||!(c.c3>0))return;
+      const current=c.c3;
+      if(window.confirm('シズノ覚醒ゾーンEXに突入しました。CZスルー回数（'+current+'回）を0にしますか？'))c.c3=0;
+    },
+    endInputs(){},validateEnd(){return null},applyEnd(){},onStart(){},
     button(name,mkb,api){
       if(name==='hint')return mkb('示唆','',()=>hint(api));
+      if(name==='rare')return mkb('レア役','pri',()=>rare(api));
+      if(name==='moonlight'){const on=!!api.S.cur.zegapainMoonlightOn;return mkb('月光ステージ'+(on?' ON':' OFF'),on?'on':'',()=>toggleMoonlight(api))}
       if(name==='level')return mkb('CZレベル','',()=>level(api));
       if(name==='atEvent')return mkb('AT中の契機','',()=>choose(api,'AT中の契機',['ゼーガアタック','セブンインパクト','夢限進化ゾーン','ハル決戦','上乗せ','継続','終了','その他'],'zegaAtEvent'));
       return null;
@@ -66,12 +115,10 @@
       panel.replaceChildren();
       const frames=Object.fromEntries(colorOptions.map(v=>[v,0]));
       const chars=Object.fromEntries(characters.map(v=>[v,0]));
-      let cueCount=0;
       for(const e of events){
         if(e.type!=='extra'||!e.sel)continue;
         if(e.extra==='subLcdFrame'){const name=Object.keys(frameKeys).find(v=>frameKeys[v]===e.sel.key);if(name&&Object.hasOwn(frames,name))frames[name]++}
         if(e.extra==='subLcdChar'){const name=Object.keys(characterKeys).find(v=>characterKeys[v]===e.sel.key);if(name&&Object.hasOwn(chars,name))chars[name]++}
-        if(e.extra==='zegaCue')cueCount++;
       }
       const total=Object.values(frames).reduce((a,b)=>a+b,0)+Object.values(chars).reduce((a,b)=>a+b,0);
       const summary=document.createElement('summary');
@@ -90,39 +137,40 @@
       addRow('枠色',frames,{白:'#c9c9c9',青:'#418df5',黄:'#e0c21c',緑:'#35c35a',桃:'#e451c6',赤:'#e84343',紫:'#9b52e8',黒:'#777'});
       addRow('キャラ',chars,{});
       if(c.zegapainSystemOn){const on=document.createElement('div');on.textContent='ゼーガシステム中';on.style.cssText='padding-top:6px;color:#69c08a';panel.append(on)}
-      if(!total&&!cueCount&&!c.zegapainSystemOn)panel.open=false;
+      if(!total&&!c.zegapainSystemOn&&!c.zegapainMoonlightOn)panel.open=false;
     }
   };
   const group=(key,label,options)=>({key,label,options});
   const czEnd={groups:[]};
   const atEnd={groups:[
     group('endScreen','終了画面（10種）',['キョウ','シズノ①','シン＆アビス','カミナギ','シズノ②','キョウ＆カミナギ＆シズノ','全員集合','敵キャラ','ヒロイン','キョウ＆ハル＆シズノ','未確認']),
-    group('medal','メダル表示',['あり','なし','未確認']),
+    group('medal','メダル表示色',['青','黄色','黒','なし']),
     group('trophy','ケロットトロフィー',['なし','銅','銀','金','ケロット柄','レインボー','未確認'])
   ]};
   root.SlotToolsDefs=root.SlotToolsDefs||{};
   root.SlotToolsDefs.zegapain={
     name:'ゼーガペインETR',ext,lcdG:true,setupEditable:true,recordToG:true,exportStructured:true,noteSeparate:true,
-    snapKeysExtra:['zegapainSystemOn'],
+    snapKeysExtra:['zegapainSystemOn','zegapainMoonlightOn'],
+
     counter3:{label:'CZスルー',reset:'none',incOnCzFail:['シズノ覚醒ゾーン','シズノ覚醒ゾーンEX','シズノ覚醒ゾーン輪廻の絆']},
     rareFixHidden:true,
     setup:[{key:'c3',label:'CZスルー回数',type:'num',optional:true}],
-    rares:rareLabels.map((label,i)=>({key:'zegaRare'+i,label})),
-    stages:{options:stageLabels},
-    zenchou:{stages:['月光ステージ'],stageIndex:0,stageLabel:'月光ステージ',endLabel:'月光ステージ 終了',cutLabel:'月光ステージ 終了',outGroups:[]},
+    rares:rareEntries,
+    stages:{options:stageOptions},
+
     hitTriggers:['ゼーガ目','弱チェリー','強チェリー','スイカ','チャンス目','是我チェリー','規定G・ゾーン','CZスルー天井','その他・不明'],
     hits:[
-      {label:'シズノ覚醒ゾーン',kind:'cz',grid:[['x:level','hitEnd'],['rare','memo']],czEnd},
+      {label:'シズノ覚醒ゾーン',kind:'cz',grid:[['x:level','hitEnd'],['x:rare','memo']],czEnd},
       {label:'シズノ覚醒ゾーンEX',kind:'cz',grid:[['x:level','hitEnd'],['rare','memo']],czEnd},
       {label:'シズノ覚醒ゾーン輪廻の絆',kind:'cz',grid:[['x:level','hitEnd'],['rare','memo']],czEnd},
-      {label:'リザレクションボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['rare','memo']],atEnd},
+      {label:'リザレクションボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['x:rare','memo']],atEnd},
       {label:'カミナギボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['rare','memo']],atEnd},
       {label:'シズノボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['rare','memo']],atEnd},
       {label:'エピソードボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['rare','memo']],atEnd},
       {label:'ゼーガバースト',kind:'at',grid:[['x:atEvent','hitEnd'],['rare','memo']],atEnd},
-      {label:'ゼーガバースト是我',kind:'at',grid:[['x:atEvent','hitEnd'],['rare','memo']],atEnd}
+      {label:'ゼーガバースト是我',kind:'at',grid:[['x:atEvent','hitEnd'],['x:rare','memo']],atEnd}
     ],
     extras:[],parallel:[],atStart:{groups:[]},atEndStd:atEnd,czEndStd:czEnd,
-    grids:{normal:[['stage','rare','hit'],['zenchou','x:hint','memo']],cz:[['x:level','hitEnd'],['rare','memo']],at:[['x:atEvent','hitEnd'],['rare','memo']]}
+    grids:{normal:[['stage','x:rare','hit'],['x:moonlight','x:hint','memo']],cz:[['x:level','hitEnd'],['x:rare','memo']],at:[['x:atEvent','hitEnd'],['x:rare','memo']]}
   };
 })(window);
