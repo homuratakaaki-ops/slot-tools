@@ -45,8 +45,9 @@
     choose(api,'CZレベル',items,'zegaCzLevel');
   }
   const ext={
-    // The shared start path invokes this hook whenever a machine has an extension object.
-    onStart(){},
+    // Shared recorder hooks are invoked whenever a machine has an extension object.
+    fix(){},decorate(){},onCounterEdit(){return false},onStep(){},undoStep(){return false},
+    onRare(){},onHitStart(){},endInputs(){},validateEnd(){return null},applyEnd(){},onStart(){},
     button(name,mkb,api){
       if(name==='hint')return mkb('示唆','',()=>hint(api));
       if(name==='level')return mkb('CZレベル','',()=>level(api));
