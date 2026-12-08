@@ -39,6 +39,8 @@ const run=code=>evaluate(`(async()=>{const d=document,w=window;${code}})()`);
 const state=()=>run(`return JSON.parse(localStorage.getItem(${JSON.stringify(KEY)}))||{...CheckerConfigs.banchobdSimple.defaults,iconChoice:"nana"};`);
 const click=selector=>run(`const el=d.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing '+${JSON.stringify(selector)});el.click();`);
 const plus=key=>click(`[data-c="${key}"] .plus`);
+const numberInput=(key,value)=>run(`const e=d.querySelector('[data-number-key="${key}"]');e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('change',{bubbles:true}));`);
+async function resetData(){await tab(0);if(!await run('return d.querySelector(".dataops").open;'))await click('.dataops>summary');await click('#resetBtn');await click('#resetBtn');}
 async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);}
 async function load(width=390,page='/banchobd-simple-checker.html'){
   await send('Emulation.setDeviceMetricsOverride',{width,height:740,deviceScaleFactor:1,mobile:true});
@@ -99,6 +101,36 @@ try{
   assert.deepEqual(await run('return [...d.querySelectorAll("#nav button")].map(b=>b.textContent);'),['入力','ゾーン','示唆','AT中','カード']);
   // Test fixtures bypass the instrumentation; application accesses do not.
   await run(`for(const key of ${JSON.stringify(forbidden)})window.__nativeStorage.setItem.call(localStorage,key,'{"sentinel":9}');`);
+  assert.deepEqual(await run('return [...d.querySelectorAll("[data-number-key]")].map(e=>e.value);'),['','']);
+  assert.equal(await run(`return !!d.querySelector('#gIn,[data-c="at.total"],[data-bump="at.total"],[data-c="cz.challenge"],[data-bump="cz.challenge"],[data-c="cz.battle"],[data-bump="cz.battle"],[data-action]');`),false);
+  const beforeTotal=await state();await click('#bs-at-total');assert.deepEqual(await state(),beforeTotal);
+  pass('empty endpoints and inert AT total with no standalone counters');
+  for(const [group,cz] of [...['White','Blue','Yellow','Green','Red','Rainbow','Unknown'].map(x=>['color'+x,'challenge']),['battle','battle']]){
+    for(const result of ['success','failure']){
+      const paths=[group+'.'+result,'cz.'+cz,...(result==='success'?['at.total']:[])];
+      const selector='[data-bump-many="'+paths.join(',')+'"]',before=await state();
+      const expected=structuredClone(before);for(const p of paths){const [k,id]=p.split('.');expected[k][id]++;}
+      await click(selector);assert.deepEqual(await state(),expected,selector+' plus');
+      assert.ok((await run('return d.getElementById("feed").textContent;')).includes(result==='success'?'成功':'失敗'));
+      await click('#modeBtn');await click(selector);assert.deepEqual(await state(),before,selector+' minus');
+      await click('#undoBtn');assert.deepEqual(await state(),expected,selector+' undo minus');await click('#modeBtn');
+      await click('#undoBtn');assert.deepEqual(await state(),before,selector+' undo plus');
+    }
+  }
+  pass('seven challenge colors and battle success/failure: all linked values plus, minus, undo');
+  for(const route of ['ceiling','unknown']){
+    const selector='[data-bump-many="atOther.'+route+',at.total"]',before=await state();
+    await click(selector);const after=await state();assert.equal(after.atOther[route],before.atOther[route]+1);assert.equal(after.at.total,before.at.total+1);
+    await click('#modeBtn');await click(selector);assert.deepEqual(await state(),before);
+    await click('#undoBtn');assert.deepEqual(await state(),after);await click('#modeBtn');
+    await click('#undoBtn');assert.deepEqual(await state(),before);
+  }
+  pass('ceiling and unknown route plus, minus and undo');
+  await tab(4);const zeroTemplate=await run('return d.getElementById("tpl").value;');await tab(0);
+  await click('[data-bump-many="colorUnknown.success,cz.challenge,at.total"]');await tab(4);
+  assert.equal(await run('return d.getElementById("tpl").value;'),zeroTemplate.replace('■AT初当たり▶︎ 0/0','■AT初当たり▶︎ 1/0').replace('■CZ漢磨きﾁｬﾚﾝｼﾞ▶︎ 0回','■CZ漢磨きﾁｬﾚﾝｼﾞ▶︎ 1回'));
+  await tab(0);await click('#undoBtn');
+  pass('unknown color success preserves all six template color lines');
   for(const kind of ['banzone','special','unknown']){
     const selector='[data-bump-many="direct.'+kind+',at.total"]';
     const before=await state();await click(selector);
@@ -121,14 +153,35 @@ try{
     if(p===1){assert.equal(await run('return d.getElementById("bs-opening").open;'),true);await click('#bs-opening>summary');await click('[data-bump="zoneUsual50.hit"]');assert.equal(await run('return d.getElementById("bs-opening").open;'),false);}
   }
   pass('every row: plus/minus/undo; zone details retain open and closed states');
-  await tab(0);await run('const e=d.getElementById("gIn");e.value="1200";e.dispatchEvent(new Event("change",{bubbles:true}));');
-  assert.equal((await state()).games,1200);
+  await resetData();await numberInput('gameStart','1600');
+  assert.equal(await run('return !!d.querySelector(".hint.warn");'),false);
+  await numberInput('gameEnd','1000');assert.equal(await run('return d.querySelector(".hint.warn").textContent;'),'終了が開始より小さいため計算していません');
+  assert.equal(await run('return __checkerApp.getState().games;'),0);
+  await numberInput('gameEnd','');assert.equal((await state()).gameEndSet,0);assert.equal(await run('return !!d.querySelector(".hint.warn");'),false);
+  await numberInput('gameStart','0');assert.equal((await state()).gameStartSet,1);assert.equal(await run('return d.querySelector("[data-number-key=gameStart]").value;'),'0');
+  await numberInput('gameStart','1000');await numberInput('gameEnd','1600');
+  for(let i=0;i<3;i++)await click('[data-bump-many="atOther.unknown,at.total"]');
+  assert.equal((await state()).games,600);assert.match(await run('return d.getElementById("main").textContent;'),/通常G 600／AT初当り 1\/200\.0/);
+  assert.match(await run('return d.getElementById("bs-at-total").textContent;'),/チャレンジ 0／バトル 0／直撃 0／天井 0／不明 3/);
+  await tab(4);assert.match(await run('return d.getElementById("tpl").value;'),/■AT初当たり▶︎ 3\/600/);
+  const sample=await canvas('cardCanvas','600G-card');assert.ok(sample.texts.some(t=>/  600G$/.test(t.text)));assert.ok(sample.texts.some(t=>t.text==='3回 1/200.0'));
+  pass('normal games: missing, zero, reversed, 1000 to 1600 with AT3 matches UI/template/card');
+  await tab(0);
   const saved=await state();await collect();await load();assert.deepEqual(await state(),saved);
-  pass('normal games overwrite and reload persistence');
+  assert.deepEqual(await run('return [...d.querySelectorAll("[data-number-key]")].map(e=>e.value);'),['1000','1600']);
+  pass('normal endpoints, flags and derived games survive reload');
   await click('.dataops>summary');await click('#resetBtn');await pause(3150);assert.deepEqual(await state(),saved);
   await click('#resetBtn');assert.deepEqual(await state(),saved);await click('#resetBtn');
   assert.equal((await state()).at.total,0);assert.equal((await state()).games,0);await click('#undoBtn');assert.deepEqual(await state(),saved);
   pass('reset two clicks, three second disarm, backup and undo');
+  // Populate all groups for filled-layout and detail-card coverage after the reset test.
+  for(let p=0;p<4;p++){
+    await tab(p);if(p===1&&!await run('return d.getElementById("bs-opening").open;'))await click('#bs-opening>summary');
+    const selectors=await run(`return [...d.querySelectorAll('[data-c] .plus,[data-bump],[data-bump-many]')].map(el=>el.dataset.bumpMany?'[data-bump-many="'+el.dataset.bumpMany+'"]':el.dataset.bump?'[data-bump="'+el.dataset.bump+'"]':'[data-c="'+el.closest('[data-c]').dataset.c+'"] .plus');`);
+    for(const selector of selectors)await click(selector);
+  }
+  await tab(2);assert.deepEqual(await run('return [...d.querySelectorAll("section.sec .sec-h")].map(e=>e.textContent);'),['AT終了画面','番長カード（設定示唆カード）','番番ゾーン終了ボイス（設定示唆のみ）']);
+  pass('hint sections in screen, card, voice order');
   for(const width of [320,360,390,412]){
     await collect();await load(width);
     for(let p=0;p<5;p++){
@@ -141,7 +194,7 @@ try{
   await tab(4);await click('#detailBtn');await pause(300);
   const detail=await canvas('detailCanvas','detail-card'),summary=await canvas('cardCanvas','summary-card');
   assert.ok(detail.texts.some(t=>t.text.startsWith('ほか ')));assert.ok(summary.texts.some(t=>t.text==='確定演出'));
-  assert.ok(summary.texts.some(t=>t.text.includes('簡易型')));
+  assert.ok(summary.texts.some(t=>t.text==='押忍！番長番付'));assert.ok(!summary.texts.some(t=>t.text.includes('簡易型')));
   const template=await run('return d.getElementById("tpl").value;');assert.doesNotMatch(template,/舞依|剛鉄|undefined/);
   await run('Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.__copied=text;}}});');await click('#cpBtn');
   assert.equal(await run('return window.__copied;'),template);
@@ -149,13 +202,18 @@ try{
   pass('summary and detail PNG pixels, template and copy');
   // With a small record set, every input group must reach the actual detail canvas.
   await tab(0);await click('.dataops>summary');await click('#resetBtn');await click('#resetBtn');
-  await plus('at.total');await tab(1);await click('[data-bump="zoneUsual50.hit"]');
-  await tab(2);await plus('voice.misao');await tab(3);await plus('impact');
+  await click('[data-bump-many="atOther.ceiling,at.total"]');await tab(1);await click('[data-bump="zoneUsual50.hit"]');
+  await tab(2);await plus('screen.day');await plus('card.shatei');await plus('voice.misao');await tab(3);await plus('impact');
   await tab(4);await click('#detailBtn');await pause(250);
   const sparse=await canvas('detailCanvas','detail-card-small');
   for(const text of ['AT初当り','50pt 当選','操（応援するね！）','絶拳インパクト'])assert.ok(sparse.texts.some(t=>t.text.includes(text)),text);
+  const pos=text=>sparse.texts.findIndex(t=>t.text===text);assert.ok(pos('AT終了画面')<pos('番長カード'));assert.ok(pos('番長カード')<pos('番番ゾーン終了ボイス'));
   assert.deepEqual(await run('return window.__errors;'),[]);
   pass('small detail card includes input, zone, hint and AT records');
+  await collect();await run(`window.__nativeStorage.setItem.call(localStorage,${JSON.stringify(KEY)},JSON.stringify({games:1200,at:{total:3}}));`);await load();
+  assert.deepEqual(await run('return [...d.querySelectorAll("[data-number-key]")].map(e=>e.value);'),['','']);
+  assert.equal(await run('return __checkerApp.getState().games;'),0);await tab(4);assert.match(await run('return d.getElementById("tpl").value;'),/■AT初当たり▶︎ 3\/0/);
+  assert.deepEqual(await run('return window.__errors;'),[]);pass('v0.1 record loads without migration or exception and normal games are zero');
   await collect();
   assert.ok(audit.length>0);assert.ok(audit.every(x=>[KEY,KEY+'-bak'].includes(x.key)),JSON.stringify(audit));
   assert.equal(audit.filter(x=>forbidden.includes(x.key)).length,0);
