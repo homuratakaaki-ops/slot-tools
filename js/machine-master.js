@@ -98,6 +98,7 @@
     {mid:'p0001',kind:P,name:'P大海物語5スペシャル',aliases:['PA大海物語5 スペシャル']},
     {mid:'p0002',kind:P,name:'PA大海物語WithアグネスPE',aliases:['PA大海物語Withアグネス・ラムPE','PA大海物語Withアグネス・ラム Premium Edition','アグネスPE']},
     {mid:'p0003',kind:P,name:'eリコリス・リコイル',aliases:['リコリス・リコイル']},
+    {mid:'s0079',kind:S,name:'LパチスロゼーガペインETR',aliases:['スマスロゼーガペインETR','ゼーガペインETR'],recDef:'zegapain'},
     {mid:'p0004',kind:P,name:'Pスーパー海物語IN沖縄6',aliases:['スーパー海物語イン沖縄6','P海物語IN沖縄6']},
   ];
 
