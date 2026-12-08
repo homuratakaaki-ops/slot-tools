@@ -69,8 +69,8 @@
       let cueCount=0;
       for(const e of events){
         if(e.type!=='extra'||!e.sel)continue;
-        if(e.extra==='subLcdFrame'&&Object.hasOwn(frames,e.sel.label))frames[e.sel.label]++;
-        if(e.extra==='subLcdChar'&&Object.hasOwn(chars,e.sel.label))chars[e.sel.label]++;
+        if(e.extra==='subLcdFrame'){const name=Object.keys(frameKeys).find(v=>frameKeys[v]===e.sel.key);if(name&&Object.hasOwn(frames,name))frames[name]++}
+        if(e.extra==='subLcdChar'){const name=Object.keys(characterKeys).find(v=>characterKeys[v]===e.sel.key);if(name&&Object.hasOwn(chars,name))chars[name]++}
         if(e.extra==='zegaCue')cueCount++;
       }
       const total=Object.values(frames).reduce((a,b)=>a+b,0)+Object.values(chars).reduce((a,b)=>a+b,0);
