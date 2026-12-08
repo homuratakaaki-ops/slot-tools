@@ -1,9 +1,10 @@
 'use strict';
 (function(root){
   const colorOptions=['白','青','黄','緑','桃','赤','紫','黒'];
-  const characters=['キョウ','ルーシェン','クリス','シマ','カワグチ','ハヤセ','ウシオ','トミガイ','アビス','ハル','レムレス','タルボ','トガ','カミナギ','アーク','メイエン','メイユー','ミナト','シズノ','ミズキ','シン','ルーパ','ツクルナ','リチェルカ','フォセッタ','ディータ','メイヴェル','イゾラ','ミサキ','カノウ','ナツミ'].sort((a,b)=>a.localeCompare(b,'ja'));
+  const characterKeyOrder=['キョウ','ルーシェン','クリス','シマ','カワグチ','ハヤセ','ウシオ','トミガイ','アビス','ハル','レムレス','タルボ','トガ','カミナギ','アーク','メイエン','メイユー','ミナト','シズノ','ミズキ','シン','ルーパ','ツクルナ','リチェルカ','フォセッタ','ディータ','メイヴェル','イゾラ','ミサキ','カノウ','ナツミ'];
+  const characters=characterKeyOrder.slice().sort((a,b)=>a.localeCompare(b,'ja'));
   const frameKeys=Object.fromEntries(colorOptions.map((v,i)=>[v,'frame'+i]));
-  const characterKeys=Object.fromEntries(characters.map((v,i)=>[v,'char'+i]));
+  const characterKeys=Object.fromEntries(characterKeyOrder.map((v,i)=>[v,'char'+i]));
   const rareEntries=[
     {key:'zegaRare0',label:'弱🍒チェリー',tone:'red'},
     {key:'zegaRare4',label:'ゼーガ目'},
@@ -161,13 +162,13 @@
     hitTriggers:['ゼーガ目','弱チェリー','強チェリー','スイカ','チャンス目','是我チェリー','規定G・ゾーン','CZスルー天井','その他・不明'],
     hits:[
       {label:'シズノ覚醒ゾーン',kind:'cz',grid:[['x:level','hitEnd'],['x:rare','memo']],czEnd},
-      {label:'シズノ覚醒ゾーンEX',kind:'cz',grid:[['x:level','hitEnd'],['rare','memo']],czEnd},
-      {label:'シズノ覚醒ゾーン輪廻の絆',kind:'cz',grid:[['x:level','hitEnd'],['rare','memo']],czEnd},
+      {label:'シズノ覚醒ゾーンEX',kind:'cz',grid:[['x:level','hitEnd'],['x:rare','memo']],czEnd},
+      {label:'シズノ覚醒ゾーン輪廻の絆',kind:'cz',grid:[['x:level','hitEnd'],['x:rare','memo']],czEnd},
       {label:'リザレクションボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['x:rare','memo']],atEnd},
-      {label:'カミナギボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['rare','memo']],atEnd},
-      {label:'シズノボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['rare','memo']],atEnd},
-      {label:'エピソードボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['rare','memo']],atEnd},
-      {label:'ゼーガバースト',kind:'at',grid:[['x:atEvent','hitEnd'],['rare','memo']],atEnd},
+      {label:'カミナギボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['x:rare','memo']],atEnd},
+      {label:'シズノボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['x:rare','memo']],atEnd},
+      {label:'エピソードボーナス',kind:'at',grid:[['x:atEvent','hitEnd'],['x:rare','memo']],atEnd},
+      {label:'ゼーガバースト',kind:'at',grid:[['x:atEvent','hitEnd'],['x:rare','memo']],atEnd},
       {label:'ゼーガバースト是我',kind:'at',grid:[['x:atEvent','hitEnd'],['x:rare','memo']],atEnd}
     ],
     extras:[],parallel:[],atStart:{groups:[]},atEndStd:atEnd,czEndStd:czEnd,
