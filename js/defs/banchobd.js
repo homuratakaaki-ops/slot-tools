@@ -11,7 +11,7 @@
     ['misao','応援するね！（操）','CZ本前兆＋設定4以上濃厚'],['kongou','ぐわ〜っはっはっは！（鋼鉄）','CZ本前兆＋設定6濃厚'],['unknown','不明・その他']]);
   const screens=opts([['day','昼','基本の画面'],['evening','夕方','偶数設定に期待'],['cheer','応援団','高設定に期待'],['botan','牡丹とサキの舎弟','設定4以上濃厚'],['maiBotan','舞衣と牡丹','設定5に期待'],['misaoShizuku','操と雫','設定6濃厚'],['lightning','稲妻','残り250pt以内・引き戻しの示唆'],['stars','星空','復活に期待できる画面'],['fireworks','花火','エンディング時の画面'],['unknown','未確認','終了後に同じ記録へ追記できます']]);
   const reporter=opts([['rocky','ろっきー'],['nio','仁王'],['soujiro','宗次郎'],['panda','パンダ'],['kagami','鏡'],['silhouette','シルエット'],['unknown','不明']]);
-  const pointCards=opts([['rock100','岩運び（100pt以内）'],['rabbit200','兎跳び（200pt以内）'],['cliff300','崖腹筋（300pt以内）'],['togoA','轟子園（100・200・400）'],['togoB','轟子園（200・400・600）'],['no900','天井否定（900pt否定）'],['unknown','不明']]);
+  const pointCards=opts([['rock100','岩運び（100pt以内）'],['rabbit200','兎跳び（200pt以内）'],['cliff300','崖腹筋（300pt以内）'],['togoA','轟子園（100・200・400）'],['togoB','轟子園（200・400・600）'],['no900','轟子園（900pt否定）'],['unknown','不明']]);
   const settingCards=opts([['shatei','舎弟'],['botan','牡丹'],['mai','舞衣'],['rival','轟＆ライバル'],['todoroking','トドロキング'],['cheer','チアリーダー'],['kongou','鋼鉄'],['unknown','不明']]);
   const duels={soccer:['サッカー','ノリオ','マダラ'],curling:['カーリング','サキ','チャッピー'],shodo:['書道','チャッピー','ノリオ'],robocon:['ロボコン','マダラ','巌'],basket:['バスケ','巌','サキ']};
   const group=(key,label,options,required=false)=>({key,label,options,required});
