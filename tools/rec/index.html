@@ -506,7 +506,7 @@ textarea{min-height:80px;resize:vertical}
 <script src="../../js/machine-master.js?v=20261208a"></script>
 <script src="../../js/play-stats.js?v=20261204"></script>
 <script src="../../js/defs/tokyoghoul.js?v=20261204"></script>
-<script src="../../js/defs/zegapain.js?v=20261209b"></script>
+<script src="../../js/defs/zegapain.js?v=20261209c"></script>
 <script src="../../js/defs/banchobd.js?v=20261208b"></script>
 <script src="../../js/tg-hanbetsu-view.js?v=20261203"></script>
 <script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>
@@ -1974,6 +1974,7 @@ function renderCounters(){
   el("c3Lbl").textContent=c3Label(d);
   el("cLcdWrap").classList.toggle("hide",!d.lcdG);
   d.ext?.counters(RecAPI);
+  document.getElementById('zegaSubLcdCounts')?.remove();
 }
 function fitMoneyValues(){
   document.querySelectorAll("#scMain .mpill b").forEach(value=>{
