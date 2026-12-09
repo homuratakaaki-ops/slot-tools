@@ -1969,7 +1969,16 @@ function renderCounters(){
     if(!stack){stack=mk("div");stack.id="vGStack";stack.style.cssText="flex:1;min-width:0;display:flex;flex-direction:column";row.prepend(stack);stack.append(real,lcd);pt=mk("button","cnt");pt.id="vPtButton";pt.append(mk("span","","pt"),mk("b"));pt.addEventListener("click",()=>askNum("pt",S.cur.vPt,v=>{if(!Number.isSafeInteger(v)||v<0){toast("ptは0以上の整数で入れてください");return}mark();const prevPt=S.cur.vPt;S.cur.vPt=v;push("pt","pt "+(prevPt??"—")+"→"+v,{prevPt})}));row.insertBefore(pt,cycle)}
     stack.style.display=c.mode==="at"?"flex":"contents";lcd.style.borderTop=c.mode==="at"?"":"0";real.classList.toggle("hide",c.mode!=="at");real.querySelector("span").textContent="データカウンタ";pt.querySelector("b").textContent=c.vPt??"—";
   }else if(stack){lcd.style.borderTop="";real.classList.remove("hide");row.prepend(real,lcd);stack.remove();pt.remove();real.querySelector("span").textContent="実G"}
-  el("bStepUndo").parentElement.classList.toggle("hide",!!d.vivy&&c.mode==="at");
+  const stepRow=el("bStepUndo").parentElement;
+  stepRow.classList.toggle("hide",!!d.vivy&&c.mode==="at");
+  let vPlus=el("vPtSteps");
+  if(d.vivy){
+    if(!vPlus){vPlus=mk("div","opts");vPlus.id="vPtSteps";
+      for(const n of [4,1]){const b=mk("button","q2","ポイント +"+n);b.addEventListener("click",()=>{const cur=S.cur;if(staleShown||!DEF().vivy||cur.mode!=="normal")return;if(cur.vPt==null){toast("現在ptを入力してください");return}cur.vPt+=n;cur._steps.push({step:0,pt:n});save();renderCounters()});vPlus.append(b)}
+      stepRow.after(vPlus);
+    }
+    vPlus.classList.toggle("hide",c.mode!=="normal");
+  }else if(vPlus)vPlus.remove();
   el("cRealG").textContent=c.realG; el("cLcdG").textContent=c.lcdG; el("cC3").textContent=c.c3;
   el("c3Lbl").textContent=c3Label(d);
   el("cLcdWrap").classList.toggle("hide",!d.lcdG);
@@ -2126,6 +2135,7 @@ el("bStepUndo").addEventListener("click",()=>{const st=S.cur._steps;if(!st.lengt
     else{st.push(n);toast((DEF().zenchou&&DEF().zenchou.endLabel||"段階終了")+"の後に別の記録があるので、G数だけは戻せません。「直前を取り消す」で順に戻してください");return}
     n=st.pop();if(n==null){save();render();return}
   }
+  if(DEF().vivy&&n&&typeof n==="object"&&n.step===0&&Number.isSafeInteger(n.pt)){if(S.cur.vPt!=null)S.cur.vPt=Math.max(0,S.cur.vPt-n.pt);save();renderCounters();return}
   if(n&&typeof n==="object"&&n.step){S.cur.realG=Math.max(0,S.cur.realG-n.step);S.cur.lcdG=Math.max(0,S.cur.lcdG-n.step);if(S.cur.vPt!=null)S.cur.vPt=Math.max(0,S.cur.vPt-n.pt);save();renderCounters();return}
   if(n&&typeof n==="object"&&n.multi){n.multi.forEach(x=>{S.cur[x.k]=x.prev});save();render();return}
   if(n&&typeof n==="object"){S.cur[n.k]=n.prev;save();render();return}S.cur.realG=Math.max(0,S.cur.realG-n);if(DEF().lcdG)S.cur.lcdG=Math.max(0,S.cur.lcdG-n);save();renderCounters()});
@@ -2216,7 +2226,7 @@ function vivyGo(label,fn){const go=mk("button","go",label);go.addEventListener("
 function vivyRare(){const aux={how:null,henkan:null};sheet("レア役",b=>{
   vivyChoices(b,"成立方法",[{k:"real",l:"通常成立"},{k:"henkan",l:"変換"},{k:"replay",l:"再生"}],v=>aux.how=v);
   vivyChoices(b,"変換高確",[{k:"none",l:"なし"},{k:"lv1",l:"Lv1"},{k:"lv2",l:"Lv2"},{k:"lv3",l:"Lv3"}],v=>aux.henkan=v);
-  b.append(mk("div","lbl","引いた役"));const rares=["cherryW","cherryS","chance","melonW","melonS","matsumoto","bellCommon","bell","kakutei"].map(k=>DEF().rares.find(r=>r.key===k));const w=optRow(rares.map(r=>({l:r.label,r})),it=>{mark();push("rare",it.r.label,{rareKey:it.r.key,aux:{...aux},nocount:true});closeSheet()});w.querySelectorAll("button").forEach((x,i)=>{const t=rares[i].tone;if(t)x.classList.add("tone-"+t);x.style.cssText="min-height:44px;width:100%;min-width:0"});w.style.cssText="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))";b.append(w);
+  b.append(mk("div","lbl","引いた役"));const rares=["cherryW","cherryS","chance","melonW","melonS","matsumoto","bellCommon","bell","kakutei"].map(k=>DEF().rares.find(r=>r.key===k));const w=optRow(rares.map(r=>({l:r.label,r})),it=>{if(staleShown)return;mark();const c=S.cur;if(c.mode==="normal"&&c.vPt!=null&&it.r.key!=="bellCommon")c.vPt+=9;push("rare",it.r.label,{rareKey:it.r.key,aux:{...aux},nocount:true});closeSheet()});w.querySelectorAll("button").forEach((x,i)=>{const t=rares[i].tone;if(t)x.classList.add("tone-"+t);x.style.cssText="min-height:44px;width:100%;min-width:0"});w.style.cssText="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))";b.append(w);
 })}
 function vivyAcStart(){if(zenIsStage()||S.cur.vAc||S.cur.mode!=="normal")return;sheet("AC 開始",b=>{let lamp=null;vivyChoices(b,"開始時ランプ",DEF().lamps,v=>lamp=v);vivyGo("ACを始める",()=>{
   const c=S.cur,fromZen=zenIdx()===0?"前兆中":null;mark();if(fromZen){c.zenchou=false;push("zenchouEnd","前兆→AC")}
