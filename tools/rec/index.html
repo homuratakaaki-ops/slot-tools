@@ -1982,7 +1982,7 @@ function renderCounters(){
   el("cRealG").textContent=c.realG; el("cLcdG").textContent=c.lcdG; el("cC3").textContent=c.c3;
   el("c3Lbl").textContent=c3Label(d);
   el("cLcdWrap").classList.toggle("hide",!d.lcdG);
-  d.ext?.counters(RecAPI);
+  d.ext?.counters?.(RecAPI);
   document.getElementById('zegaSubLcdCounts')?.remove();
 }
 function fitMoneyValues(){
