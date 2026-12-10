@@ -1198,7 +1198,7 @@ document.addEventListener("click",e=>{
 function hasFailMark(c){return (MACHINES[c.machineId]?.hits||[]).some(h=>h.czEnd?.failMark)}
 function fixSession(c){
   if(!c)return;
-  MACHINES[c.machineId]?.ext?.fix(c);
+  MACHINES[c.machineId]?.ext?.fix?.(c);
   if(c.machineId==="vivy")["vPt","vPlate","vAc"].forEach(k=>{if(c[k]===undefined)c[k]=null});
   if(condOk(c.cond)&&condExch(c.cond)!=null)c.cond.exch=condExch(c.cond);
   ["realG","lcdG","c3"].forEach(k=>{if(c[k]!=null&&!(typeof c[k]==="number"&&Number.isFinite(c[k]))){const n=Number(c[k]);c[k]=Number.isFinite(n)?n:0}});
@@ -1906,7 +1906,7 @@ function push(type,text,extra,sheetDef){
   const ev={id:uid(),at:nowISO(),type,text,realG:c.realG,lcdG:DEF().lcdG?c.lcdG:null,c3:c.c3,mode:c.mode};
   if(DEF().vivy){ev.pt=c.vPt;ev.plate=c.vPlate;if(["zenchou","zenchouEnd","vZenFail","hitStart"].includes(type))ev.text=vivyDisplay(text)}
   if(extra)Object.assign(ev,extra);
-  DEF().ext?.decorate(ev,c);
+  DEF().ext?.decorate?.(ev,c);
   if(typeof ev.cr==="number"&&Number.isFinite(ev.cr))Object.assign(ev,setCredit(ev.cr,ev.at));
   const tags=extra&&Object.prototype.hasOwnProperty.call(extra,"tags")?extra.tags:autoTagsForEv(ev,DEF(),c,sheetDef);
   if(Array.isArray(tags)&&tags.length)ev.tags=[...new Set(tags)];else delete ev.tags;
@@ -2028,7 +2028,7 @@ function makeGridButton(spec){
   const mkb=(label,cls,fn)=>{const b=mk("button",cls||"",label);b.addEventListener("click",fn);return b};
   if(d.vivy&&spec.startsWith("v:"))return vivyButton(spec.slice(2),mkb);
   if(d.vivy&&spec==="stage"&&zenIdx()===0)return mkb(vivyDisplay("前兆 発展せず"),"",zenchouCut);
-  if(d.ext&&spec.startsWith("x:"))return d.ext.button(spec.slice(2),mkb,RecAPI);
+  if(d.ext&&spec.startsWith("x:"))return d.ext.button?.(spec.slice(2),mkb,RecAPI)??null;
   if(spec==="lcdAdd")return d.lcdAdd?mkb(d.lcdAdd.label||"液晶上乗せ","pri"+(d.lcdAdd.tone?" tone-"+d.lcdAdd.tone:""),openLcdAdd):null;
   if(spec==="rare"){const b=mkb("レア役","pri",openRare);if(d.rareButtonSub){b.classList.add("rare-sub");b.append(mk("small","",d.rareButtonSub))}return b}
   if(spec==="over"){const p=curHitDef()?.overPick;return p?mkb(p.label,"",()=>groupSheet(p.label,[{key:"over",label:p.label,options:p.options,required:true}],sel=>{const o=p.options.find(o=>o.l===sel.over);mark();push("extra",p.extra+"："+o.l,{extra:p.extra,sel:{kind:"over",key:o.k,label:o.l}});closeSheet();toast(p.label+" "+o.l)})):null}
@@ -2120,15 +2120,15 @@ function renderLog(){
 document.querySelectorAll("[data-cnt]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.cnt;const name={realG:DEF().vivy?"データカウンタ":"実G",lcdG:"液晶G",c3:c3Label(DEF())}[k];askNum(name,S.cur[k],v=>{
   if(DEF().vivy&&k==="c3"&&(!Number.isSafeInteger(v)||v<1)){toast("周期は1以上で入れてください");return}
   v=Math.max(0,v);
-  if(DEF().ext?.onCounterEdit(k,v,RecAPI))return;
+  if(DEF().ext?.onCounterEdit?.(k,v,RecAPI))return;
   if(k==="realG"&&DEF().lcdG){editRealWithLcd(v);return}
   if(DEF().vivy&&k==="lcdG"&&S.cur.mode!=="at"){const c=S.cur;c._steps.push({multi:[{k:"realG",prev:c.realG},{k:"lcdG",prev:c.lcdG}]});c.realG=Math.max(0,c.realG+v-c.lcdG);c.lcdG=v;save();render();checkAutoStage();return}
   if(k==="realG"||k==="lcdG")S.cur._steps.push({k,prev:S.cur[k]});
   S.cur[k]=v;save();render();checkAutoStage()})}));
-document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",e=>{const item=DEF().ext?.onStep(+b.dataset.step,RecAPI);if(item){e.stopImmediatePropagation();S.cur._steps.push(item);save();renderCounters()}},true));
+document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",e=>{const item=DEF().ext?.onStep?.(+b.dataset.step,RecAPI);if(item){e.stopImmediatePropagation();S.cur._steps.push(item);save();renderCounters()}},true));
 document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{const n=+b.dataset.step,pt=DEF().vivy&&S.cur.vPt!=null;S.cur.realG+=n;if(DEF().lcdG)S.cur.lcdG+=n;if(pt)S.cur.vPt+=n;S.cur._steps.push(pt?{step:n,pt:n}:n);save();renderCounters();checkAutoStage()}));
 el("bStepUndo").addEventListener("click",()=>{const st=S.cur._steps;if(!st.length){toast("戻せる操作がありません");return}let n=st.pop();
-  if(DEF().ext?.undoStep(n,RecAPI))return;
+  if(DEF().ext?.undoStep?.(n,RecAPI))return;
   if(n&&typeof n==="object"&&n.autoOp){
     const e=S.cur.events;
     if(e.length&&e[e.length-1].op===n.autoOp){undoLastOp(true)}
@@ -2198,7 +2198,7 @@ function recordRare(r,strong,extra){
   }
   {
     {
-      mark();DEF().ext?.onRare(r,c);const cell=c.rare[r.key];let lab=r.label,cnt="";
+      mark();DEF().ext?.onRare?.(r,c);const cell=c.rare[r.key];let lab=r.label,cnt="";
       if(extra)lab+="（"+r.ask.label+"："+extra+"）";
       if(r.strong){const slot=strong?"s":"w";cell[slot]=(cell[slot]||0)+1;lab=(strong?"強":"")+r.label;cnt="（"+cell[slot]+"回目）";push("rare",lab+cnt,{rareKey:r.key,slot})}
       else if(r.count===false){push("rare",lab,{rareKey:r.key,nocount:true})}
@@ -2335,7 +2335,7 @@ function startHit(h,trig,opts){
   c.mode=target.kind;
   const fields={...(opts.fields||{})};if(d.noteSeparate&&opts.note)fields.note=opts.note;
   if(target.kind==="cz"&&c.nextMark){fields.afterMark=c.nextMark;c.nextMark=null}
-  d.ext?.onHitStart(target,c);
+  d.ext?.onHitStart?.(target,c);
   push("hitStart",h.label+" 当選　"+gsText(c)+"G"+(trig?"（"+trig+"）":"")+(wasZen?"　"+wasZen+"から":"")+(opts.where?"　告知："+opts.where:"")+(opts.consumePending?"　報酬待ちから":"")+(opts.extraTxt||"")+stageTxt+fieldsText(fields),{...fields,hit:target.label,via:h.label,trig,where:opts.where||null,zenFrom:wasZen,fromPending:!!opts.consumePending,hitSel:opts.hitSel||null},h);
   if(opts.hitSel)applyHints(opts.hitSel);
   // G数は当選時に触らない。終了時に「今のG数」を入れて合わせる（SF6と同じ）
@@ -2362,7 +2362,7 @@ function gInputs(b,keep,toNormal){
   t.append(a,d2);w.append(t);b.append(w);
   b.append(mk("div","hint",fx?(hd.fixedEndGHint||"この当選はG数が決まっています（実"+fx.real+"／液晶"+fx.lcd+"）。ずれていれば直してください。"):(keep?"G数はそのまま続きます。ずれていれば直してください。":"終了後は0から数え直します。すでに回していれば今の数字を入れてください。")));
   if(d.vivy){F.vPt=vivyNum(b,"pt",c.vPt);F.c3=vivyNum(b,"周期",1);F.vPlate=null;vivyChoices(b,"プレート",d.plates,v=>F.vPlate=v,null,true);[F.realG,F.lcdG].forEach(i=>vivyPad(i,i.previousElementSibling.textContent))}
-  d.ext?.endInputs(b,F,{api:RecAPI,kind:c.hit?.kind,keep,toNormal});
+  d.ext?.endInputs?.(b,F,{api:RecAPI,kind:c.hit?.kind,keep,toNormal});
   return F;
 }
 // 終了時の持ちメダル（任意）。入れると差枚が更新され、ログに残る
@@ -2374,7 +2374,7 @@ function medalInput(b){
 }
 // 終了シートの入力を確定前にまとめて検証する。問題があればメッセージを返す（null なら通過）
 function validateEndInputs(GF,MF){
-  const extError=DEF().ext?.validateEnd(GF);if(extError)return extError;
+  const extError=DEF().ext?.validateEnd?.(GF);if(extError)return extError;
   if(GF){const r=int(GF.realG.value),l=int(GF.lcdG.value);
     if(GF.required&&r===null)return "データカウンタのG数を入れてください";
     if(GF.vPt&&(badNum(int(GF.vPt.value))||int(GF.vPt.value)<0))return "ptは0以上の整数で入れてください";
@@ -2452,7 +2452,7 @@ function czEndSheet(){
         if(sel.stage)c.stage=sel.stage;
         c.hit=null;c.mode="normal";
         if(ce.failMark)c.nextMark=ce.failMark;
-        d.ext?.applyEnd(GF,c,{api:RecAPI,kind:"cz",sel});
+        d.ext?.applyEnd?.(GF,c,{api:RecAPI,kind:"cz",sel});
         push("hitEnd",txt+fieldsText(fields),{hit:h.label,sel:Object.assign(sel,{result:"失敗"}),result:"失敗",...fields});
         if(c.returnHit){
           // AT中から入ったCZの失敗：元のATに戻る（ステージ・権利・復活回数はそのまま）
@@ -2548,7 +2548,7 @@ function leaveAt(after,extraTxt,sel,GF,MF,fields){
   c.returnHit=null;
   c.hit=null;c.mode="normal";
   if(d.vivy&&GF){c.vPt=int(GF.vPt.value);c.c3=int(GF.c3.value);c.vPlate=GF.vPlate}
-  d.ext?.applyEnd(GF,c,{api:RecAPI,kind:"at",sel});
+  d.ext?.applyEnd?.(GF,c,{api:RecAPI,kind:"at",sel});
   push("hitEnd",t+fieldsText(fields),{hit:h.label,sel:sel||null,...fields});
   if(d.edCards){const start=c.events.findLast(e=>e.type==="hitStart"&&e.hit===h.label);const phases=c.events.filter(e=>(e.type==="phase"||(DEF().vivy&&e.type==="edStart"))&&e.edId&&c.events.indexOf(e)>c.events.indexOf(start));phases.forEach(e=>{const run=c.edRuns.find(r=>r.id===e.edId);if(run)push("edSum",edRunText(run,d),{edId:run.id})})}
   if(GF)applyG(GF);else{c.realG=0;c.lcdG=0;c._steps=[]}
@@ -4197,7 +4197,7 @@ el("stStart").addEventListener("click",()=>{
     money:{cash:[],deposits:[],spends:[],stockStart:int(el("stStock").value),replays:[],startMedal:int(el("stMedal").value)||0,startReplay:0,credit:null,endMedal:null,endReplay:0},
     endAt:null,endNote:""};
   if(d.vivy)Object.assign(S.cur,{vPt:setup.pt??null,vPlate:setup.plate??null,vAc:null,stage:d.stages.options.find(o=>o.k===setup.stage)?.l||null});
-  d.ext?.onStart(S.cur,setup);
+  d.ext?.onStart?.(S.cur,setup);
   if(hasFailMark(S.cur))S.cur.nextMark=null;
   if(d.edCards)S.cur.edRuns=[];
   if(acctStartChoice){Object.assign(S.cur,{storeId:acctStartChoice.storeId,condId:acctStartChoice.condId,cond:JSON.parse(JSON.stringify(acctStartChoice.cond)),lend:acctStartChoice.cond.lend,shop:acctStartChoice.shop});delete S.cur.money.stockStart}
