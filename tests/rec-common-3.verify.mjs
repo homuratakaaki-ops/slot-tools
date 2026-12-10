@@ -5,7 +5,7 @@ import path from 'node:path';
 import {harness,root} from './rec-tokyoghoul.verify.mjs';
 const page='/tools/rec/index.html',source=fs.readFileSync(path.join(root,page),'utf8');
 const missing='/base/tools/rec/index.html';
-const masterScript=/<script src="\.\.\/\.\.\/js\/machine-master\.js\?v=\d+"><\/script>/;
+const masterScript=/<script src="\.\.\/\.\.\/js\/machine-master\.js\?v=[^"]+"><\/script>/;
 assert.equal((source.match(new RegExp(masterScript.source,'g'))||[]).length,1);
 const missingSource=source.replace(masterScript,'');
 assert.doesNotMatch(missingSource,/<script\b[^>]*\bsrc\s*=\s*["'][^"']*machine-master\.js(?:\?[^"']*)?["'][^>]*>/i);

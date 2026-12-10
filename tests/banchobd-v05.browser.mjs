@@ -147,7 +147,7 @@ for(const width of [320,360,390,412]){
   assert.ok(canvas.startsWith('data:image/png;base64,')&&canvas.length>20000);
   const savedTemplate=await q('#tpl').inputValue();
   await q('#cpBtn').click();
-  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),savedTemplate);
+  assert.equal((await page.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,'\n'),savedTemplate);
   const downloadPromise=page.waitForEvent('download');
   await q('#dlBtn').click();
   const download=await downloadPromise;

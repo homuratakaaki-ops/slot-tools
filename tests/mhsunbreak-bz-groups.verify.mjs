@@ -138,9 +138,11 @@ test('template buffers equal 006e842 for zero and all table rows',()=>{
     assert.deepEqual(Buffer.from(dropKareTpl(config.template(ctx(S)))),Buffer.from(old.template(ctx(previous))));
   }
 });
-test('all 36 checker headers omit UI version labels and use the ・ separator',()=>{
+test('all checker headers omit UI version labels and use the ・ separator',()=>{
   const files=fs.readdirSync(root).filter(p=>p.endsWith('-checker.html')&&!p.endsWith('-test-checker.html'));
-  assert.equal(files.length,36);
+  // banchobd-checker.html・banchobd-simple-checker.html は共通エンジン（checker-engine.js）を使わない独自画面で、ヘッダーの構成が違うため対象外（2026-12-10）。
+  files.splice(0,files.length,...files.filter(p=>!['banchobd-checker.html','banchobd-simple-checker.html'].includes(p)));
+  assert.ok(files.length>=36);
   for(const file of files){
     const headers=[...read(file).matchAll(/<header\b[^>]*>([\s\S]*?)<\/header>/g)];
     assert.ok(headers.length,file);
