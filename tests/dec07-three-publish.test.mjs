@@ -35,7 +35,9 @@ for(const [id,name] of MACHINES){
       assert.ok(old.includes(name));
     }
     const checker=read(id+'-checker.html');
-    assert.match(checker,new RegExp('<script src="checker-data/'+id+'\\.js\\?v=20261207-public"></script>'));
+    // 12/10：アサルトリリィ・ツイン2は参照表示の更新で版を上げた（キャッシュ対策）。
+    const ver={assaultlily:'20261210-hints',twin2:'20261210-ref'}[id]||'20261207-public';
+    assert.match(checker,new RegExp('<script src="checker-data/'+id+'\\.js\\?v='+ver+'"></script>'));
     assert.ok(checker.includes('href="'+id+'-guide.html"'));
     assert.ok(read(id+'-guide.html').includes('href="'+id+'-checker.html"'));
     assert.ok(!existsSync(new URL('../checker-data/'+id+'-test.js',import.meta.url)));
@@ -58,14 +60,14 @@ test('一覧は番長番付を先頭に、その直下へ3機種。サイトマ�
   assert.doesNotMatch(read('index.html'),/tools\/rec\/|ゼーガペイン専用の実戦記録/);
   const rows=news.match(/<p>.*?<\/p>/g)??[];
   assert.equal(rows.length,8);
-  assert.deepEqual(rows,[
-    '<p>12/9｜<a href="banchobd-simple-checker.html">押忍！番長番付 簡易型カウンター（タップで数える）を追加</a></p>',
-    '<p>11/28｜<a href="godzieva2-checker.html">ゴジエヴァ2 モスラ初期G数の記録と終了ボイスの示唆を追加</a></p>',
-    '<p>12/8｜<a href="banchobd-checker.html">押忍！番長番付 テンプレのキャラ名表記を修正</a></p>',
+  // 12/10：NEW欄は新しい行が入るたびに押し出されるため、全行の固定はやめる（§9-92：上限8行・新しい順）。
+  // 公開時の行は「残っていれば元の文言のまま」、消えていれば「それより新しい行だけで8行」になっていることを確かめる。
+  const md=r=>{const [m,d]=r.match(/<p>(\d+)\/(\d+)｜/).slice(1).map(Number);return (m<6?1300:0)+m*100+d;};
+  for(let i=1;i<rows.length;i++)assert.ok(md(rows[i-1])>=md(rows[i]),'新しい順: '+rows[i]);
+  for(const own of [
     '<p>12/7｜<a href="zegapainetr-checker.html">スマスロゼーガペインETR 設定判別カウンターを公開</a></p>',
     '<p>12/7｜<a href="assaultlily-checker.html">Lアサルトリリィ 設定判別カウンターを公開</a></p>',
     '<p>12/7｜<a href="twin2-checker.html">スマスロ 快盗天使ツインエンジェル2 設定判別カウンターを公開</a></p>',
     '<p>12/7｜<a href="banchobd-checker.html">押忍！番長番付 設定判別カウンターを公開</a></p>',
-    '<p>11/28｜<a href="articles.html">かのかり 次回BIG示唆の実戦検証記事を公開</a></p>',
-  ]);
+  ])if(!rows.includes(own))assert.ok(md(rows[7])>=md(own),'押し出しでは説明できない: '+own);
 });
