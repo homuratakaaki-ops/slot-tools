@@ -100,7 +100,7 @@ try{
       const [group,id]=key.split('.');await plus(key);assert.equal((await state())[group][id],1);count++;
     }
   }
-  assert.equal(count,11);
+  assert.equal(count,41); // 入力タブ11行＋示唆タブ30行（12/11）
   assert.equal((await state()).rush.garden,1);
   await tab(0);
   await click('#modeBtn');await plus('cz.riri');await plus('cz.riri');
@@ -129,10 +129,20 @@ try{
   pass('all counters / G log / invalid warning / minus / undo / reload');
   await tab(1);
   assert.match(await run('return d.getElementById("main").textContent;'),/エンディング/);
-  // 12/10：示唆タブに開発トリビア039〜043の参照表を出す（over表示の「設定2,4,6濃厚!?」など）。ED中PUSHの枠には示唆を書かない。
+  // 12/11：示唆タブは開発トリビア039〜043を場面別に数える（夢爽裁定）。ED中PUSHの枠には入力も示唆も置かない。
   assert.match(await run('return d.getElementById("main").textContent;'),/246枚設定2,4,6濃厚!\?/);
-  assert.equal(await run('return d.querySelectorAll("#main input,#main [data-k]").length;'),0);
+  assert.equal(await run('return d.querySelectorAll("#main .crow").length;'),30);
   assert.doesNotMatch(await run('return [...d.querySelectorAll("#main .sec")].find(x=>x.textContent.includes("エンディング中｜レア役後のPUSH")).textContent;'),/設定[1-6]|濃厚/);
+  assert.equal(await run('return [...d.querySelectorAll("#main .sec")].find(x=>x.textContent.includes("エンディング中｜レア役後のPUSH")).querySelectorAll(".crow").length;'),0);
+  const before=await state();
+  const certainBefore=Number((await run('return d.querySelector("[data-al-certain]").textContent;')).match(/\d+/)[0]);
+  await plus('atEnd.p10');await plus('ticket.black');await plus('eyecatch.riri');
+  const after=await state();
+  assert.equal(after.atEnd.p10,before.atEnd.p10+1);assert.equal(after.ticket.black,before.ticket.black+1);assert.equal(after.eyecatch.riri,before.eyecatch.riri+1);
+  assert.match(await run('return d.querySelector("[data-al-certain]").textContent;'),new RegExp('計 '+(certainBefore+2)+'回'));
+  await click('#undoBtn');assert.equal((await state()).eyecatch.riri,before.eyecatch.riri);
+  const savedHints=await state();await load();await tab(1);assert.deepEqual(await state(),savedHints);
+  pass('hint counters: 30 rows / certain count / undo / reload');
   await tab(2);
   const rows=await run('return [...d.querySelectorAll("tbody tr")].map(x=>[...x.cells].map(y=>y.textContent));');
   assert.deepEqual(rows,[['1','1/273.4','1/417.7','97.5%'],['2','1/266.6','1/401.0','98.8%'],['3','1/257.0','1/377.4','100.5%'],['4','1/243.5','1/345.9','104.3%'],['5','1/232.3','1/320.4','107.8%'],['6','1/220.6','1/296.8','112.5%']]);assert.match(await run('return d.getElementById("main").textContent;'),/その時点を追加0回/);pass('18 reference cells and garden reference');
