@@ -59,3 +59,13 @@ test('six reference rows and 24 exact cells, ranges preserved',()=>{
 test('production storage key',()=>{
   assert.equal(c.storageKey,'twin2-checker-v1');
 });
+test('表示器上の合算は既存の合算と別の参考表・ガイドのタッチボイスはセリフで判別（12/10）',()=>{
+  const ref=c.pages({})[2]();
+  const disp=[...ref.matchAll(/<td class="disp">([^<]+)<\/td>/g)].map(m=>m[1]);
+  assert.deepEqual(disp,['1/178.1','1/174.4','1/170.9','1/155.2','1/152.7','1/150.1']);
+  assert.ok(ref.indexOf('参考：データ表示器上のボーナス合算')>ref.indexOf('1/140.3'),'既存表の後ろに別枠');
+  const g=read('twin2-guide.html');
+  for(const t of ['キャラを選んでいないとき（デフォルト）：ツイン2モード','キャラを選んでいないとき（デフォルト）：BREAKモード','キャラを選んだとき：ツイン2・BREAK共通のキャラ','キャラを選んだとき：BREAKモードのキャラ','「こっちおいでよ!」</td><td>偶数設定期待度UP','「ミスティック!」</td><td>ARTストック2個以上示唆','1/150.1'])assert.ok(g.includes(t),t);
+  assert.match(g,/ボイス別の意味は確認できていない/,'MB中の目押しボイスは未確認のまま');
+  assert.equal((g.match(/<tr><td>[^<]+<\/td><td>「/g)||[]).length,8+20+24);
+});
