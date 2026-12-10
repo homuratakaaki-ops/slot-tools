@@ -1983,7 +1983,6 @@ function renderCounters(){
   el("c3Lbl").textContent=c3Label(d);
   el("cLcdWrap").classList.toggle("hide",!d.lcdG);
   d.ext?.counters?.(RecAPI);
-  document.getElementById('zegaSubLcdCounts')?.remove();
 }
 function fitMoneyValues(){
   document.querySelectorAll("#scMain .mpill b").forEach(value=>{
