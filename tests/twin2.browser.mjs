@@ -127,7 +127,9 @@ try{
   assert.equal((await state()).trophies.gold,1);
   pass('five trophy counters only; independent counting, undo, reload');
   await tab(2);
-  const rows=await run('return [...d.querySelectorAll("tbody tr")].map(x=>[...x.cells].map(y=>y.textContent));');
+  // 12/10：表示器上の合算は別表（2つ目の tbody）。既存の表は1つ目だけを比べる。
+  const rows=await run('return [...d.querySelectorAll("tbody")[0].querySelectorAll("tr")].map(x=>[...x.cells].map(y=>y.textContent));');
+  assert.deepEqual(await run('return [...d.querySelectorAll("tbody")[1].querySelectorAll("tr")].map(x=>[...x.cells].map(y=>y.textContent));'),[['1','1/178.1'],['2','1/174.4'],['3','1/170.9'],['4','1/155.2'],['5','1/152.7'],['6','1/150.1']]);
   assert.deepEqual(rows,[['1','1/273.1','1/448.9','1/169.8','97.9〜99.4%'],['2','1/267.5','1/436.9','1/165.9','99.0〜100.5%'],['3','1/262.1','1/425.6','1/162.2','101.3〜102.8%'],['4','1/253.0','1/344.9','1/146.0','105.0〜106.6%'],['5','1/248.2','1/337.8','1/143.1','107.0〜108.7%'],['6','1/243.6','1/331.0','1/140.3','109.0〜110.8%']]);
   assert.match(await run('return d.getElementById("main").textContent;'),/半完走型/);
   pass('24 reference cells and hall display caution');
