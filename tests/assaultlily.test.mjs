@@ -61,20 +61,40 @@ test('ブーケボーナスの表記を使わない（12/7 夢爽裁定）',()=>
   assert.match(cfg.template(ctx),/ボーナス ×2/);
   assert.equal(cfg.defaults.bonus.bouquet,0);
 });
-test('示唆タブは開発トリビア039〜043を場面別の参照表示だけで出す（12/10）',()=>{
-  const ctx=newCtx(),before=structuredClone(ctx.S);
+test('示唆タブは開発トリビア039〜043を場面別に数える（12/11 夢爽裁定）',()=>{
+  const ctx=newCtx();
   const html=cfg.pages(ctx,()=>null)[1]();
-  const order=['AT終了時｜AT終了画面','AT中｜獲得枚数のover表示','ボーナス終了時｜ボーナス終了画面','通常時｜チケット（50Gごと）','通常時｜アイキャッチ','エンディング中｜レア役後のPUSH'];
+  const order=['確定演出','AT終了時｜AT終了画面','AT中｜獲得枚数のover表示','ボーナス終了時｜ボーナス終了画面','通常時｜チケット（50Gごと）','通常時｜アイキャッチ','エンディング中｜レア役後のPUSH'];
   let at=-1;for(const t of order){const i=html.indexOf(t);assert.ok(i>at,t);at=i;}
-  assert.match(html,/パターン10<\/th><td>設定6!\?/);
-  assert.match(html,/246枚<\/th><td>設定2,4,6濃厚!\?/);
-  assert.match(html,/黒<\/th><td>設定1否定！？/);
-  assert.match(html,/赤ずきんエピソード/);
-  assert.doesNotMatch(html,/data-k=|<button/,'入力欄を足さない');
-  // ED中のPUSHはアイキャッチの表に混ぜない
-  const eye=html.slice(html.indexOf('通常時｜アイキャッチ'),html.indexOf('エンディング中｜レア役後のPUSH'));
-  assert.doesNotMatch(eye,/<tr><th scope="row">[^<]*PUSH/);
-  assert.deepEqual(ctx.S,before,'表示で状態を変えない');
+  const rowsOf=k=>[...html.matchAll(new RegExp(k+'\\.([a-z0-9]+) ','g'))].map(m=>m[1]);
+  assert.deepEqual(rowsOf('atEnd'),['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10']);
+  assert.deepEqual(rowsOf('bonusEnd'),['a','b','c']);
+  assert.deepEqual(rowsOf('over'),['o246','o456','o555','o666']);
+  assert.deepEqual(rowsOf('ticket'),['other','black','rainbow']);
+  assert.equal(rowsOf('eyecatch').length,10);
+  // ED中のPUSHは入力にしない
+  const ed=html.slice(html.indexOf('エンディング中｜レア役後のPUSH'));
+  assert.doesNotMatch(ed,/\b[a-zA-Z]+\.[a-z0-9]+ /);
+  // 既定値と保存キー
+  for(const [k,n] of [['atEnd',10],['over',4],['bonusEnd',3],['ticket',3],['eyecatch',10]])assert.equal(Object.keys(cfg.defaults[k]).length,n,k);
+  for(const k of ['atEnd','over','bonusEnd','ticket','eyecatch'])assert.ok(cfg.mergeKeys.includes(k),k);
+  // 旧データ（示唆のキーなし）を読んでも0で補い、既存の回数は残す
+  const old={gameLog:[100],cz:{riri:2},bonus:{bouquet:1},rush:{},superRush:{}};
+  const S=cfg.normalizeState(structuredClone(old));
+  assert.equal(S.cz.riri,2);assert.equal(S.atEnd.p10,0);assert.equal(S.ticket.black,0);
+  // 確定演出：AT終了画面7〜10・over全4種・黒・虹（246・黒も入れる＝12/11 裁定）。それ以外は数えない
+  const c=newCtx();
+  for(const [k,id] of [['atEnd','p7'],['atEnd','p10'],['over','o246'],['over','o666'],['ticket','black'],['ticket','rainbow']])c.S[k][id]=1;
+  for(const [k,id] of [['atEnd','p6'],['bonusEnd','c'],['ticket','other'],['eyecatch','misuzu']])c.S[k][id]=5;
+  const tpl=cfg.template(c);
+  assert.match(tpl,/確定演出 6回/);
+  assert.match(tpl,/■AT終了時｜AT終了画面\nパターン6（高設定示唆（強）） ×5\nパターン7（設定2以上!\?） ×1\nパターン10（設定6!\?） ×1/);
+  assert.match(tpl,/黒（設定1否定！？） ×1/);
+  assert.equal(JSON.stringify(cfg.card.blocks({S:c.S}).at(-1)),JSON.stringify(['確定演出','6回']));
+  assert.equal(cfg.card.blocks({S:c.S}).length,4);
+  const hot=cfg.card.detail({S:c.S}).flatMap(g=>g.items).filter(i=>i.hot).map(i=>i.label);
+  assert.equal(JSON.stringify(hot),JSON.stringify(['パターン7','パターン10','246枚','666枚','黒','虹']));
+  assert.match(cfg.pages(c,()=>null)[1](),/data-al-certain>計 6回/);
   const guide=read('assaultlily-guide.html');
   for(const t of ['パターン7</td><td>設定2以上!?','246枚</td><td>設定2,4,6濃厚!?','紫</td><td>残り100G以内！？','美鈴</td><td>次回確定ボーナス示唆','l-assaultlily/11006/'])assert.ok(guide.includes(t),t);
 });

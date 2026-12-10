@@ -36,7 +36,7 @@ for(const [id,name] of MACHINES){
     }
     const checker=read(id+'-checker.html');
     // 12/10：アサルトリリィ・ツイン2は参照表示の更新で版を上げた（キャッシュ対策）。
-    const ver={assaultlily:'20261210-hints',twin2:'20261210-ref'}[id]||'20261207-public';
+    const ver={assaultlily:'20261211-input',twin2:'20261210-ref'}[id]||'20261207-public';
     assert.match(checker,new RegExp('<script src="checker-data/'+id+'\\.js\\?v='+ver+'"></script>'));
     assert.ok(checker.includes('href="'+id+'-guide.html"'));
     assert.ok(read(id+'-guide.html').includes('href="'+id+'-checker.html"'));
