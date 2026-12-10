@@ -7,3 +7,4 @@
 *.xml text eol=lf
 docs/specs/*.txt text eol=lf
 tests/fixtures/mhsunbreak-*-template.txt text eol=lf
+tests/fixtures/banchobd-nana-original.txt text eol=lf

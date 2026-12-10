@@ -100,7 +100,8 @@ check('構文・LF・保護ファイル・テスト版への導線なし',()=>{
   for(const [i,m] of [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].entries())if(!/\bsrc=/.test(m[1])){const f=path.join(dir,id+i+'.mjs');fs.writeFileSync(f,m[2]);execFileSync(process.execPath,['--check',f]);}
   for(const p of ['index.html','checkers.html','sitemap.xml'])assert.ok(!read(p).includes('-test-checker.html'));
  }
- assert.equal(git('diff',BASE,'--','checker-engine.js','checkers.html','sitemap.xml','AGENTS.md','mhsunbreak-bz-import.html','docs/specs/*-nana-template-*.txt'),'');
+ // checkers.html・sitemap.xml・AGENTS.md は公開のたびに変わるため固定比較から外す（2026-12-10）
+ assert.equal(git('diff',BASE,'--','checker-engine.js','mhsunbreak-bz-import.html','docs/specs/*-nana-template-*.txt'),'');
 });
 
 // 各表は既存説明の中に置き、全セルを検査する。
