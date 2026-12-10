@@ -1589,7 +1589,7 @@ function previousStore(){
   return {st,conds,cond:conds.find(c=>c.id===last?.condId)||(conds.length===1?conds[0]:null)};
 }
 function renderPreviousStore(){
-  el("stPrevious")?.remove();if(acctStartChoice)return;const prev=previousStore();if(!prev)return;
+  el("stPrevious")?.remove();if(acctStartChoice||loadBroken)return;const prev=previousStore();if(!prev)return;
   const btn=mk("button","wide dim","前回："+prev.st.name+(prev.conds.length>1&&prev.cond?"／"+prev.cond.label:""));btn.id="stPrevious";
   btn.addEventListener("click",()=>{acctAutoDeposit();if(prev.cond){acctSelectStart({storeId:prev.st.id,condId:prev.cond.id,shop:prev.st.name,cond:JSON.parse(JSON.stringify(prev.cond))});closeSheet()}else acctChooseStartStore(prev.st)});el("stAccountSlot").append(btn);
 }
@@ -4229,7 +4229,7 @@ if(loadBroken){
   acctAutoDeposit();
   if(S.cur){fixSession(S.cur);save({boot:true});showMain()}else{save({boot:true});showSetup()}
 }
-})().catch(()=>{storageStarting=false;document.body.inert=false;brokenData(localStorage.getItem(KEY)||"null");el("brokenWarn").classList.remove("hide");el("brokenReset").disabled=true});
+})().catch(()=>{storageStarting=false;document.body.inert=false;if(!loadBroken)brokenData(localStorage.getItem(KEY)||"null");el("brokenWarn").classList.remove("hide");el("brokenReset").disabled=true});
 el("staleReload").addEventListener("click",()=>location.reload());
 el("staleExport").addEventListener("click",()=>dlJson({sessions:S.sessions,cur:S.cur,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,note:"このタブの内容（別タブと競合したため保存されていない分）"},"jissen-thistab-"+ymd(nowISO()).replace(/\//g,"")+".json"));
 el("storeExport").addEventListener("click",()=>dlJson({sessions:S.sessions,cur:S.cur,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY},"jissen-backup-"+ymd(nowISO()).replace(/\//g,"")+".json"));
