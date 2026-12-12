@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<title>履歴テスト版｜実戦記録</title>
+<title>入力テスト版｜実戦記録</title>
 <style>
 :root{
   --bg:#0F0E0C; --panel:#191713; --panel2:#221F19; --line:#332E25;
@@ -496,11 +496,42 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 .n93sum .extra93{grid-column:1/-1}
 .n93memo{white-space:pre-wrap;overflow-wrap:anywhere}
 .rhpage.big :is(.n93box,.n93more){font-size:20px}
+.tryHist{padding:5px 8px;font-size:12px}
+.tryHist summary{cursor:pointer;line-height:30px}
+#scSetup:has(#stSelected:not(.hide)) #stMachines{display:none}
+#stNumbers input,#stMedal,#stExp{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+#scSetup #startFunds{margin-top:12px}
+#handSource.inherited{color:#95dcb3}
+#scSetup #handSource{font-size:12px;line-height:1.45;white-space:normal}
+#scSetup #startExtras summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:6px;min-height:46px;font-weight:bold}
+#moreLabel{font-size:12px;color:var(--accent)}
+#moreLabel:after{content:" ▾"}
+#startExtras[open] #moreLabel:after{content:" ▴"}
+#scSetup [aria-invalid=true]{outline:2px solid #ff8980}
+#scSetup #fieldIssue{font-size:13px;color:#ffaaa3;margin:5px 0}
+#badges .badge.hit{background:#572924;color:#ffb2a7;border-color:#db786a}
+#badges .badge.par{background:#3e2c51;color:#eccfff;border-color:#af8bcd}
+#badges .badge.zen{background:#18374a;color:#b4e3ff}
+#scMain #bStepUndo,#scMain #bUndo{min-width:0;padding:4px 0;line-height:1.3;font-size:12px;color:var(--ink);min-height:46px}
+#scMain #bUndo{width:145px;padding:4px 6px;font-size:14px}
+#bStepUndo small,#bUndo small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent);font-size:11px}
+#bUndo small{font-size:12px;color:#a9d7ff}
+#bStepUndo.needsRecord small{color:#ffaaa3}
+@media(max-width:350px){#scMain #bStepUndo{font-size:10px}#bStepUndo small{font-size:10px}}
+#scSetup .st-group:has(#stSelected:not(.hide))>.st-heading{display:none}
+#scSetup .st-group:has(#stSelected:not(.hide)){margin-bottom:10px}
+#stFields>[data-setup-field=c3] input{max-width:100%}
+#scSetup .st-heading{color:#edc679}
+#scSetup #stSelectedName{font-weight:700;font-size:16px}
+#scSetup #stSelected{margin-top:0}
+#scSetup #stRateLine{margin-top:6px}
+#scMain #bStepUndo{font-size:11px;white-space:nowrap}
+#scMain #bStepUndo small{font-size:10px}
 </style>
 </head>
 <body>
 <div class="shell">
-<div class="tryHist">履歴テスト版 ・ 本番とは別保存<br><button id="tryNote">ノートの見本</button><button id="rhPast">過去の見本</button><button id="rhLive">実戦中の見本</button></div>
+<details class="tryHist"><summary>入力テスト版 ・ 本番と別保存　｜　見本 ▾</summary><button id="tryNote">ノートの見本</button><button id="rhPast">過去の見本</button><button id="rhLive">実戦中の見本</button></details>
   <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
@@ -529,19 +560,21 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
       <div id="stNumbers" class="st-two">
         <div><div class="lbl">開始 実G</div><input id="stRealG" class="num" inputmode="numeric" placeholder="未入力"></div>
         <div id="stLcdWrap"><div class="lbl">開始 液晶G</div><input id="stLcdG" class="num" inputmode="numeric" placeholder="未入力"></div>
-        <div><div class="lbl">台の総回転数<span class="hint"> 任意</span></div><input id="stTotal" class="num" inputmode="numeric" placeholder="未入力"><div class="hint hide" id="stTotalHint"></div></div>
       </div>
-      <div id="stCycleOptions"></div><div id="stFields"></div>
-    </div>
-    <div class="st-group"><div class="st-heading">期待値・メダル</div>
-      <div class="st-two">
+      <div class="st-two" id="startFunds">
+        <div><div class="lbl">持ちメダル（枚）</div><input id="stMedal" class="num" inputmode="numeric" placeholder="未入力"><div class="hint" id="handSource">元から手元に</div></div>
         <div><div class="lbl">想定期待値（円）</div><input id="stExp" class="num" inputmode="numeric" placeholder="未入力"></div>
-        <div><div class="lbl">持ちメダル</div><input id="stMedal" class="num" inputmode="numeric" placeholder="未入力"><div class="hint">元から手元に</div></div>
       </div>
       <div id="stStockRow" class="st-two"><div class="lbl">貯メダル残高<span class="hint"> 任意</span></div><input id="stStock" class="num" inputmode="numeric" placeholder="未入力"></div>
       <div id="stStockHint" class="hint">打ち始めに貯メダルからおろす分も、打ち始めてから「再プレイ」ボタンで記録します。</div>
     </div>
-    <div class="st-group"><button id="stNoteOpen" class="wide">＋ 打ち始めのメモ</button><textarea id="stNote" class="hide" placeholder="リセット / 3スルー など" style="min-height:60px"></textarea></div>
+    <div class="st-group"><div class="st-heading">機種ごとの状況</div>
+      <div id="stCycleOptions"></div><div id="stFields"></div>
+    </div>
+    <details class="st-group" id="startExtras"><summary>総回転数・メモ <span id="moreLabel">任意</span></summary>
+        <div><div class="lbl">台の総回転数<span class="hint"> 任意</span></div><input id="stTotal" class="num" inputmode="numeric" placeholder="未入力"><div class="hint hide" id="stTotalHint"></div></div>
+      <div class="lbl">打ち始めのメモ</div><textarea id="stNote" placeholder="リセット / 3スルー など" style="min-height:60px"></textarea>
+    </details>
     <div id="stStartBox"><div class="err hide" id="stErr"></div>
     <button class="go wide" id="stStart" style="background:var(--accent);border-color:var(--accent);color:#1A1509;font-weight:700;padding:15px;margin-top:16px">打ち始める</button>
     </div>
@@ -558,7 +591,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
       <div class="mpill"><span>投資</span><b id="mCash">0円</b></div>
       <div class="mpill"><span>残高</span><b id="mBal">0円</b></div>
       <button class="mpill" id="bDiffCell"><span>差枚</span><span class="mvalue"><b id="mDiff">—</b></span></button>
-      <button class="mpill" id="bStock"><span>再プレイ</span><span class="mvalue"><b id="mRep">0枚</b></span></button>
+      <button class="mpill" id="bStock"><span>再プレイ計</span><span class="mvalue"><b id="mRep">0枚</b></span></button>
       <button class="mpill" id="bStockCell"><span>貯メダル</span><span class="mvalue"><b id="mStockBalance">—</b></span></button>
       <button class="mpill" id="bCredit"><span>クレジット</span><span class="mvalue"><b id="mCredit">—</b></span></button>
     </div>
@@ -567,7 +600,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
       <div id="gridRows"></div>
     <div class="r5"><button data-step="1">+1</button><button data-step="3">+3</button><button data-step="5">+5</button><button data-step="10">+10</button><button class="undo" id="bStepUndo">元に戻す</button></div>
     </div>
-    <div class="loghead"><span>実戦履歴</span><button class="wide dim" id="bUndo">直前を取り消す</button></div>
+    <div class="loghead"><span>実戦履歴</span><button class="wide dim" id="bUndo">記録を取消</button></div>
     <div class="log" id="log"></div>
     <div class="r2"><button id="bHint">設定判別</button><button id="bUtil">実戦メニュー</button></div>
   </section>
@@ -1666,7 +1699,7 @@ function acctSelectStart(a){
   el("stLend").readOnly=!!a;el("stShop").readOnly=!!a;
   document.querySelectorAll("[data-lend]").forEach(x=>x.disabled=!!a);
   if(a){el("stLend").value=a.cond.lend;el("stShop").value=a.shop;el("stMedal").value=acctHandH(a)??"";el("stStock").value=""}
-  renderPreviousStore();updateSetupRate();
+  renderPreviousStore();updateSetupRate();setupReadout();
 }
 const acctStartButton=mk("button","wide dim","店舗を選ぶ");acctStartButton.id="stAccount";
 const acctStartInfo=mk("div","hint");acctStartInfo.id="stAccountInfo";
@@ -1974,7 +2007,7 @@ function askNum(title,init,cb){el("kpTitle").textContent=title;kpVal=(init==null
 /* ---------- 記録 ---------- */
 const SNAP_KEYS=["hit","mode","stage","prevStage","zenchou","realG","lcdG","c3","parallel","parCount","melonLeft","melonApprox","rewardHint","modeHint","revive","rare","ticket","judgeWins","returnHit","pendingReward","melonPhase","modeEra","modeHints","tags","nextMark"];
 function snapshot(c){const o={};[...SNAP_KEYS,...(MACHINES[c.machineId]?.snapKeysExtra||[])].forEach(k=>{if(k==="nextMark"&&!hasFailMark(c))return;o[k]=JSON.parse(JSON.stringify(c[k]===undefined?null:c[k]))});return o}
-// 終了した台では「直前を取り消す」を使わないので、events[].snap を最小形に縮めて容量を空ける
+// 終了した台では「記録を取消」を使わないので、events[].snap を最小形に縮めて容量を空ける
 function stripSnaps(sess){
   if(!sess||!Array.isArray(sess.events))return false;
   let hit=false;
@@ -2049,6 +2082,7 @@ function renderBadges(){
   activeModeHints().forEach(h=>{const mh=mk("div","badge",h.text+(h.span>1?"（〜"+(h.era+h.span-1-(c.modeEra||0)+1)+"回）":""));mh.style.color="var(--ok)";mh.title="区間"+h.era+"から"+h.span+"回";b.append(mh)});
 }
 function renderCounters(){
+  undoLabels();
   const c=S.cur,d=DEF();
   if(!d.ext)document.querySelectorAll("[data-ext]").forEach(e=>{e._restore?.();e.remove()});
   const real=el("cRealG").parentElement,lcd=el("cLcdWrap"),row=real.closest(".cnts"),cycle=el("cC3").parentElement;
@@ -2092,7 +2126,7 @@ function renderMoney(){
   el("mRep").textContent=yen(replayed(m))+"枚";
   stock.textContent=left==null?(linked?"未登録":"—"):yen(linked?acctStockText(c,left):left)+"枚";
   stock.style.color=left<0?"var(--hot)":"";
-  el("bReplay").textContent="再 −"+yen(replayUnitOf(c));
+  el("bReplay").textContent="再 −"+yen(replayUnitOf(c))+"枚";
   const {diff,stale}=midDiff(c);
   el("mCredit").textContent=m.credit==null?"—":yen(m.credit);
   el("mDiff").textContent=diff==null?"—":sgn(diff)+(stale?"※":"");
@@ -2283,6 +2317,7 @@ function drawFoldList(target,session,ordered,shown,make,state,newest,redraw){
 }
 
 function renderLog(){
+  undoLabels();
   if(!logOpen||liveSession!==S.cur.id){liveFolds=foldState();liveSession=S.cur.id}
   const w=el("log"),all=S.cur.events;w.innerHTML="";
   const marks=DEF().hitMarks&&window.PlayStats?.hitMarks?window.PlayStats.hitMarks(all,{...S.cur.setup,startRealG:S.cur.startRealG}):{};
@@ -2325,7 +2360,7 @@ el("bStepUndo").addEventListener("click",()=>{const st=S.cur._steps;if(!st.lengt
   if(n&&typeof n==="object"&&n.autoOp){
     const e=S.cur.events;
     if(e.length&&e[e.length-1].op===n.autoOp){undoLastOp(true)}
-    else{st.push(n);toast((DEF().zenchou&&DEF().zenchou.endLabel||"段階終了")+"の後に別の記録があるので、G数だけは戻せません。「直前を取り消す」で順に戻してください");return}
+    else{st.push(n);toast((DEF().zenchou&&DEF().zenchou.endLabel||"段階終了")+"の後に別の記録があるので、G数だけは戻せません。「記録を取消」で順に戻してください");return}
     n=st.pop();if(n==null){save();render();return}
   }
   if(DEF().vivy&&n&&typeof n==="object"&&n.step===0&&Number.isSafeInteger(n.pt)){if(S.cur.vPt!=null)S.cur.vPt=Math.max(0,S.cur.vPt-n.pt);save();renderCounters();return}
@@ -3004,7 +3039,7 @@ function upgradePending(){
       if(c.rare.melon){c.rare.melon.nPending=0}   // 昇格で🍉の区切り直し
       push("pendingUpgrade","報酬変更："+from+" → "+it,{from,to:it});closeSheet();toast("報酬待ち："+it);
     }));
-    b.append(mk("div","hint","誤入力の訂正は「直前を取り消す」で。変更は🍉の区切りを直します。"));
+    b.append(mk("div","hint","誤入力の訂正は「記録を取消」で。変更は🍉の区切りを直します。"));
   });
 }
 
@@ -3934,7 +3969,7 @@ function editEventIn(sess,id,after){
       save();closeSheet();if(sess===S.cur)render();else renderNote();if(after)after()});
     const del=mk("button","sub","この記録を消す");del.addEventListener("click",()=>{
       const affects=ev.snap||["rare","money","medal","follow","parStart","hitStart","hitEnd","zenchou","zenchouEnd","lcdAdd","revive"].includes(ev.type);
-      if(affects){if(!confirm((sess===S.cur?"この記録は当選・前兆・運命盤・回数などの状態を変えています。行を消しても状態や集計は戻りません（戻すなら「直前を取り消す」）。":"この記録はレア役の回数・お金・当選などに関わります。行を消しても集計は変わりません（集計を直すなら「回数を直す」「お金の履歴を直す」）。")+"それでも消しますか？"))return}
+      if(affects){if(!confirm((sess===S.cur?"この記録は当選・前兆・運命盤・回数などの状態を変えています。行を消しても状態や集計は戻りません（戻すなら「記録を取消」）。":"この記録はレア役の回数・お金・当選などに関わります。行を消しても集計は変わりません（集計を直すなら「回数を直す」「お金の履歴を直す」）。")+"それでも消しますか？"))return}
       sess.events=sess.events.filter(x=>x.id!==id);save();closeSheet();toast("消しました");if(sess===S.cur)render();else renderNote();if(after)after()});
     el("shFoot").append(go,del);
   });
@@ -4378,9 +4413,9 @@ function editableSetupFields(w,d,values){
 }
 function renderSetupFields(){
   el("stFields")._extCleanup?.();
-  const d=MACHINES[pickedMachine||"generic"],w=el("stFields");w.innerHTML="";el("stNumbers").querySelector("[data-setup-field]")?.remove();el("stCycleOptions").replaceChildren();setupVals={};
+  const d=MACHINES[pickedMachine||"generic"],w=el("stFields");w.innerHTML="";el("stCycleOptions").replaceChildren();setupVals={};
   el("stLcdWrap").classList.toggle("hide",d.lcdG===false);
-  const totalNote=d.checker&&!d.vivy?"チェッカーに送るなら開始時も必要（AT込みの累計）":"";el("stTotalHint").textContent=totalNote;el("stTotalHint").classList.toggle("hide",!totalNote);
+  const totalNote=d.checker&&!d.vivy?"チェッカーに送るなら開始時も必要（AT込みの累計）":"";el("stTotalHint").textContent=totalNote;el("stTotalHint").classList.toggle("hide",!totalNote);setupReadout();
   if(d.vivy){setupVals.c3=1;vivySetupUI(true)}
   d.ext?.setupUI?.(RecAPI);
   if(d.setupEditable){editableSetupFields(w,d,setupVals);layoutSetupFields(d);return}
@@ -4417,9 +4452,9 @@ function renderSetupFields(){
 // Move existing controls, retaining their original value listeners.
 function layoutSetupFields(d){
   const w=el("stFields"),c3=w.querySelector('[data-setup-field="c3"]');
-  if(c3){el("stNumbers").append(c3);const opts=c3.querySelector(".cycle-label-options");if(opts){el("stCycleOptions").append(mk("span","","表記"),opts);c3.querySelector(".lbl").classList.remove("cycle-label-row")}}
+  if(c3){w.prepend(c3);const opts=c3.querySelector(".cycle-label-options");if(opts){el("stCycleOptions").append(mk("span","","表記"),opts);c3.querySelector(".lbl").classList.remove("cycle-label-row")}}
   let pair=null;
-  d.setup.filter(f=>f.key!=="c3").forEach(f=>{const box=w.querySelector('[data-setup-field="'+f.key+'"]');if(!box)return;if(f.type!=="num"){pair=null;return}if(pair){const row=mk("div","st-two");pair.before(row);row.append(pair,box);pair=null}else pair=box});
+  d.setup.forEach(f=>{const box=w.querySelector('[data-setup-field="'+f.key+'"]');if(!box)return;if(f.type!=="num"){pair=null;return}if(pair){const row=mk("div","st-two");pair.before(row);row.append(pair,box);pair=null}else pair=box});
   el("scSetup").querySelectorAll(".num").forEach(i=>i.placeholder="未入力");
 }
 function setupMachineSelected(selected){el("stMachine").classList.toggle("hide",selected);el("stSelected").classList.toggle("hide",!selected);el("stSelectedName").textContent="選択中："+el("stMachine").value}
@@ -4427,7 +4462,68 @@ function updateSetupRate(){const v=el("stLend").value.trim();el("stRateValue").t
 el("stMachineChange").addEventListener("click",()=>{setupMachineSelected(false);el("stMachine").focus()});
 el("stRateChange").addEventListener("click",()=>{const open=!el("stRateFields").classList.toggle("hide");el("stRateChange").setAttribute("aria-expanded",String(open))});
 el("stLend").addEventListener("input",updateSetupRate);
-el("stNoteOpen").addEventListener("click",()=>{el("stNote").classList.remove("hide");el("stNoteOpen").classList.add("hide");el("stNote").focus()});
+function setupReadout(){
+  const a=acctStartChoice,value=el("stMedal").value,source=el("handSource");
+  const auto=a&&a.autoMedal!=null&&int(value)===a.autoMedal;
+  source.classList.toggle("inherited",!!auto);
+  source.textContent=auto?"本日の手持ちから自動入力":a?(value?(a.autoMedal==null?"手入力":"手入力・自動入力は"+yen(a.autoMedal)+"枚"):"手持ちを確認してください"):"元から手元にある枚数";
+  const t=el("stTotal").value,n=el("stNote").value.trim();
+  el("moreLabel").textContent=[t?t+"G":"",n?"メモあり":""].filter(Boolean).join(" ／ ")||(el("stTotalHint").classList.contains("hide")?"任意":"チェッカー用");
+}
+function clearSetupIssue(){
+  el("fieldIssue")?.remove();
+  el("scSetup").querySelectorAll('[aria-invalid="true"]').forEach(e=>e.removeAttribute("aria-invalid"));
+}
+function setupIssue(target,text){
+  clearSetupIssue();
+  const node=typeof target==="string"?el(target):target;
+  if(!node)return;
+  const fold=node.closest("details");if(fold)fold.open=true;
+  node.setAttribute("aria-invalid","true");
+  const msg=mk("div","err",text);msg.id="fieldIssue";msg.setAttribute("role","alert");node.after(msg);
+  requestAnimationFrame(()=>node.scrollIntoView({block:"center"}));
+}
+function setupTarget(key){
+  const box=el("scSetup").querySelector('[data-setup-field="'+key+'"]');
+  return box?.querySelector("input")||box||el("stFields");
+}
+function setupChanged(){
+  setupReadout();
+  if(el("fieldIssue")){clearSetupIssue();el("stErr").classList.add("hide")}
+}
+el("scSetup").addEventListener("input",setupChanged);
+el("scSetup").addEventListener("click",e=>{
+  if(e.target.closest("#stMachines,#stFields,#stMachineChange,[data-lend]"))setupChanged();
+});
+el("stStart").addEventListener("click",clearSetupIssue,true);
+function undoLabels(){
+  const c=S.cur;if(!c)return;
+  const step=c._steps?.at(-1),ev=c.events.at(-1);
+  const n=el("bStepUndo"),r=el("bUndo");
+  let label="対象なし",blocked=false;
+  if(step?.autoOp){
+    blocked=ev?.op!==step.autoOp;
+    label=blocked?"記録が先":"自動終了";
+  }else if(typeof step==="number")label="+"+step+"G";
+  else if(step?.step)label="+"+step.step+"G"+(step.pt||step.bPt?"・pt":"");
+  else if(step?.pt||step?.bPt)label="+"+(step.pt||step.bPt)+"pt";
+  else if(step)label=step.k==="lcdG"?"液晶G":step.k==="realG"?"実G":"G変更";
+  n.classList.toggle("needsRecord",blocked);
+  const names=[];
+  if(ev){
+    names.push(ev.text.split("　")[0]);
+    if(ev.op)for(let i=c.events.length-2;i>=0&&c.events[i].op===ev.op;i--)names.push(c.events[i].text.split("　")[0]);
+  }
+  function title(btn,action,target){
+    const info=action+" "+target;
+    if(btn.getAttribute("aria-label")===info)return;
+    btn.replaceChildren(mk("span","",action),mk("small","",target));
+    btn.setAttribute("aria-label",info);btn.title=info;
+  }
+  title(n,"数値取消",label);
+  title(r,"記録を取消",names.length>1?names.length+"件まとめて":names[0]||"対象なし");
+}
+
 el("scSetup").addEventListener("focusin",e=>{if(!e.target.matches("input,textarea"))return;el("scSetup").classList.add("st-editing");const r=e.target.getBoundingClientRect(),v=window.visualViewport,top=v?.offsetTop||0,bottom=top+(v?.height||innerHeight);if(r.top<top||r.bottom>bottom)e.target.scrollIntoView({block:"center"})});
 el("scSetup").addEventListener("focusout",e=>{if(e.relatedTarget&&el("scSetup").contains(e.relatedTarget)&&e.relatedTarget.matches("input,textarea"))return;el("scSetup").classList.remove("st-editing")});
 new ResizeObserver(entries=>{const height=entries[0].target.getBoundingClientRect().height;if(height)el("scSetup").style.setProperty("--st-start-height",height+"px")}).observe(el("stStartBox"));
@@ -4438,7 +4534,7 @@ function vivySetupUI(active){
 }
 function showSetup(){el("scStock").classList.add("hide");
   vivySetupUI(false);
-  setupMachineSelected(false);el("stRateFields").classList.add("hide");el("stRateChange").setAttribute("aria-expanded","false");el("stNote").classList.toggle("hide",!el("stNote").value);el("stNoteOpen").classList.toggle("hide",!!el("stNote").value);
+  setupMachineSelected(false);el("stRateFields").classList.add("hide");el("stRateChange").setAttribute("aria-expanded","false");el("startExtras").open=false;clearSetupIssue();
   acctStartWithoutStore=false;
   el("scSetup").classList.remove("hide");el("scMain").classList.add("hide");el("scNote").classList.add("hide");
   el("hdTitle").textContent="実戦記録";el("hdSub").classList.add("hide");el("stLend").value=S.settings.lend;el("stShop").value=S.settings.lastShop||"";
@@ -4508,7 +4604,7 @@ function acctRefreshStartDay(){
   if(acctStartChoice&&acctStartChoice.day!==jstDay()){
     acctAutoDeposit();
     const value=el("stMedal").value,manual=int(value)!==acctStartChoice.autoMedal;
-    acctSelectStart(acctStartChoice);if(manual)el("stMedal").value=value;
+    acctSelectStart(acctStartChoice);if(manual)el("stMedal").value=value;setupReadout();
     const e=el("stErr");e.textContent="日付が変わったため、手持ちを更新しました。内容を確認して、もう一度『打ち始める』を押してください";e.classList.remove("hide");return true;
   }
   return false;
@@ -4523,16 +4619,16 @@ el("stStart").addEventListener("click",()=>{
   }
   if(acctRefreshStartDay())return;
   const m=el("stMachine").value.trim(),lend=int(el("stLend").value),e=el("stErr");
-  if(!m){e.textContent="機種名を入れてください";e.classList.remove("hide");return}
-  if(badNum(lend)||!lend||lend<=0){e.textContent="レートは整数で入れてください（例：46、52）";e.classList.remove("hide");el("stRateFields").classList.remove("hide");el("stRateChange").setAttribute("aria-expanded","true");el("stLend").focus();return}
+  if(!m){e.textContent="機種名を入れてください";setupIssue("stMachine",e.textContent);return}
+  if(badNum(lend)||!lend||lend<=0){e.textContent="レートは整数で入れてください（例：46、52）";e.classList.remove("hide");el("stRateFields").classList.remove("hide");el("stRateChange").setAttribute("aria-expanded","true");setupIssue("stLend",e.textContent);el("stLend").focus();return}
   {const bad=["stRealG","stLcdG","stMedal","stStock","stTotal","stExp"].map(id=>{const v=int(el(id).value);return {id,v}}).find(x=>badNum(x.v)||(x.v!=null&&x.v<0&&x.id!=="stExp"));
-   if(bad){const lb=el(bad.id).parentElement.querySelector(".lbl");e.textContent="数字は整数で、0以上にしてください（"+((lb&&lb.textContent)||bad.id).replace(/任意|チェッカーに.*$/,"").trim()+"）";e.classList.remove("hide");return}}
+   if(bad){const lb=el(bad.id).parentElement.querySelector(".lbl");e.textContent="数字は整数で、0以上にしてください（"+((lb&&lb.textContent)||bad.id).replace(/任意|チェッカーに.*$/,"").trim()+"）";setupIssue(bad.id,e.textContent);return}}
   if(!MACHINES.banchobd&&(pickedMachine==="banchobd"||masterMachine({machine:m,mid:pickedMid})?.recDef==="banchobd")){e.textContent="機種の定義を読み込めませんでした";e.classList.remove("hide");return}
   if(!MACHINES.tokyoghoul&&(pickedMachine==="tokyoghoul"||masterMachine({machine:m,mid:pickedMid})?.recDef==="tokyoghoul"||machineKey({machine:m})===machineKey({machine:"東京喰種"}))){e.textContent="機種の定義を読み込めませんでした";e.classList.remove("hide");return}
   const sd=MACHINES[pickedMachine||"generic"],startVals=sd.setupEditable?visibleSetup(sd,setupVals):setupVals;
-  if(sd.kiteiChoices&&!kiteiValid(startVals,"prevCzKiteiCands"))return;
-  {const bad=Object.keys(startVals).find(k=>badNum(startVals[k])||(typeof startVals[k]==="number"&&startVals[k]<0));if(bad){e.textContent="打ち始めの項目は整数で、0以上にしてください";e.classList.remove("hide");return}}
-  if(pickedMachine==="vivy"&&startVals.c3!=null&&startVals.c3<1){e.textContent="周期は1以上で入れてください";e.classList.remove("hide");return}
+  if(sd.kiteiChoices&&!kiteiValid(startVals,"prevCzKiteiCands")){setupIssue(setupTarget("prevCzKiteiG"),"候補を2つ以上選ぶか「1つ」に戻してください");return}
+  {const bad=Object.keys(startVals).find(k=>badNum(startVals[k])||(typeof startVals[k]==="number"&&startVals[k]<0));if(bad){e.textContent="打ち始めの項目は整数で、0以上にしてください";setupIssue(setupTarget(bad),e.textContent);return}}
+  if(pickedMachine==="vivy"&&startVals.c3!=null&&startVals.c3<1){e.textContent="周期は1以上で入れてください";setupIssue(setupTarget("c3"),e.textContent);return}
   if(!pickedMachine){
     const hit=masterMachine({machine:m,mid:pickedMid})?.recDef||Object.keys(MACHINES).find(k=>k!=="generic"&&MACHINES[k]&&machineKey({machine:MACHINES[k].name})===machineKey({machine:m}));
     if(hit&&confirm("「"+m+"」には専用の記録画面があります。そちらで始めますか？")){pickedMachine=hit;renderSetupFields();e.textContent="専用の項目が出ました。内容を確認して、もう一度「打ち始める」を押してください。";e.classList.remove("hide");return}
