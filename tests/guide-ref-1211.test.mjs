@@ -60,10 +60,10 @@ test('入力・保存キー・集計・テンプレ・カードは main と同�
   }
 });
 
-test('NEW欄：12/11の2行を先頭に、8行以内',()=>{
+test('NEW欄：12/12（マージ日、§9-92）の2行を先頭に、8行以内',()=>{
   const news=read('index.html').split('<div class="section-label">NEW</div>')[1].split('</section>')[0];
   const rows=news.match(/<p>.*?<\/p>/g);
   assert.ok(rows.length<=8);
-  assert.match(rows[0],/^<p>12\/11｜<a href="ggo-guide.html">GGO /);
-  assert.match(rows[1],/^<p>12\/11｜<a href="twin2-guide.html">ツインエンジェル2 /);
+  assert.match(rows[0],/^<p>12\/12｜<a href="ggo-guide.html">GGO /);
+  assert.match(rows[1],/^<p>12\/12｜<a href="twin2-guide.html">ツインエンジェル2 /);
 });
