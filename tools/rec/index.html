@@ -466,6 +466,29 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 .hitGroup>summary strong{flex:1;overflow-wrap:anywhere}
 .hitGroup>summary small{font-size:12px;color:var(--label)}
 .big .hitGroup>summary{font-size:19px}
+.n93line,.n93result{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.n93box,.n93more{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow-wrap:anywhere}
+.n93box{padding:13px;white-space:pre-wrap;line-height:1.65}
+.n93more>summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:48px;padding:10px 12px;cursor:pointer;list-style:none}
+.n93more>summary:after{content:'＋';color:var(--accent)}
+.n93more[open]>summary:after{content:'−'}
+.n93more[open]{padding-bottom:10px}
+.n93more>div,.n93more>p{margin:0 12px}
+.n93more>button.wide{width:calc(100% - 24px);margin:5px 12px;color:var(--ink)}
+.n93more>button.danger93{color:#ffaca0;margin-top:16px}
+.n93more small,.n93box small,.n93line span{color:#c8c1b4;font-size:.9em}
+.n93line{border-top:1px solid var(--line);padding:8px 0;font-variant-numeric:tabular-nums}
+.n93result{font-size:1.14em;font-weight:bold;margin-bottom:6px}
+.sess>summary.n93sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center;line-height:1.35}
+.n93sum b,.n93sum span{overflow-wrap:anywhere}
+.sess .n93sum .pl{font:700 15px system-ui;text-align:right}
+.n93sum small{color:#c7c0b2;font-size:13px;overflow-wrap:anywhere}
+.n93sum em{font-style:normal;color:#f0c978;text-align:right;font-size:14px}
+.n93sum em:after{content:' ▾'}
+.sess[open] .n93sum em:after{content:' ▴'}
+.n93sum .extra93{grid-column:1/-1}
+.n93memo{white-space:pre-wrap;overflow-wrap:anywhere}
+.rhpage.big :is(.n93box,.n93more){font-size:20px}
 </style>
 </head>
 <body>
@@ -544,11 +567,11 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
   <section id="scHanbetsu" class="hide" aria-label="設定判別まとめ"></section>
   <section id="scNote" class="hide">
     <div style="display:flex;gap:6px;margin-top:4px"><button class="wide" id="nEntryAdd" style="margin:0;background:var(--accent);border-color:var(--accent);color:#1A1509;font-weight:700">＋収支を登録</button><button class="wide dim" id="nStock" style="margin:0;flex:0 0 132px">店舗・貯玉管理</button></div>
-    <div id="nSum"></div>
-    <div style="display:flex;gap:6px;margin-top:12px"><button class="wide" id="nExpText" style="margin:0">テキスト</button><button class="wide" id="nExpJson" style="margin:0">JSON</button><button class="wide" id="nDl" style="margin:0">保存</button></div>
-    <div style="display:flex;gap:6px;margin-top:6px"><button class="wide" id="nExpNote" style="margin:0">振り返りノート用</button><button class="wide" id="nDlNote" style="margin:0">同・保存</button></div>
+    <div id="nSum"></div><details class="n93more" id="n93export"><summary>書き出し・取り込み</summary>
+    <div style="display:flex;gap:6px;margin-top:12px"><button class="wide" id="nExpText" style="margin:0">テキスト</button><button class="wide" id="nExpJson" style="margin:0">JSON</button><button class="wide" id="nDl" style="margin:0">一括保存</button></div>
+    <div style="display:flex;gap:6px;margin-top:6px"><button class="wide" id="nExpNote" style="margin:0">振り返りノート用</button><button class="wide" id="nDlNote" style="margin:0">全台を保存</button></div>
     <button class="wide dim" id="nImpOpen">JSONを取り込む</button>
-    <div id="nList"></div>
+    </details><div id="nList"></div>
   </section>
   <section id="scStock" class="hide"></section>
 </div>
@@ -4111,6 +4134,48 @@ function closeReader(){
   origin?.focus({preventScroll:true});window.scrollTo(0,scroll);requestAnimationFrame(()=>{if(!activeReader)history.scrollRestoration=restore});
 }
 window.addEventListener("popstate",()=>{if(activeReader)closeReader()});
+function n93Start(s,d){
+  const box=mk("details","n93more"),sum=mk("summary"),setup=s.setup||{},raw=s.startNote||"";
+  const setupNote=(d.setup||[]).filter(f=>f.optionLabels?.[setup[f.key]]!=="不明"&&f.key!=="c3"&&f.key!=="melon"&&setup[f.key]!=null&&(setup[f.key]!=="不明"||f.optionLabels?.[setup[f.key]]!=null)).map(f=>f.label.replace(/（.*?）/,"")+"："+(f.optionLabels?.[setup[f.key]]??setup[f.key]));
+  const prefix=setupNote.join("　"),match=prefix&&(raw===prefix||raw.startsWith(prefix+"　"));
+  sum.append(mk("b","",match?"着席情報":"開始メモ"));
+  if(match){
+    const hint=[setup.prevCzTrig,setup.prevCzKiteiG!=null?setup.prevCzKiteiG+"G":null].filter(Boolean);
+    sum.append(mk("small","",hint.length?"前回CZ "+hint.join(" "):setupNote[0].split("：").slice(1).join("：")));
+  }else sum.append(mk("small","","原文を見る"));
+  box.append(sum);
+  if(match)for(const item of setupNote){
+    const i=item.indexOf("：");
+    box.append(n93Line(item.slice(0,i),item.slice(i+1)));
+  }
+  const memo=match?raw.slice(prefix.length+1):raw;
+  if(memo)box.append(mk("p","n93memo",memo));
+  return box;
+}
+function n93Line(k,v){
+  const row=mk("div","n93line");row.append(mk("span","",k),mk("b","",v));return row;
+}
+function n93End(s,d,footer){
+  const box=mk("div","n93box"),p=profit(s);
+  if(p){
+    const result=mk("div","n93result");
+    for(const [k,v,u] of [["差枚",p.medalDiff,"枚"],["収支",p.yen,"円"]]){
+      const value=mk("span","",k+" "+sgn(v)+u);value.style.color=v>=0?"var(--ok)":"var(--hot)";result.append(value);
+    }
+    box.append(result);
+  }
+  if(s.endAt)box.append(n93Line(hm(s.endAt)+" 終了",s.endNote||"ヤメ"),n93Line("実ゲーム数",(s.realG??"―")+"G"));
+  if(s.endAt&&d.lcdG)box.append(n93Line("液晶ゲーム数",(s.lcdG??"―")+"G"));
+  const rest=footer;
+  if(rest.length)box.append(mk("div","",rest.join("\n")));
+  if(p){
+    box.append(n93Line("投資（"+p.lend+"枚貸し）",yen(p.cash)+"円 ・ "+p.bought+"枚"));
+    if(s.expected!=null)box.append(n93Line("想定期待値との差",sgn(p.yen-expectedTotal(s))+"円"));
+    if(balance(s.money))box.append(n93Line("残高",yen(balance(s.money))+"円"));
+    box.append(n93Line("再プレイ",p.replay+"枚"),n93Line("終了時の持ち",s.money.endMedal+"枚"));
+  }
+  return box;
+}
 function readHistory(s,origin){
   const folds=foldState();
   if(activeReader)return;
@@ -4150,11 +4215,11 @@ function readHistory(s,origin){
   panel.onkeydown=e=>{if(e.key==="Escape")back.click()};
   bar.append(back,mk("strong","",s.machine),size);top.append(bar,cols);
   control.append(count,filter);body.append(top,info);
-  if(s.startNote)body.append(mk("div","rhinfo","開始メモ　"+s.startNote));
+  if(s.startNote)body.append(n93Start(s,d));
   if(s.expected!=null)body.append(mk("div","rhinfo","想定期待値 "+sgn(s.expected)+"円"+((s.follow&&s.follow.length)?"　＋フォロー "+s.follow.map(f=>sgn(f.amount)+(f.note?"（"+f.note+"）":"")).join(" ")+"　合計 "+sgn(expectedTotal(s))+"円":"")));
   body.append(control,options,list);
-  const footer=sessionFooter(s,d);
-  if(footer.length)body.append(mk("div","rhinfo",footer.join("\n")));
+  const footer=sessionFooter(s);
+  if((s.endAt||footer.length||profit(s)))body.append(n93End(s,d,footer));
   draw();panel.append(body);
   activeReader={panel,origin,scroll:window.scrollY,restore:history.scrollRestoration};
   history.scrollRestoration="manual";
@@ -4163,16 +4228,37 @@ function readHistory(s,origin){
   document.body.append(panel);back.focus({preventScroll:true});
 }
 
-function sessionFooter(s,d){
+function sessionFooter(s){
   const L=[];
-  if(s.endAt)L.push(hm(s.endAt)+"  "+gsText({realG:s.realG,lcdG:s.lcdG},d)+"  "+(s.endNote||"ヤメ"));
   if(s.revive)L.push("SHOW TIME復活 "+s.revive+"回");
   if(s.modeHints&&s.modeHints.length)L.push("モード示唆："+s.modeHints.map(h=>h.text+"（区間"+h.era+(h.span>1?"〜"+(h.era+h.span-1):"")+"）").join("、"));
   if(s.rare&&s.rare.melon&&(s.rare.melon.nMission||s.rare.melon.nPending))L.push("🍉 ミッション中 "+(s.rare.melon.nMission||0)+"回／報酬待ち中 "+(s.rare.melon.nPending||0)+"回（終了時点）");
   if(s.totalStart!=null&&s.totalEnd!=null)L.push("台の総回転数 "+s.totalStart+"→"+s.totalEnd+"（"+(s.totalEnd-s.totalStart)+"G）");
-  const p=profit(s);
-  if(p){L.push("────────");L.push("投資 "+yen(p.cash)+"円（"+p.lend+"枚貸し＝"+p.bought+"枚）"+(balance(s.money)?"／残高 "+yen(balance(s.money))+"円":""));L.push("再プレイ "+p.replay+"枚 ／ 終了 持 "+(s.money.endMedal||0)+"枚");L.push("差枚 "+sgn(p.medalDiff)+"枚 ／ 収支 "+sgn(p.yen)+"円"+(s.expected!=null?"（想定期待値 "+sgn(expectedTotal(s))+"円 ／ 差 "+sgn(p.yen-expectedTotal(s))+"円）":""))}
   return L;
+}
+function noteCard(s){
+    const p=profit(s),d=mk("details","sess"),sm=mk("summary","n93sum");
+    const pl=mk("span","pl",p?sgn(p.yen)+"円":"未確定");
+    if(p)pl.style.color=p.yen>=0?"var(--ok)":"var(--hot)";
+    sm.append(mk("b","",s.machine),pl,mk("small","",hm(s.startAt)+"　"+(s.shop||"店舗未入力")),mk("em","",s.dai?s.dai+"番":"台番なし"));
+    const extra=[machineMark(s),entryOfSession(s)?"簡易収支あり":""].filter(Boolean).join(" ");
+    if(extra)sm.append(mk("small","extra93",extra));
+    const edit=mk("details","n93more");edit.append(mk("summary","","修正・削除"));
+    const bd=mk("div","body");
+    const view=mk("button","rhopen","履歴を大きく見る　›");
+    view.onclick=()=>readHistory(s,view);
+    const ops=mk("div","ops");bd.append(mk("div","rhsum",recap(s)),view,ops);
+    if(s.endAt){const one=mk("button","wide","この台をノート用に保存");one.addEventListener("click",()=>dlJson(toEnvelope(s),"kadonote-"+hm(s.startAt).replace(":","")+".json"));ops.append(one)}
+    const hs=mk("button","wide",MACHINES[s.machineId]?.hanbetsuScreen?"設定判別まとめ":"設定示唆のまとめ");hs.addEventListener("click",()=>MACHINES[s.machineId]?.hanbetsuScreen?showHanbetsu(s):showHintSummary(s));ops.append(hs);
+    const ed1=mk("button","wide dim","打ち始め・終了の情報を直す");ed1.addEventListener("click",()=>editInfo(s,renderNote));edit.append(ed1);
+    const ed2=mk("button","wide dim","お金の履歴を直す");ed2.addEventListener("click",()=>editMoney(s,renderNote));edit.append(ed2);
+    const ed3=mk("button","wide dim","記録の修正・削除");ed3.addEventListener("click",()=>editLogs(s));edit.append(ed3);
+    if(s.endAt&&(MACHINES[s.machineId]||{}).checker&&!MACHINES[s.machineId].checker.noSend){const ck=mk("button","wide","設定判別チェッカーへ送る");ck.style.color="var(--accent)";ck.addEventListener("click",()=>sendToChecker(s));ops.append(ck)}
+    if(MACHINES[s.machineId]?.checker?.noSend){const ck=MACHINES[s.machineId].checker,open=mk("button","wide",ck.name+"を開く");open.addEventListener("click",()=>window.open(ck.url,"_blank"));ops.append(open)}
+    const del=mk("button","wide dim","この記録を削除");del.addEventListener("click",()=>{if(!confirm("削除しますか？"))return;S.entries.forEach(e=>{if(e.linkedSessionId===s.id)e.linkedSessionId=null});S.sessions=S.sessions.filter(x=>x.id!==s.id);save();renderNote()});del.classList.add("danger93");edit.append(del);
+
+    bd.append(edit);
+    d.append(sm,bd);return d;
 }
 function renderNote(){
   renderSummary();const w=el("nList");w.innerHTML="";const days=noteDays(false,true);
@@ -4183,22 +4269,8 @@ function renderNote(){
     const sn=stockNote(t);if(sn)h.append(mk("div","c",sn));
     const v=mk("div","v",sgn(t.act)+"円");v.style.color=t.act>=0?"var(--ok)":"var(--hot)";h.append(v);w.append(h);
     g.sess.slice().reverse().forEach(s=>{
-    const p=profit(s),d=mk("details","sess"),sm=mk("summary");sm.append(mk("span","sm",hm(s.startAt)),mk("span","sn",s.machine+((s.shop||s.dai)?"　"+[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" "):"")),mk("small","sm",machineMark(s)));
-    if(entryOfSession(s))sm.append(mk("span","sm","簡易収支あり"));
-    if(p){const pl=mk("span","pl",sgn(p.yen));pl.style.color=p.yen>=0?"var(--ok)":"var(--hot)";sm.append(pl)}
-    const bd=mk("div","body");
-    const view=mk("button","rhopen","履歴を大きく見る　›");
-    view.onclick=()=>readHistory(s,view);
-    const ops=mk("div","ops");bd.append(mk("div","rhsum",recap(s)),view,ops);
-    if(s.endAt){const one=mk("button","wide","この台をノート用に保存");one.addEventListener("click",()=>dlJson(toEnvelope(s),"kadonote-"+hm(s.startAt).replace(":","")+".json"));ops.append(one)}
-    const hs=mk("button","wide",MACHINES[s.machineId]?.hanbetsuScreen?"設定判別まとめ":"設定示唆のまとめ");hs.addEventListener("click",()=>MACHINES[s.machineId]?.hanbetsuScreen?showHanbetsu(s):showHintSummary(s));ops.append(hs);
-    const ed1=mk("button","wide dim","打ち始め・終了の情報を直す");ed1.addEventListener("click",()=>editInfo(s,renderNote));ops.append(ed1);
-    const ed2=mk("button","wide dim","お金の履歴を直す");ed2.addEventListener("click",()=>editMoney(s,renderNote));ops.append(ed2);
-    const ed3=mk("button","wide dim","記録の修正・削除");ed3.addEventListener("click",()=>editLogs(s));ops.append(ed3);
-    if(s.endAt&&(MACHINES[s.machineId]||{}).checker&&!MACHINES[s.machineId].checker.noSend){const ck=mk("button","wide","設定判別チェッカーへ送る");ck.style.color="var(--accent)";ck.addEventListener("click",()=>sendToChecker(s));ops.append(ck)}
-    if(MACHINES[s.machineId]?.checker?.noSend){const ck=MACHINES[s.machineId].checker,open=mk("button","wide",ck.name+"を開く");open.addEventListener("click",()=>window.open(ck.url,"_blank"));ops.append(open)}
-    const del=mk("button","wide dim","この記録を削除");del.addEventListener("click",()=>{if(!confirm("削除しますか？"))return;S.entries.forEach(e=>{if(e.linkedSessionId===s.id)e.linkedSessionId=null});S.sessions=S.sessions.filter(x=>x.id!==s.id);save();renderNote()});bd.append(del);
-    d.append(sm,bd);w.append(d);
+    w.append(noteCard(s));
+
     });
     g.ents.forEach(e=>w.append(entryRow(e)));
   });
