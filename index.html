@@ -12,28 +12,27 @@
 <meta property="og:description" content="スロット稼働ノートは、パチスロ・パチンコ実戦を記録、計算、検証するための無料パチスロ・パチンコ実戦ツール集です。端末内保存を中心に、実戦中の判断と振り返りを補助します。">
 <meta property="og:url" content="https://slot-tools.jp/">
 <style>
-body{background:#0d0d0f;color:#e8e4d9;font-family:'Hiragino Kaku Gothic ProN',sans-serif;margin:0;padding:0;}
-header{background:linear-gradient(135deg,#1a1008,#0d0d0f);border-bottom:1px solid #c9a84c;padding:20px;text-align:center;}
-header h1{color:#e8c96a;font-size:22px;margin:0;}
-header p{color:#7a7a8a;font-size:13px;margin-top:6px;}
-.container{max-width:480px;margin:0 auto;padding:20px 16px;}
-.section-label{font-size:11px;font-weight:700;color:#c9a84c;letter-spacing:.1em;margin:24px 0 12px;padding-left:8px;border-left:2px solid #c9a84c;}
-.tool-card{background:#1a1a1f;border:1px solid #2e2e38;border-radius:8px;padding:16px;margin-bottom:12px;text-decoration:none;display:block;transition:border-color .2s;}
-.tool-card:hover{border-color:#c9a84c;}
-.tool-card[role="link"]{cursor:pointer;}
-.tool-card h2{color:#e8c96a;font-size:16px;margin:0 0 6px;}
-.tool-card p{color:#7a7a8a;font-size:13px;margin:0;line-height:1.6;}
-.beta-label{display:inline-flex;align-items:center;margin-left:6px;padding:1px 6px;border:1px solid rgba(201,168,76,.5);border-radius:999px;color:#e8c96a;font-size:10px;font-weight:700;vertical-align:middle;}
-.guide-link{display:inline-block;color:#c9a84c;font-size:13px;font-weight:700;margin-top:10px;text-decoration:none;}
-.guide-link:hover{color:#e8c96a;}
-.info-block{background:#1a1a1f;border:1px solid #2e2e38;border-radius:8px;padding:16px;margin-bottom:14px;line-height:1.8;}
-.info-block h2{color:#e8c96a;font-size:16px;margin:0 0 8px;}
-.info-block p{color:#d8d2c6;font-size:14px;margin:0;}
-.info-block a{color:#e8c96a;}
-footer{text-align:center;padding:40px 16px;color:#4a4a5a;font-size:12px;}
-footer nav{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:10px;}
-footer a{color:#7a7a8a;text-decoration:none;}
-footer a:hover{color:#e8c96a;}
+*{box-sizing:border-box}body{margin:0;background:#101114;color:#f6f4eb;font:15px/1.6 system-ui,sans-serif;--gold:#f3ce79;--line:#33363d;--muted:#bcbec8}a{color:inherit;text-decoration:none}svg{width:24px;height:24px;flex:none}[hidden]{display:none!important}
+main,footer{width:min(100% - 32px,960px);margin:auto}header{display:flex;align-items:center;justify-content:space-between;padding:22px 0 12px}h1{display:flex;align-items:center;font-size:clamp(17px,4.8vw,24px);margin:0;gap:6px;letter-spacing:.01em}h1 svg,h2:before,summary,.guide,.info-block a{color:var(--gold)}header>a{font-size:12px;border:1px solid #605339;padding:6px 10px;border-radius:30px;color:var(--gold)}
+.intro{margin:0 0 17px;font-size:13px;color:var(--muted)}
+.intro span{color:var(--gold)}form{display:flex;align-items:center;border:1px solid #67604e;background:#1e2025;border-radius:14px;padding:2px 10px;gap:10px;color:var(--gold)}input,button{font:inherit;color:inherit;background:transparent;border:0}input{width:100%;min-width:0;outline:none;font-size:16px;height:48px;color:white}input::placeholder{color:#b5b6bf;font-size:14px}button{cursor:pointer;min-width:44px;min-height:44px;font-size:14px;padding:0}form:focus-within,a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.shortcuts,.catalog{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.shortcuts{grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0 28px}
+.shortcuts a{--tone:#efc774;position:relative;background:linear-gradient(120deg,#30291e,#212021);border:1px solid #544630;display:grid;padding:16px;gap:2px;border-radius:16px}
+.shortcuts svg{margin-bottom:8px;color:var(--tone);width:26px;height:26px}.shortcuts a:after{content:"↗";position:absolute;right:14px;top:10px;color:var(--tone);font-size:18px}
+.shortcuts a:nth-child(2){--tone:#90dec1;background:linear-gradient(120deg,#19302b,#192223);border-color:#304f45}
+.shortcuts a:nth-child(3){--tone:#9bcaff;background:linear-gradient(120deg,#1a2a40,#1b212c);border-color:#334760}
+.shortcuts a:nth-child(2):after,.shortcuts a:nth-child(3):after{content:"↓"}
+.shortcuts a:nth-child(4){--tone:#d0b5ff;background:linear-gradient(120deg,#2b243a,#231f2b);border-color:#4a3f60}
+.shortcuts b{font-size:17px}.shortcuts small{color:#dadbe0}
+h2{font-size:17px;display:flex;align-items:center;gap:9px;margin:0 0 8px}h2:before{content:"";width:4px;height:16px;background:currentColor;border-radius:3px}
+h2 small{font-size:10px;color:var(--gold);letter-spacing:.1em}
+.news,.tool{display:flex;align-items:center;border-top:1px solid var(--line);gap:12px;overflow-wrap:anywhere}.news{padding:12px 0;font-size:14px;align-items:baseline}time{font:600 14px monospace;color:var(--gold);min-width:46px}
+summary{padding:12px 0;cursor:pointer;font-size:14px}.updates summary{border-block:1px solid var(--line);text-align:center}
+.catalog{gap:22px;margin:26px 0}.catalog section:target h2{color:var(--gold)}@media(min-width:681px){.catalog{grid-template-areas:"records pachi" "records articles" "specific specific";align-items:start}#records{grid-area:records}#pachi{grid-area:pachi}#articles{grid-area:articles}#specific{grid-area:specific;display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#specific h2{grid-column:1/-1}}.group{scroll-margin:16px}.tool>a:first-child{padding:13px 0;flex:1;min-width:0}.tool small{display:block;color:var(--muted);font-size:13px;margin-top:4px}.tool b:after{content:" ›";color:var(--gold)}.guide{font-size:13px;padding:12px 4px}
+.guide:hover,.tool a:hover,.news:hover,footer a:hover{color:var(--gold);text-decoration:underline}.shortcuts a:hover{border-color:var(--tone)}
+.info-block,.about{font-size:14px;color:var(--muted)}.about,footer{border-top:1px solid var(--line)}footer{margin-top:18px;padding:18px 0 36px;color:var(--muted);font-size:13px}footer nav{display:flex;flex-wrap:wrap;gap:10px 16px}footer a{padding:6px 0}#results{margin:18px 0}#status{color:var(--muted);font-size:14px}#results>a{display:inline-block;padding:12px 0;color:var(--gold)}.info-block a{text-decoration:underline}
+@media(max-width:680px){.catalog{grid-template-columns:1fr}.shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 22px}.shortcuts a{padding:12px}.shortcuts b{font-size:16px}.shortcuts small{font-size:12px}.shortcuts svg{width:22px;height:22px;margin-bottom:3px}}
+@media(max-width:355px){main,footer{width:calc(100% - 22px)}.shortcuts a{padding:9px}.shortcuts b{font-size:15px}header>a{padding:5px 7px}h1{gap:2px}}
 </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-QCKV9H0DT1"></script>
@@ -45,114 +44,39 @@ footer a:hover{color:#e8c96a;}
 </script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6389066329814944"
      crossorigin="anonymous"></script>
-</head>
-<body>
-<header>
-  <h1>スロット稼働ノート</h1>
-  <p>パチスロ・パチンコ実戦をサポートする無料ツール集</p>
-</header>
-<div class="container">
-
-  <section class="info-block">
-    <p>パチスロの設定判別や実戦記録、パチンコの期待値計算をスマホで使える無料ツール集です。機種別のカウンターから、稼働ログ、遊タイム実戦ツールまで、目的に合わせて選べます。</p>
-  </section>
-
-  <div class="section-label">NEW</div>
-  <section class="info-block">
-    <p>12/12｜<a href="ggo-guide.html">GGO 設定変更時の初期報酬レベル（Lv4選択率）を参照に追加</a></p>
-    <p>12/12｜<a href="twin2-guide.html">ツインエンジェル2 データカウンタ・マイスロ上の合算の目安にサミー開発ボイスを出典追加</a></p>
-    <p>12/10｜<a href="assaultlily-checker.html">Lアサルトリリィ 開発元公表の示唆（AT・ボーナス終了画面／獲得枚数over／チケット／アイキャッチ）を追加</a></p>
-    <p>12/10｜<a href="twin2-guide.html">ツインエンジェル2 ボーナス後タッチボイスの示唆と表示器上の合算（参考）を追加</a></p>
-    <p>12/10｜<a href="mhsunbreak-guide.html">モンハンサンブレイク 共通ベル後の高確（メーカー回答）を使い方に補足</a></p>
-    <p>12/10｜<a href="vivy-guide.html">Vivy 歌唱演出（変換高確の示唆）を使い方に補足</a></p>
-    <p>12/9｜<a href="banchobd-simple-checker.html">押忍！番長番付 簡易型カウンター（タップで数える）を追加</a></p>
-        <p>12/8｜<a href="banchobd-checker.html">押忍！番長番付 テンプレのキャラ名表記を修正</a></p>
-      </section>
-
-  <div class="section-label">設定判別カウンター</div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='checkers.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='checkers.html';}">
-    <h2>設定判別カウンター（機種を選ぶ）</h2>
-    <p>機種別の設定判別カウンター（スマスロ・AT機）を選べます。タップでカウント、割合表示、テンプレ出力、共有カード画像の生成に対応しています。</p>
-    <a class="guide-link" href="checkers.html" onclick="event.stopPropagation();">機種選択ページへ →</a>
-  </div>
-  <div class="section-label">記事コーナー</div>
-  <a class="tool-card" href="articles.html">
-    <h2>実戦・解析記事の一覧</h2>
-    <p>かのかり引き戻し検証、遊タイム期待値、南国育ちの終了時ボイスなど、無料記事を新しい順に掲載。</p>
-    <span class="guide-link">記事コーナーを見る →</span>
-  </a>
-  <div class="section-label">モンハンサンブレイク</div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='mhsunbreak-next-bz.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='mhsunbreak-next-bz.html';}">
-    <h2>次回BZレベル予測</h2>
-    <p>過去のBZ開始テーブルから、次回のLOW・MID・HI・SPの割合と参考AT当選期待度を確認できます。履歴の変更・比較にも対応。</p>
-    <a class="guide-link" href="mhsunbreak-next-bz.html" onclick="event.stopPropagation();">ツールを開く →</a>
-  </div>
-  <div class="section-label">ジャグラー</div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='juggler-record.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='juggler-record.html';}">
-    <h2>ジャグラー実戦記録・設定推測</h2>
-    <p>ぶどう・ボーナス内訳をタップでカウントし、投資を記録しながら、各設定である可能性を確認できます。入力は端末内にのみ保存します。</p>
-    <a class="guide-link" href="juggler-record.html" onclick="event.stopPropagation();">ツールを開く →</a>
-    <a class="guide-link" href="juggler-guide.html" onclick="event.stopPropagation();">📖 使い方・詳しい説明 →</a>
-  </div>
-  <div class="section-label">パチンコ計算</div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='yutime-v3.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='yutime-v3.html';}">
-    <h2>遊タイム実戦ツール v3 <span class="beta-label">β版</span></h2>
-    <p>パチンコ遊タイム天井狙いの実戦記録・期待値判定ツール。店・台ごとの回転率と実測出玉を貯めて判定を更新できます</p>
-    <a class="guide-link" href="yutime-v3.html" onclick="event.stopPropagation();">ツールを開く →</a>
-  </div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='/yutime-calc.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='/yutime-calc.html';}">
-    <h2>遊タイム期待値計算</h2>
-    <p>機種・現在回転数・回転率を入れるだけで、遊タイム狙いの期待値と時給を計算します。記録機能なしの1画面ツールです。</p>
-    <a class="guide-link" href="/yutime-calc.html" onclick="event.stopPropagation();">ツールを開く →</a>
-  </div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='pachinko-unit-calc.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='pachinko-unit-calc.html';}">
-    <h2>パチンコ回転単価計算ツール</h2>
-    <p>回転率・基準出玉・換算トータル確率・交換率・現金比率から、回転単価、千円期待値、ボーダー、日当を計算します。</p>
-    <a class="guide-link" href="pachinko-unit-calc.html" onclick="event.stopPropagation();">ツールを開く →</a>
-    <a class="guide-link" href="pachi-unit-guide.html" onclick="event.stopPropagation();">📖 使い方・詳しい説明 →</a>
-  </div>
-  <div class="section-label">リコリス・リコイル</div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='/tools/lycoris-map/'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='/tools/lycoris-map/';}">
-    <h2>リコリコ 前兆MAPポイントチェッカー</h2>
-    <p>MAP前兆の色を入れると合計PTと当選期待度を表示。結果は画像でXに共有</p>
-    <a class="guide-link" href="/tools/lycoris-map/" onclick="event.stopPropagation();">ツールを開く →</a>
-  </div>
-  <div class="section-label">実戦ログ</div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='nerai-record.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='nerai-record.html';}">
-    <h2>稼働記録ツール</h2>
-    <p>機種別・狙い方別に入力項目を作り、実戦中の記録と収支を保存します。</p>
-    <a class="guide-link" href="nerai-record.html" onclick="event.stopPropagation();">ツールを開く →</a>
-    <a class="guide-link" href="nerai-guide.html" onclick="event.stopPropagation();">📖 使い方・詳しい説明 →</a>
-  </div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='sf6-record.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='sf6-record.html';}">
-    <h2>Lストリートファイター6 液晶G履歴入力</h2>
-    <p>実G・液晶G・DC加算・前兆・FB結果を、判断ロジックなしで端末内に記録します。</p>
-    <a class="guide-link" href="sf6-record.html" onclick="event.stopPropagation();">ツールを開く →</a>
-  </div>
-  <div class="section-label">L南国育ち SPECIAL</div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='mode-estimator.html?machine=nangoku-sp'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='mode-estimator.html?machine=nangoku-sp';}">
-    <h2>モード推測ツール</h2>
-    <p>起点・初当たりG数・飛翔突入の有無から、滞在モードの推定割合と状態評価を表示します。</p>
-    <a class="guide-link" href="mode-estimator.html?machine=nangoku-sp" onclick="event.stopPropagation();">ツールを開く →</a>
-    <a class="guide-link" href="guide/mode-estimator.html" onclick="event.stopPropagation();">📖 使い方・詳しい説明 →</a>
-  </div>
-  <div class="section-label">北斗の拳 転生の章2</div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='abechi-calc.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='abechi-calc.html';}">
-    <h2>あべしズレ推定ツール</h2>
-    <p>リセット時の不可視加算量を推定し、次に確認すべき判別ゾーンを表示します。</p>
-    <a class="guide-link" href="abechi-calc.html" onclick="event.stopPropagation();">ツールを開く →</a>
-    <a class="guide-link" href="abechi-guide.html" onclick="event.stopPropagation();">📖 使い方・詳しい説明 →</a>
-  </div>
-  <div class="tool-card" role="link" tabindex="0" onclick="location.href='shutter-record.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='shutter-record.html';}">
-    <h2>シャッターなし台記録ツール</h2>
-    <p>896あべし超えの可能性がある台を店舗・台番ごとに記録・管理します。</p>
-    <a class="guide-link" href="shutter-record.html" onclick="event.stopPropagation();">ツールを開く →</a>
-    <a class="guide-link" href="shutter-guide.html" onclick="event.stopPropagation();">📖 使い方・詳しい説明 →</a>
-  </div>
-
-  <section class="info-block">
+</head><body><main id="top">
+<header><h1><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 2h14l2 2v18H4z M8 17v-3m4 3V7m4 10v-6"/></svg>スロット稼働ノート</h1><a href="/">現行版へ</a></header>
+<p class="intro">パチスロ・パチンコの無料実戦ツール集</p>
+<form role="search" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6"/></svg><input id="query" aria-label="機種・ツール・記事を検索" placeholder="機種・ツール・記事を検索" autocomplete="off" enterkeyhint="search"><button type="reset" hidden>クリア</button></form>
+<section id="results" hidden><p id="status" role="status"></p><div id="matches"></div><a href="checkers.html">設定判別の機種一覧へ →</a></section>
+<div id="normal"><nav class="shortcuts" aria-label="目的から探す"><a href="checkers.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20V10h4v10zM10 20V4h4v16zM17 20V7h4v13z"/></svg><b>設定判別</b><small>機種を選んで数える</small></a><a href="#records"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M13 4H4v17h16V11M9 15l1-4 9-9 3 3-9 9z"/></svg><b>稼働記録</b><small>展開と収支を残す</small></a><a href="#pachi"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 2h14v20H5z M8 6h8M9 11h.1M12 11h.1M15 11h.1M9 15h.1M12 15h.1M15 15v3M9 18h.1M12 18h.1"/></svg><b>パチンコ</b><small>遊タイム・回転単価</small></a><a href="articles.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4q5-2 10 1 5-3 10-1v16q-5-2-10 1-5-3-10-1zM12 5v16M5 9h4m6 0h4M5 13h4m6 0h4"/></svg><b>実戦・解析記事</b><small>検証結果を読む</small></a></nav>
+<section class="updates"><h2>更新情報 <small>NEW</small></h2><a class="news" href="ggo-guide.html"><time>12/12</time><span>ガンゲイルオンライン 設定変更時の初期報酬レベル（Lv4選択率）を参照に追加</span></a>
+<a class="news" href="twin2-guide.html"><time>12/12</time><span>スマスロ 快盗天使ツインエンジェル2 データカウンタ・マイスロ上の合算の目安にサミー開発ボイスを出典追加</span></a>
+<details><summary>ほかの更新を見る（6件）</summary><a class="news" href="assaultlily-checker.html"><time>12/10</time><span>Lアサルトリリィ 開発元公表の示唆（AT・ボーナス終了画面／獲得枚数over／チケット／アイキャッチ）を追加</span></a>
+<a class="news" href="twin2-guide.html"><time>12/10</time><span>スマスロ 快盗天使ツインエンジェル2 ボーナス後タッチボイスの示唆と表示器上の合算（参考）を追加</span></a>
+<a class="news" href="mhsunbreak-guide.html"><time>12/10</time><span>モンスターハンターライズ：サンブレイク 共通ベル後の高確（メーカー回答）を使い方に補足</span></a>
+<a class="news" href="vivy-guide.html"><time>12/10</time><span>ViVY 歌唱演出（変換高確の示唆）を使い方に補足</span></a>
+<a class="news" href="banchobd-simple-checker.html"><time>12/9</time><span>押忍！番長番付 簡易型カウンター（タップで数える）を追加</span></a>
+<a class="news" href="banchobd-checker.html"><time>12/8</time><span>押忍！番長番付 テンプレのキャラ名表記を修正</span></a>
+</details></section>
+<div class="catalog"><section class="group" id="records"><h2>稼働記録</h2><div class="tool"><a href="nerai-record.html"><b>稼働記録ツール</b><small>機種別・狙い方別に入力項目を作り、実戦中の記録と収支を保存します。</small></a><a class="guide" href="nerai-guide.html">使い方</a></div>
+<div class="tool"><a href="juggler-record.html"><b>ジャグラー実戦記録・設定推測</b><small>ぶどう・ボーナス内訳をタップでカウントし、投資を記録しながら、各設定である可能性を確認できます。入力は端末内にのみ保存します。</small></a><a class="guide" href="juggler-guide.html">使い方</a></div>
+<div class="tool"><a href="sf6-record.html"><b>ストリートファイター6 液晶G履歴入力</b><small>実G・液晶G・DC加算・前兆・FB結果を、判断ロジックなしで端末内に記録します。</small></a></div>
+<div class="tool"><a href="shutter-record.html"><b>北斗の拳 転生の章2｜シャッターなし台記録</b><small>896あべし超えの可能性がある台を店舗・台番ごとに記録・管理します。</small></a><a class="guide" href="shutter-guide.html">使い方</a></div>
+<div class="tool"><a href="yutime-v3.html"><b>遊タイム実戦ツール v3 β版</b><small>パチンコ遊タイム天井狙いの実戦記録・期待値判定ツール。店・台ごとの回転率と実測出玉を貯めて判定を更新できます</small></a></div>
+</section><section class="group" id="pachi"><h2>パチンコ</h2><div class="tool"><a href="/yutime-calc.html"><b>遊タイム期待値計算</b><small>機種・現在回転数・回転率を入れるだけで、遊タイム狙いの期待値と時給を計算します。記録機能なしの1画面ツールです。</small></a></div>
+<div class="tool"><a href="yutime-v3.html"><b>遊タイム実戦ツール v3 β版</b><small>パチンコ遊タイム天井狙いの実戦記録・期待値判定ツール。店・台ごとの回転率と実測出玉を貯めて判定を更新できます</small></a></div>
+<div class="tool"><a href="pachinko-unit-calc.html"><b>パチンコ回転単価計算ツール</b><small>回転率・基準出玉・換算トータル確率・交換率・現金比率から、回転単価、千円期待値、ボーダー、日当を計算します。</small></a><a class="guide" href="pachi-unit-guide.html">使い方</a></div>
+</section><section class="group" id="specific"><h2>設定判別・機種別ツール</h2><div class="tool"><a href="checkers.html"><b>設定判別カウンター（機種を選ぶ）</b><small>機種別の設定判別カウンター（スマスロ・AT機）を選べます。タップでカウント、割合表示、テンプレ出力、共有カード画像の生成に対応しています。</small></a></div>
+<div class="tool"><a href="mhsunbreak-next-bz.html"><b>モンスターハンターライズ：サンブレイク｜次回BZレベル予測</b><small>過去のBZ開始テーブルから、次回のLOW・MID・HI・SPの割合と参考AT当選期待度を確認できます。履歴の変更・比較にも対応。</small></a></div>
+<div class="tool"><a href="/tools/lycoris-map/"><b>リコリス・リコイル｜前兆MAPポイントチェッカー</b><small>MAP前兆の色を入れると合計PTと当選期待度を表示。結果は画像でXに共有</small></a></div>
+<div class="tool"><a href="mode-estimator.html?machine=nangoku-sp"><b>南国育ち SPECIAL｜モード推測</b><small>起点・初当たりG数・飛翔突入の有無から、滞在モードの推定割合と状態評価を表示します。</small></a><a class="guide" href="guide/mode-estimator.html">使い方</a></div>
+<div class="tool"><a href="abechi-calc.html"><b>北斗の拳 転生の章2｜あべしズレ推定</b><small>リセット時の不可視加算量を推定し、次に確認すべき判別ゾーンを表示します。</small></a><a class="guide" href="abechi-guide.html">使い方</a></div>
+</section><section class="group" id="articles"><h2>読みもの</h2><div class="tool"><a href="articles.html"><b>実戦・解析記事の一覧</b><small>「彼女、お借りします」の引き戻し検証、遊タイム期待値、南国育ち SPECIALの終了時ボイスなど、無料記事を新しい順に掲載。</small></a></div>
+</section></div>
+<details class="about"><summary>初めての方へ・サイトの使い方</summary>  <section class="info-block">
     <h2>このサイトでできること</h2>
-    <p>パチスロでは機種別の設定判別カウンターや示唆確認、打ち始めから収支まで残せる稼働記録ツールを使えます。パチンコでは回転単価の計算、遊タイムの期待値計算、店・台ごとの実戦記録に対応。南国育ちSPECIALのモード推測やリコリコの前兆MAPなど、機種に特化した補助ツールも公開しています。</p>
+    <p>パチスロでは機種別の設定判別カウンターや示唆確認、打ち始めから収支まで残せる稼働記録ツールを使えます。パチンコでは回転単価の計算、遊タイムの期待値計算、店・台ごとの実戦記録に対応。南国育ち SPECIALのモード推測やリコリス・リコイルの前兆MAPなど、機種に特化した補助ツールも公開しています。</p>
   </section>
   <section class="info-block">
     <h2>攻略サイト・記録アプリとの違い</h2>
@@ -166,8 +90,8 @@ footer a:hover{color:#e8c96a;}
     <p>遊タイム狙いで店や台の記録も残したい → <a href="yutime-v3.html">遊タイム実戦ツール v3（β版）</a></p>
     <p>回転単価を調べたい → <a href="pachinko-unit-calc.html">パチンコ回転単価計算ツール</a></p>
   </section>
-</div>
-<footer>
+</details>
+</div><a class="guide" href="#top">↑ ページの先頭へ</a></main><footer>
   <p>&copy; 2026 slot-tools.jp</p>
   <nav>
     <a href="/about.html">運営者情報</a>
@@ -177,5 +101,63 @@ footer a:hover{color:#e8c96a;}
       <a href="/partner.html">広告掲載・提携について</a>
   </nav>
 </footer>
-</body>
-</html>
+<script src="js/directory.js?v=20261212a"></script>
+<script>
+const one=s=>document.querySelector(s),form=one('form'),q=one('#query'),matches=one('#matches');
+const entries=[];
+function add(row,terms){
+ const href=row.querySelector('a').href,prev=entries.find(x=>x.href===href);
+ if(prev)prev.terms+=' '+terms;else entries.push({row,terms,href});
+}
+for(const row of document.querySelectorAll('.catalog .tool')){
+ const group=row.closest('section').id;
+ add(row,(group==='records'?'稼働記録 ':group==='pachi'?'パチンコ ':'')+row.innerText);
+}
+function machine(name,href,guide,kind='設定判別カウンター',extra=''){
+ const row=document.createElement('div'),link=document.createElement('a'),label=document.createElement('b'),sub=document.createElement('small');
+ row.className='tool';link.href=href;label.textContent=name;sub.textContent=kind;link.append(label,sub);row.append(link);
+ if(/^[a-z0-9-]+[.]html$/i.test(guide||'')){
+  const help=document.createElement('a');help.className='guide';help.href=guide;help.textContent='使い方';row.append(help);
+ }
+ add(row,name+' '+kind+' '+extra);
+}
+
+let loading=true,failed=false,articleError=false,articleLoading=true;
+fetch('articles.html',{signal:window.AbortSignal?.timeout?.(8000)}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(html=>{
+ const doc=new DOMParser().parseFromString(html,'text/html');
+ for(const item of doc.querySelectorAll('a.story')){
+  const url=item.getAttribute('href');
+  if(!/^[a-z0-9-]+[.]html$/i.test(url))continue;
+  machine(item.querySelector('h2').textContent,url,null,'記事 · '+item.dataset.item,item.textContent);
+ }
+}).catch(()=>articleError=true).finally(()=>{articleLoading=false;run()});
+function run(){
+ const terms=searchTerms(q),active=terms.length>0;
+ one('#results').hidden=!active;one('#normal').hidden=active;form.querySelector('button').hidden=!q.value;matches.replaceChildren();
+ if(!active)return;
+ const secondary=[];
+ for(const e of entries){
+ const keys=searchable(e.terms);
+ if(!terms.every(t=>keys.includes(t)))continue;
+ const result=e.row.cloneNode(true);
+ if(e.href.endsWith('/articles.html')&&!terms.some(t=>t.includes('記事')))secondary.push(result);
+ else matches.append(result);
+ }
+ matches.append(...secondary);
+ const n=matches.children.length;
+ one('#status').textContent=(n?n+'件見つかりました':loading||articleLoading?'検索中…':'該当なし。短い機種名でも試せます。')+(failed?' 機種検索は読み込めませんでした。下の一覧をご利用ください。':'')+(articleError?' 記事の検索は利用できません。':'');
+}
+form.hidden=false;q.oninput=run;form.onreset=()=>{q.value='';run();q.focus()};form.onsubmit=e=>{e.preventDefault();run();q.blur()};window.addEventListener('pageshow',run);
+fetch('checkers.html',{signal:window.AbortSignal?.timeout?.(8000)}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(html=>{
+ const doc=new DOMParser().parseFromString(html,'text/html');
+ for(const item of doc.querySelectorAll('.checker-main')){
+ const href=item.getAttribute('href'),name=item.textContent.trim();
+ if(!/^[a-z0-9-]+-checker\.html$/i.test(href)||href.includes('-test-'))continue;
+ const help=item.closest('.checker-row')?.querySelector('.checker-guide')?.getAttribute('href');
+ machine(name,href,help);
+ const quick=item.closest('.checker-row')?.querySelector('.simple')?.getAttribute('href');
+ if(quick==='banchobd-simple-checker.html')machine(name,quick,null,'簡易型カウンター');
+ }
+ if(!doc.querySelector('.checker-main'))throw Error();
+}).catch(()=>failed=true).finally(()=>{loading=false;run()});
+</script></body></html>
