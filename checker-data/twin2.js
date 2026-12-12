@@ -12,7 +12,8 @@
     [3,262.1,425.6,162.2,'101.3〜102.8%'],[4,253.0,344.9,146.0,'105.0〜106.6%'],
     [5,248.2,337.8,143.1,'107.0〜108.7%'],[6,243.6,331.0,140.3,'109.0〜110.8%']
   ];
-  // データ表示器上のボーナス合算（ちょんぼりすた 2026/12/10）。上の合算とは別の参考表。参照専用。
+  // データカウンタ・マイスロ上のボーナス合算の目安（サミー開発ボイス 2026/12/11、ちょんぼりすた 2026/12/10）。上の合算とは別の参考表。参照専用。
+  const devVoice='https://www.develop-voice.sammy.co.jp/article/sp_twin2/577.html';
   const displayRef=[[1,178.1],[2,174.4],[3,170.9],[4,155.2],[5,152.7],[6,150.1]];
   const rows=[['bb','BB（SBB込み）','SBB・同色BB・異色BBはここに1回'],['mb','MB','ミドルボーナス']];
   // 当選契機。役名は出典の表記。カバン契機はBB以上のためMBには置かない。
@@ -70,9 +71,9 @@
     return css+'<section class="sec"><div class="sec-h">設定別 ボーナス確率・出玉率</div><table class="twin-table"><thead><tr><th scope="col">設定</th><th scope="col">BB</th><th scope="col">MB</th><th scope="col">合算</th><th scope="col">出玉率</th></tr></thead><tbody>'+
        reference.map(([s,b,m,t,p])=>'<tr><th scope="row">'+s+'</th><td>1/'+b.toFixed(1)+'</td><td>1/'+m.toFixed(1)+'</td><td>1/'+t.toFixed(1)+'</td><td>'+p+'</td></tr>').join('')+
        '</tbody></table><p class="hint">BBの数値にはSBBを含みます。ARTは半完走型で、ボーナスの成立から告知・入賞まで間が空くことがあります。ホールの表示器の確率は上の掲載値と同じ条件で比較できないため、回数だけを記録します。</p><p class="hint twin-links">出典：<a href="'+source+'#:~:text=1%2F273.1" target="_blank" rel="noopener">ちょんぼりすた（掲載値）</a> · <a href="'+official+'" target="_blank" rel="noopener">サミー公式製品情報</a></p></section>'+
-       '<section class="sec"><div class="sec-h">参考：データ表示器上のボーナス合算</div><table class="twin-table twin-display"><thead><tr><th scope="col">設定</th><th scope="col">表示器上の合算</th></tr></thead><tbody>'+
+       '<section class="sec"><div class="sec-h">参考：データカウンタ・マイスロ上のボーナス合算</div><table class="twin-table twin-display"><thead><tr><th scope="col">設定</th><th scope="col">合算の目安</th></tr></thead><tbody>'+
        displayRef.map(([s,d])=>'<tr><th scope="row">'+s+'</th><td class="disp">1/'+d.toFixed(1)+'</td></tr>').join('')+
-       '</tbody></table><p class="hint">上の「合算」とは別の数値です。半完走型のARTで、表示器ではボーナスの成立から揃うまでのゲーム数などが入るため、掲載値より低く出ることを考慮した値とされています。表示器の数字と見比べるときだけ使ってください。このカウンターは表示器の確率を計算しません。</p><p class="hint twin-links">出典：<a href="'+source+'" target="_blank" rel="noopener">ちょんぼりすた（2026/12/10更新）</a></p></section>';
+       '</tbody></table><p class="hint">上の「合算」（ボーナス成立ベースの公表値）とは別の数値です。半完走型のARTでは、リプレイなどでボーナスをすぐ揃えられないことがあるため、データカウンタやマイスロ上の合算は重くなります。消化ゲーム数など消化内容で変わる、大まかな目安です。データカウンタ・マイスロの数字と見比べるときだけ使ってください。このカウンターは表示器の確率を計算しません。</p><p class="hint twin-links">出典：<a href="'+devVoice+'" target="_blank" rel="noopener">サミー開発ボイス（2026/12/11）</a> · <a href="'+source+'" target="_blank" rel="noopener">ちょんぼりすた（2026/12/10更新）</a></p></section>';
   }
   function template({S}){
     const observed=trophyCounts(S);
