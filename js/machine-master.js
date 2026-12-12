@@ -100,6 +100,8 @@
     {mid:'p0003',kind:P,name:'eリコリス・リコイル',aliases:['リコリス・リコイル']},
     {mid:'s0079',kind:S,name:'LパチスロゼーガペインETR',aliases:['スマスロゼーガペインETR','ゼーガペインETR'],recDef:'zegapain'},
     {mid:'p0004',kind:P,name:'Pスーパー海物語IN沖縄6',aliases:['スーパー海物語イン沖縄6','P海物語IN沖縄6']},
+    {mid:'s0080',kind:S,name:'アサルトリリィ',aliases:['Lアサルトリリィ','アサルトリリー','アサリリ']},
+    {mid:'s0081',kind:S,name:'快盗天使ツインエンジェル2',aliases:['スマスロ 快盗天使ツインエンジェル2','ツインエンジェル2','ツイン2']},
   ];
 
   // 比べるための形：全角半角・大文字小文字・カタカナひらがな・空白と記号の違いを無視し、頭の「スマスロ」「パチスロ」「L」「S」を外す
@@ -131,5 +133,5 @@
     out.sort((a,b)=>a.r-b.r||a.m.name.length-b.m.name.length);
     return out.slice(0,limit||8).map(x=>x.m);
   }
-  window.MachineMaster=Object.freeze({ver:'2026-11-27',list:Object.freeze(LIST),norm,resolve,search,byMid:mid=>BY_MID.get(mid)||null});
+  window.MachineMaster=Object.freeze({ver:'2026-12-12',list:Object.freeze(LIST),norm,resolve,search,byMid:mid=>BY_MID.get(mid)||null});
 })();
