@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>記事コーナー｜スロット稼働ノート 試作版</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101114;color:#f6f4eb;font:15px/1.6 system-ui,sans-serif;--gold:#f3ce79;--line:#33363d;--muted:#bcbec8;--accent:#d0b5ff}
+a{text-decoration:none;color:inherit}main,footer{width:min(100% - 32px,960px);margin:auto}header,header a,.subnav,.meta,.filters{display:flex;align-items:center;gap:10px}header,.subnav,.meta{justify-content:space-between;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:1px solid var(--line)}header a{font-weight:bold;font-size:16px;gap:6px}header svg{color:var(--gold)}header .back{font-size:13px;font-weight:500;color:var(--gold);padding:6px 10px;border-radius:24px;border:1px solid #66563c}
+h1{font-size:clamp(22px,4vw,29px);margin:21px 0 1px;letter-spacing:.02em}h1:before{content:'';display:inline-block;width:5px;border-radius:5px;height:.85em;background:var(--accent);margin-right:10px}
+.intro{color:var(--muted);font-size:14px;margin:5px 0 18px}
+svg{width:23px;height:23px;flex:none}
+form{display:flex;align-items:center;border:1px solid #57565b;background:#1e2025;border-radius:14px;padding:2px 12px;gap:9px;color:var(--accent)}
+input,button{font:inherit;color:inherit;border:0;background:transparent}input{min-width:0;width:100%;outline:none;height:46px;font-size:16px;color:white}input::placeholder{font-size:14px;color:#b8bbc4}
+button{cursor:pointer;min-height:42px;min-width:44px;padding:0;font-size:14px}form:focus-within,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}.subnav{margin:14px 0 12px;font-size:13px;color:var(--muted)}.subnav a,#empty button{color:var(--gold);text-decoration:underline;text-underline-offset:4px}#count{font-variant-numeric:tabular-nums}
+.filters{flex-wrap:wrap;gap:6px;margin-top:14px}.filters button{border:1px solid #414149;border-radius:22px;padding:0 14px;color:#d7d7df;font-size:13px}
+.filters [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#17141f;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.story,.checker-row{background:#1b1c21;border:1px solid #34363e;border-radius:14px;overflow:hidden;overflow-wrap:anywhere}
+.story{padding:18px;display:flex;flex-direction:column;gap:10px}
+.story h2{font-size:18px;line-height:1.55;margin:0}.story p{font-size:14px;color:#c5c6ce;margin:0}
+.meta{font-size:12px;gap:6px;color:#bfc0cb}.meta b{color:var(--accent);background:#30273f;border-radius:7px;padding:3px 8px}.subject{margin-top:auto;font-weight:600;color:var(--accent);font-size:13px}.subject:after{content:' →';float:right}
+.checker-row{display:flex;align-items:stretch}.checker-main{display:flex;align-items:center;padding:14px;flex:1;min-width:0;font-size:16px;font-weight:650;min-height:66px}
+.checker-guide,.simple{display:flex;justify-content:center;align-items:center;min-width:72px;color:var(--gold);font-size:13px;border-left:1px solid #38383d;background:#23221f}.simple{color:#96dfc2;background:#1d2c28}
+.story:hover,.checker-row:hover{border-color:var(--accent)}.checker-row a:hover{background:#353338}.note,footer{font-size:13px;color:var(--muted)}footer{margin-top:28px;border-top:1px solid var(--line);padding:8px 0 36px}footer nav{display:flex;gap:8px 16px;flex-wrap:wrap}footer a{padding-block:6px}
+@media(max-width:690px){.grid{grid-template-columns:1fr;gap:9px}.story{padding:14px;gap:7px}.story h2{font-size:17px}.checker-main{font-size:15px;padding:11px;min-height:58px}.checker-guide,.simple{min-width:60px}.filters button{padding:0 10px}.filters{gap:5px}}
+@media(max-width:365px){main,footer{width:calc(100% - 22px)}.filters button{font-size:12px;padding:0 7px}header a{font-size:14px}.checker-main{padding:9px}.simple,.checker-guide{min-width:54px}}
+
+#lookup[hidden]+.filters{display:none}
+</style></head><body><main id="top">
+<header><a href="home-test.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 2h14l2 2v18H4z M8 17v-3m4 3V7m4 10v-6"/></svg>スロット稼働ノート</a><a class="back" href="home-test.html">‹ トップ</a></header>
+<h1>記事コーナー</h1><p class="intro">実戦データや考察を探せます。（試作版）</p>
+<form role="search" id="lookup" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6"/></svg><input type="text" aria-label="機種名・キーワードで検索" placeholder="機種名・キーワードで検索" enterkeyhint="search"><button type="reset" hidden>クリア</button></form>
+<div class="filters"><button data-kind="">すべて</button><button data-kind="実戦">実戦</button><button data-kind="期待値">期待値</button><button data-kind="設定示唆">設定示唆</button></div>
+<div class="subnav">新しい順<span id="count" role="status" data-unit="記事"></span></div>
+<div id="empty" hidden>該当する項目がありません。<button type="button">条件をリセット</button></div>
+<div class="grid"><a class="story" href="kanokari-next-big-hints.html" data-item="かのかり / 実戦検証" data-kind-name="実戦"><div class="meta"><b>実戦検証</b><time>2026年11月28日</time></div><h2>次回BIG示唆｜アイキャッチ・セリフ矛盾と成立役</h2><p>青以上アイキャッチの出現場面を比較。セリフと成立役の矛盾候補19記録、次回BIG・REGの実戦結果も検証します。</p><div class="subject">かのかり</div></a>
+<a class="story" href="kanokari-recovery-report.html" data-item="かのかり / 実戦検証" data-kind-name="実戦"><div class="meta"><b>実戦検証</b><time>2026年11月25日</time></div><h2>引き戻し成功率は開始ステージで違う？ 実戦55件</h2><p>街・大学・部屋の開始ステージ、BIG後・REG後、アイキャッチを比較した実戦検証です。</p><div class="subject">かのかり</div></a>
+<a class="story" href="mhsunbreak-at-runout.html" data-item="モンハンサンブレイク / 実戦考察" data-kind-name="実戦"><div class="meta"><b>実戦考察</b><time>2026年10月21日</time></div><h2>ATが6連続で駆け抜けた後の展開</h2><p>盟勇クエスト非当選でAT6連続駆け抜け。その後の当選・失敗や出玉の推移を実戦記録から振り返り、仮説と確認できた事実を分けて考察します。</p><div class="subject">モンハンサンブレイク</div></a>
+<a class="story" href="agnespe-yutime.html" data-item="PA大海物語 With アグネス・ラム PE / 期待値" data-kind-name="期待値"><div class="meta"><b>期待値</b><time>2026年9月</time></div><h2>遊タイムの狙い目と立ち回り</h2><p>回転率や実質出玉の条件別に遊タイム期待値を整理し、狙い目の目安を解説します。</p><div class="subject">PA大海物語 With アグネス・ラム PE</div></a>
+<a class="story" href="nangoku-sp-voice.html" data-item="L南国育ち SPECIAL / 設定示唆" data-kind-name="設定示唆"><div class="meta"><b>設定示唆</b><time>2026年7月</time></div><h2>ボーナス終了時のボイスまとめ</h2><p>終了時ボイスの設定示唆と発生条件、実戦で確認する際の注意点をまとめています。</p><div class="subject">L南国育ち SPECIAL</div></a></div>
+<p class="note">記事中の数値はそれぞれの出典と集計条件をご確認ください。</p><a href="#top">↑ ページの先頭へ</a></main><footer>
+  <p>&copy; 2026 slot-tools.jp</p>
+  <nav>
+    <a href="/about.html">運営者情報</a>
+    <a href="/privacy.html">プライバシーポリシー</a>
+    <a href="/disclaimer.html">免責事項</a>
+    <a href="/contact.html">お問い合わせ</a>
+      <a href="/partner.html">広告掲載・提携について</a>
+  </nav>
+</footer>
+<script src="js/directory-test.js"></script></body></html>
