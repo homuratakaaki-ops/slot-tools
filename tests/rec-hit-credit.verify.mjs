@@ -6,7 +6,7 @@ import {harness,root} from './rec-tokyoghoul.verify.mjs';
 const page='/tools/rec/hit-credit-test.html';
 const source=fs.readFileSync(path.join(root,'tools/rec/index.html'),'utf8');
 const h=await harness({[page]:source},'hit-credit');
-const {ev,button,click,input}=h,results=[];
+const {ev,button,click,input,width}=h,results=[];
 const state=()=>ev('return structuredClone(__rec.S.cur)');
 const grid=label=>button(label,'#gridRows');
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
@@ -26,12 +26,14 @@ try{
     await click('#bUndo');const undone=await state();assert.equal(undone.money.credit,null);assert.equal(undone.hit,null);
   });
   await test('late-replay-keeps-sheet-and-undoes-separately',async()=>{
-    await start('generic');await grid('当選');await button('AT');
+    await start('generic');await width(360);await grid('当選');await button('AT');
     await input('[data-field="cr"]',321);
     await button('再プレイ −46枚を追加（押し忘れ）');
     let c=await state();assert.equal(c.money.replays.length,1);assert.equal(c.money.replays[0].amount,46);assert.equal(c.money.replays[0].late,true);
     assert.equal(c.events.at(-1).late,true);assert.match(c.events.at(-1).text,/押し忘れ分/);
     assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),true);
+    const toastBox=await ev('const t=document.querySelector("#toast"),b=[...document.querySelectorAll("#shBody button")].find(x=>x.textContent==="当選を記録"),a=t.getBoundingClientRect(),r=b.getBoundingClientRect();return {top:a.top,bottom:a.bottom,buttonTop:r.top,buttonBottom:r.bottom,visible:t.classList.contains("above-sheet")}');
+    assert.equal(toastBox.visible,true);assert.ok(toastBox.bottom<=toastBox.buttonTop||toastBox.top>=toastBox.buttonBottom,JSON.stringify(toastBox));
     assert.equal(await ev('return document.querySelector("[data-field=cr]").value'),'321');
     assert.match(await ev('return document.querySelector("#shBody").textContent'),/累計 46枚（1回）/);
     assert.match(await ev('return document.querySelector("#shBody").textContent'),/途中差枚の見込み \+175枚/);
