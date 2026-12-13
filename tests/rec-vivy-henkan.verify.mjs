@@ -19,6 +19,8 @@ try{
     await button('示唆','#gridRows');
     const labels=await ev('return [...document.querySelectorAll("#shBody button")].filter(b=>b.getClientRects().length).slice(0,2).map(b=>b.textContent)');
     assert.deepEqual(labels,['会話演出が出た','変換高確Lv2 移行']);
+    const stages=await ev('return [...document.querySelectorAll("#shBody .opts button")].filter(b=>b.getClientRects().length).map(b=>({h:b.getBoundingClientRect().height,font:parseFloat(getComputedStyle(b).fontSize)}))');
+    assert.ok(stages.length&&stages.every(x=>x.h>=52&&x.h<=64&&x.font>=16),JSON.stringify(stages));
     const box=await ev('const b=[...document.querySelectorAll("#shBody button")].find(x=>x.textContent==="変換高確Lv2 移行"),r=b.getBoundingClientRect();return {w:r.width,h:r.height,left:r.left,right:r.right,scroll:document.documentElement.scrollWidth,font:getComputedStyle(b).fontSize}');
     assert.equal(box.h,52);assert.equal(box.left>=0,true);assert.equal(box.right<=360,true);assert.equal(box.scroll,360);assert.equal(box.font,'16px');
     await button('変換高確Lv2 移行');const c=await state(),event=c.events.at(-1);
