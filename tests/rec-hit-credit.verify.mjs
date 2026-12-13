@@ -18,29 +18,28 @@ async function start(machine){
 }
 try{
   for(const machine of ['generic','tokyoghoul'])await test('hit-credit-'+machine,async()=>{
-    await start(machine);await grid('当選');await button(machine==='generic'?'AT':'AT直撃');
+    await start(machine);await grid('当選');
     const tap=await ev('return [...document.querySelectorAll("#shBody .opts button")].filter(b=>b.getClientRects().length).map(b=>({h:b.getBoundingClientRect().height,font:parseFloat(getComputedStyle(b).fontSize)}))');
     assert.ok(tap.length&&tap.every(x=>x.h>=52&&x.h<=64&&x.font>=16),JSON.stringify(tap));
     assert.match(await ev('return document.querySelector("#shBody").textContent'),/今のクレジット/);
-    await input('[data-field="cr"]',321);await button('当選を記録');
+    if(machine==='generic'){await input('[data-field="cr"]',321);await button('AT');assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),false)}
+    else{await button('AT直撃');await input('[data-field="cr"]',321);await button('当選を記録')}
     const c=await state(),hit=c.events.findLast(e=>e.type==='hitStart');
     assert.equal(hit.cr,321);assert.equal(c.money.credit,321);assert.equal(c.hit.label,'AT');
     await click('#bUndo');const undone=await state();assert.equal(undone.money.credit,null);assert.equal(undone.hit,null);
   });
   await test('late-replay-keeps-sheet-and-undoes-separately',async()=>{
-    await start('generic');await width(360);await grid('当選');await button('AT');
-    await input('[data-field="cr"]',321);
+    await start('generic');await width(360);await grid('当選');await input('[data-field="cr"]',321);
     await button('再プレイ −46枚を追加（押し忘れ）');
     let c=await state();assert.equal(c.money.replays.length,1);assert.equal(c.money.replays[0].amount,46);assert.equal(c.money.replays[0].late,true);
     assert.equal(c.events.at(-1).late,true);assert.match(c.events.at(-1).text,/押し忘れ分/);
     assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),true);
-    const toastBox=await ev('const t=document.querySelector("#toast"),b=[...document.querySelectorAll("#shFoot button")].find(x=>x.textContent==="当選を記録"),a=t.getBoundingClientRect(),r=b.getBoundingClientRect();return {top:a.top,bottom:a.bottom,buttonTop:r.top,buttonBottom:r.bottom,visible:t.classList.contains("above-sheet")}');
+    const toastBox=await ev('const t=document.querySelector("#toast"),b=[...document.querySelectorAll("#shBody .opts button")].find(x=>x.textContent==="AT"),a=t.getBoundingClientRect(),r=b.getBoundingClientRect();return {top:a.top,bottom:a.bottom,buttonTop:r.top,buttonBottom:r.bottom,visible:t.classList.contains("above-sheet")}');
     assert.equal(toastBox.visible,true);assert.ok(toastBox.bottom<=toastBox.buttonTop||toastBox.top>=toastBox.buttonBottom,JSON.stringify(toastBox));
     assert.equal(await ev('return document.querySelector("[data-field=cr]").value'),'321');
     assert.match(await ev('return document.querySelector("#shBody").textContent'),/累計 46枚（1回）/);
     assert.match(await ev('return document.querySelector("#shBody").textContent'),/途中差枚の見込み \+175枚/);
-    await click('#shClose');assert.equal((await state()).money.replays.length,1);
-    await grid('当選');await button('AT');await input('[data-field="cr"]',321);await button('当選を記録');
+    await button('AT');c=await state();assert.equal(c.hit.label,'AT');assert.equal(c.money.credit,321);
     await click('#bUndo');c=await state();assert.equal(c.money.credit,null);assert.equal(c.money.replays.length,1);
     await click('#bUndo');c=await state();assert.equal(c.money.replays.length,0);assert.equal(c.events.some(e=>e.type==='money'),false);
   });
