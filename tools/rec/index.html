@@ -385,12 +385,13 @@ textarea{min-height:80px;resize:vertical}
 #sheet:not(.ed-sheet) .pane,#sheet:not(.ed-sheet) .sh,#sheet:not(.ed-sheet) .sf{background:var(--pop-panel)}
 #sheet:not(.ed-sheet) .more-hint{background:linear-gradient(transparent,var(--pop-panel) 45%)}
 #sheet:not(.ed-sheet) .sh .st{font-size:21px;color:var(--pop-ink)}
-#sheet #shClose{padding:8px 14px;min-width:48px;min-height:44px;font-size:28px;font-weight:400;line-height:1;background:transparent;border-color:transparent;color:var(--pop-sub);flex-shrink:0}
+#sheet #shClose{padding:8px 14px;min-width:48px;min-height:48px;font-size:28px;font-weight:400;line-height:1;background:transparent;border-color:transparent;color:var(--pop-sub);flex-shrink:0}
 #sheet:not(.ed-sheet) .sb .lbl{font-size:16px;font-weight:600;color:var(--pop-sub)}
 #sheet:not(.ed-sheet) .sb .hint{font-size:13px;color:var(--pop-sub)}
 #sheet:not(.ed-sheet) .lbl .hint{font-weight:400;opacity:1}
 #sheet:not(.ed-sheet) .opts button{font-size:clamp(15px,4.4vw,17px);font-weight:700;background:var(--pop-btn);border:1px solid var(--pop-btn-line);color:var(--pop-ink);padding-top:10px;padding-bottom:10px;min-height:44px;line-height:1.2;word-break:keep-all;overflow-wrap:anywhere;position:relative}
 #sheet:not(.ed-sheet) .opts button.q4{font-size:15px}
+#sheet .sb.tap-targets .opts button.q4{font-size:16px}
 #sheet:not(.ed-sheet) .opts button small{font-size:13px;color:var(--pop-sub);opacity:1;font-weight:500;word-break:normal}
 #sheet:not(.ed-sheet) .opts button.pop-num{font-size:23px;font-family:var(--mono)}
 #sheet:not(.ed-sheet) .pop-wrap{display:inline-block}
@@ -1967,9 +1968,13 @@ function numFields(b,defs,sel){
   return (defs||[]).map(def=>{const w=mk("div");w.dataset.numField=def.key;const input=numInput("");input.dataset.field=def.key;if(DEF().vivy)vivyPad(input,def.label);w.append(mk("div","lbl",def.label+"（任意）"),input);b.append(w);
     w._reeval=()=>{const hidden=def.showWhen&&!def.showWhen.in.includes(sel[def.showWhen.key]);w.classList.toggle("hide",!!hidden);if(hidden)input.value=""};w._reeval();return {def,input,w};});
 }
-function hitCreditBox(b){
-  const fields=numFields(b,[{key:"cr",label:"今のクレジット"}],{}),m=S.cur.money;
-  const replaySummary=mk("div","hint"),preview=mk("div","hint"),late=mk("button","wide");late.style.cssText="min-height:52px;font-size:16px";fields[0].input.style.minHeight="52px";
+function hitCreditField(b){
+  const fields=numFields(b,[{key:"cr",label:"今のクレジット"}],{});
+  fields[0].input.style.minHeight="52px";return fields;
+}
+function hitReplayControls(b,fields){
+  const m=S.cur.money,replaySummary=mk("div","hint"),preview=mk("div","hint"),late=mk("button","wide");
+  late.style.cssText="min-height:52px;font-size:16px";
   const hint=mk("div","hint","押しすぎた分は「取り消し」か、メニューの「お金の履歴」で消せます");
   function refresh(){
     const rows=m.replays||[],last=rows.at(-1),unit=replayUnitOf(S.cur);
@@ -1982,8 +1987,9 @@ function hitCreditBox(b){
   }
   fields[0].input.addEventListener("input",refresh);
   late.addEventListener("click",()=>{if(recordReplay(replayUnitOf(S.cur),{late:true}))refresh()});
-  b.append(replaySummary,late,preview,hint);refresh();return fields;
+  b.append(replaySummary,late,preview,hint);refresh();
 }
+function hitCreditBox(b){const fields=hitCreditField(b);hitReplayControls(b,fields);return fields}
 function creditInput(b){return hitCreditBox(b)}
 function readNumFields(fields){const out={};for(const {def,input,w} of fields||[]){if(w.classList.contains("hide"))continue;const v=int(input.value);if(v!==null&&(!Number.isSafeInteger(v)||v<0)){toast(def.label+"は0以上の整数で入れてください");return false}
     if(def.kind==="totalG"&&v!==null){const c=S.cur,prev=c.events.findLast(e=>e.type==="hitEnd"&&e.totalG!=null);if(v<(c.totalStart??0)||v<(prev?.totalG??0)){toast(def.label+"は着席時・前回AT終了以上で入れてください");return false}}out[def.key]=v}return out}
@@ -2560,13 +2566,14 @@ function openHit(){
   if(d.hitWhere)groups.push({key:"where",label:"告知された場所",options:d.hitWhere});
   (d.hitExtraGroups||[]).forEach(g=>groups.push(g));
   let CF=null,KF=null,KP=null,memo;
+  const genericInstant=c.machineId==="generic";
   groupSheet("当選",groups,sel=>{
     const values=readNumFields(CF);if(values===false)return;if(values.cr==null)delete values.cr;
     if(KP&&!KP.box.classList.contains("hide")){if(!kiteiValid(sel,"kiteiCands"))return;if(sel.kiteiG!=null)values.kiteiG=sel.kiteiG;if(sel.kiteiCands)values.kiteiCands=sel.kiteiCands.slice()}
     if(KF&&!KF.w.classList.contains("hide")){const v=int(KF.input.value);if(v!==null){if(!Number.isSafeInteger(v)||v<0){toast(d.hitKiteiG.label+"は0以上の整数で入れてください");return}values[d.hitKiteiG.key]=v}}
     const ex=(d.hitExtraGroups||[]).map(g=>sel[g.key]).filter(Boolean).join("、");
     startHit(hitDef(sel.type),sel.trig||null,{where:sel.where||null,hitSel:sel,extraTxt:ex?"　"+ex:"",fields:values,note:memo?.value.trim()});
-  },{initial:d.ext?.hitInitial?.(RecAPI),goLabel:"当選を記録",after:(b,sel)=>{b.classList.add("tap-targets");if(d.hitKiteiG){const k=d.hitKiteiG;if(d.kiteiChoices){const wrap=mk("div");wrap.dataset.numField=k.key;wrap.append(mk("div","lbl",k.label+"（任意）"));b.append(wrap);KP=kiteiPicker(wrap,d,sel,k.key,"kiteiCands");KP.box=wrap;wrap._reeval=()=>{if(d.hitTriggersBy){const row=b.querySelectorAll(".opts")[1],order=d.hitTriggersBy[sel.type]||d.hitTriggers;[...row.children].sort((a,b)=>order.indexOf(a.textContent)-order.indexOf(b.textContent)).forEach(btn=>{btn.classList.remove("q4");row.append(btn)})}const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;wrap.classList.toggle("hide",!ok);if(!ok)KP.clear()};wrap._reeval()}else{[KF]=numFields(b,[{key:k.key,label:k.label}],sel);KF.input.readOnly=true;KF.input.addEventListener("click",()=>askNum(k.label,int(KF.input.value),v=>KF.input.value=v??""));KF.w._reeval=()=>{const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;KF.w.classList.toggle("hide",!ok);if(!ok)KF.input.value=""};KF.w._reeval()}}CF=hitCreditBox(b);if(d.noteSeparate)memo=memoInput(b)}});
+  },{initial:d.ext?.hitInitial?.(RecAPI),goLabel:"当選を記録",instant:genericInstant,before:genericInstant?(b=>{CF=hitCreditField(b)}):undefined,after:(b,sel)=>{b.classList.add("tap-targets");if(d.hitKiteiG){const k=d.hitKiteiG;if(d.kiteiChoices){const wrap=mk("div");wrap.dataset.numField=k.key;wrap.append(mk("div","lbl",k.label+"（任意）"));b.append(wrap);KP=kiteiPicker(wrap,d,sel,k.key,"kiteiCands");KP.box=wrap;wrap._reeval=()=>{if(d.hitTriggersBy){const row=b.querySelectorAll(".opts")[1],order=d.hitTriggersBy[sel.type]||d.hitTriggers;[...row.children].sort((a,b)=>order.indexOf(a.textContent)-order.indexOf(b.textContent)).forEach(btn=>{btn.classList.remove("q4");row.append(btn)})}const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;wrap.classList.toggle("hide",!ok);if(!ok)KP.clear()};wrap._reeval()}else{[KF]=numFields(b,[{key:k.key,label:k.label}],sel);KF.input.readOnly=true;KF.input.addEventListener("click",()=>askNum(k.label,int(KF.input.value),v=>KF.input.value=v??""));KF.w._reeval=()=>{const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;KF.w.classList.toggle("hide",!ok);if(!ok)KF.input.value=""};KF.w._reeval()}}if(genericInstant)hitReplayControls(b,CF);else CF=hitCreditBox(b);if(d.noteSeparate)memo=memoInput(b)}});
 }
 function startHit(h,trig,opts){
   const d=DEF(),c=S.cur;opts=opts||{};if(!opts.keepOp)mark();
