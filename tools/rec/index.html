@@ -524,7 +524,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R113-B</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R113-C</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -3011,7 +3011,7 @@ function openStage(){
   groupSheet(d.vivy?"示唆":"ステージ",groups,sel=>{tagSheetDefs.set(sel,d.stages);
     mark();c.stage=sel.stage;
     push("stage","ステージ："+sel.stage+(sel.sub?"　"+sel.sub:""),{sel});closeSheet();
-  },d.vivy?{instant:true,before:b=>{const btn=mk("button","wide","会話演出が出た");btn.addEventListener("click",()=>{mark();push("extra","会話演出",{extra:"会話演出",sel:{}});closeSheet()});b.append(btn)}}:undefined);
+  },d.vivy?{instant:true,before:b=>{const talk=mk("button","wide","会話演出が出た");talk.style.cssText="min-height:52px;font-size:16px";talk.addEventListener("click",()=>{mark();push("extra","会話演出",{extra:"会話演出",sel:{}});closeSheet()});const lv2=mk("button","wide","変換高確Lv2 移行");lv2.style.cssText="min-height:52px;font-size:16px";lv2.addEventListener("click",()=>{mark();push("extra","変換高確Lv2 移行",{extra:"変換高確",sel:{level:"Lv2",_key_level:"lv2"}});closeSheet()});b.append(talk,lv2)}}:undefined);
 }
 
 /* ---------- 並行状態（運命盤など）：ミッション → 成功で報酬待ち → 発動で当選 ---------- */
