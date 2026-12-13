@@ -42,14 +42,15 @@ async function rare(machine,strong=false){
   if(machine==='generic'&&strong)await button('強');
   await button(machine==='generic'?'🍒':machine==='hibireturn'?'🍒チェリー':'弱🍒');
 }
+const hitConfirm=()=>ev('return document.querySelector("#shFoot")?.innerText.includes("当選を記録")||false');
 async function hit(machine,upper=false){
-  if(machine==='vivy'){await grid('AT当選');if(await ev('return location.pathname==="/tools/rec/index.html"&&document.querySelector("#shFoot")?.innerText.includes("当選を記録")'))await button('当選を記録','#shFoot');return}
+  if(machine==='vivy'){await grid('AT当選');const twoStep=await hitConfirm();if(twoStep)await button('当選を記録','#shFoot');return twoStep}
   await grid('当選');await button(machine==='generic'?'AT':machine==='hibireturn'?'BIG':upper?'上位AT':'AT直撃');
   if(machine!=='generic')await button('当選を記録');
   if(machine==='karakuri2'&&!upper)await button('記録する');
 }
-async function end(machine){
-  if(machine==='vivy'){if(await ev('return location.pathname==="/tools/rec/ui1-before.html"'))await grid('リブート');else{await grid('AT終了');await input('[data-vivy-field="獲得枚数（終了画面の表示）"]',1500);await button('リブートゾーンへ');}await grid('リブート失敗');if(await ev('return location.pathname==="/tools/rec/ui1-before.html"'))await input('[data-field="gain"]',1500);await input('[data-vivy-field="pt"]',1);await input('#shBody .setup input',5);await button('終了する');return}
+async function end(machine,twoStep=false){
+  if(machine==='vivy'){if(!twoStep)await grid('リブート');else{await grid('AT終了');await input('[data-vivy-field="獲得枚数（終了画面の表示）"]',1500);await button('リブートゾーンへ');}await grid('リブート失敗');if(!twoStep)await input('[data-field="gain"]',1500);await input('[data-vivy-field="pt"]',1);await input('#shBody .setup input',5);await button('終了する');return}
   const c=(await state()).cur;await grid(c.hit.label+' 終了');
   if(machine==='hibireturn')await button('白');
   await button(machine==='karakuri2'?'幕間チャンスへ（AT後）':machine==='hibireturn'?'終了する（32G中へ）':'終了する');
@@ -65,7 +66,7 @@ async function journey(machine,url){
   await click('[data-step="10"]');await capture();await click('#bStepUndo');await capture();
   await click('#bMinus');await capture();await click('#bDeposit');await button('+5,000');await capture();
   await click('#bReplay');await capture();await click('#bCredit');for(const n of ['2','5','0'])await button(n,'#calcKeys');await click('#calcOk');await capture();
-  await hit(machine);await capture();await end(machine);await capture();
+  const twoStep=await hit(machine);await capture();await end(machine,twoStep);await capture();
   await h.open('/empty');await h.open(url);await capture();await quit();await capture();
   const out={states,text:await output('nExpText'),json:await output('nExpJson'),note:await output('nExpNote')};
   assert.deepEqual(await ev('return __errs'),[]);return out;
@@ -84,7 +85,7 @@ try{
   for(const machine of machines)await test('parity-'+machine,async()=>assert.deepEqual(machine==='vivy'?normalizeVivy1202(await journey(machine,current)):await journey(machine,current),await journey(machine,before)));
   for(const machine of machines)await test('removed-'+machine,async()=>{
     await start(machine);assert.equal(await ev('return document.querySelectorAll("#rareCounts,#scMain .rc,#scMain .rcv,#scMain .sw").length'),0);
-    assert.doesNotMatch(await text('#scMain'),/表示\s*[弱強]/);await rare(machine);await hit(machine);assert.equal(await ev('return document.querySelectorAll("#rareCounts,#scMain .sw").length'),0);await end(machine);assert.equal(await ev('return document.querySelectorAll("#rareCounts,#scMain .sw").length'),0);
+    assert.doesNotMatch(await text('#scMain'),/表示\s*[弱強]/);await rare(machine);const twoStep=await hit(machine);assert.equal(await ev('return document.querySelectorAll("#rareCounts,#scMain .sw").length'),0);await end(machine,twoStep);assert.equal(await ev('return document.querySelectorAll("#rareCounts,#scMain .sw").length'),0);
   });
   await test('example-1',async()=>{
     await start();await rare('generic',true);assert.match(await text('#log'),/強🍒（1回目）/);

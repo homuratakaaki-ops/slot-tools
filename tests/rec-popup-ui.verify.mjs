@@ -41,8 +41,9 @@ async function start(machine='generic',url=current,pachi=false){
 }
 async function note(){await click('#hdMenu');await button('ノートを開く')}
 async function stock(){await click('#hdMenu');await button('店舗・貯玉管理');await ev('document.querySelectorAll(".stock-area[aria-expanded=false]").forEach(n=>n.click())')}
+const hitConfirm=()=>ev('return document.querySelector("#shFoot")?.innerText.includes("当選を記録")||false');
 async function hit(machine,cz=false){
- if(machine==='vivy'){await grid('AT当選');if(await ev('return location.pathname==="/tools/rec/index.html"&&document.querySelector("#shFoot")?.innerText.includes("当選を記録")'))await button('当選を記録','#shFoot');return}
+ if(machine==='vivy'){await grid('AT当選');if(await hitConfirm())await button('当選を記録','#shFoot');return}
  await grid('当選');await button(machine==='tokyoghoul'?(cz?'レミニセンス':'エピソードボーナス'):machine==='karakuri2'?(cz?'機械仕掛けの女神':'AT直撃'):machine==='hibireturn'?'BIG':'AT');
  if(machine==='karakuri2')await button('強チェリー');
  if(machine!=='generic')await button('当選を記録');
@@ -81,7 +82,7 @@ async function position(){
  const body=document.querySelector('#shBody'),opts=body.querySelector('.opts'),first=opts?.firstElementChild;
  const grid=[...document.querySelectorAll('#gridRows .grow')].at(-1).getBoundingClientRect();
  const target=(grid.top+grid.bottom)/2,open=document.querySelector('#sheet').classList.contains('open');
- if(!open||!first)return {target,center:null,distance:null,reason:'Action records immediately; no popup choices'};
+ if(!open||!first)return {target,center:null,distance:null,reason:open?'Open confirmation sheet; no choice grid':'Action records immediately; no popup choices'};
  const rect=n=>{const r=n.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height}};
  const firstRect=rect(first),row=[...opts.children].map(rect).filter(r=>r.top===firstRect.top);
  const center=(Math.min(...row.map(r=>r.top))+Math.max(...row.map(r=>r.bottom)))/2;
@@ -218,7 +219,7 @@ try{
   for(const [url,version] of [[before,'before'],[current,'after']]){await h.width(width);await screenOpen(screen,machine,action,url);dims.push(await layout());await screenshot(screen,width,version)}
   const [b,a]=dims;measures[screen+'-'+width]={before:b,after:a};assert.ok(a.scroll<=width);assert.ok(a.bodyScroll<=a.bodyWidth);
   for(const [i,btn] of a.buttons.entries()){assert.ok(btn.scroll<=btn.client,JSON.stringify(btn));assert.ok(btn.height>=44||btn.height>=(b.buttons[i]?.height||44),JSON.stringify(btn))}
-  if(screen==='vivy-hit'){assert.equal(await ev('return __rec.S.cur.mode'),'at');return}
+  if(screen==='vivy-hit'){assert.equal(await hitConfirm(),true);assert.equal(await ev('return __rec.S.cur.mode'),'normal');assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),true);assert.ok(await ev('return !!document.querySelector("[data-field=cr]")'));return}
   const x=a.buttons.find(n=>n.text==='閉じる');assert.ok(x.width>=48&&x.height>=44);assert.equal(await ev('return document.querySelector("#shClose").getAttribute("aria-label")'),'閉じる');
   assert.equal(await ev('return getComputedStyle(document.querySelector("#shTitle")).fontSize'),'21px');
   assert.equal(await ev('return getComputedStyle(document.querySelector("#sheet .pane")).backgroundColor'),'rgb(32, 31, 27)');
@@ -239,7 +240,7 @@ try{
   }
   const [b,a]=samples,exception=['tg-hit','karakuri-hit'].includes(screen);
   positions.push({screen,width:390,height,exception,before:b,after:a});
-  if(screen==='vivy-hit'){assert.equal((await state()).cur.mode,'at');assert.equal(b.distance,null);assert.equal(a.distance,null);return}
+  if(screen==='vivy-hit'){if(await hitConfirm()){assert.equal((await state()).cur.mode,'normal');assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),true);assert.equal(a.distance,null);assert.equal(a.reason,'Open confirmation sheet; no choice grid')}else{assert.equal((await state()).cur.mode,'at');assert.equal(b.distance,null);assert.equal(a.distance,null)}return}
   assert.equal(typeof b.distance,'number');assert.equal(typeof a.distance,'number');
   if(exception){assert.ok(a.goVisible,screen+' confirm fully visible');assert.ok(a.choicesVisible,screen+' first choices fully visible in viewport and body')}
   else assert.ok(a.distance<=b.distance+4,screen+' distance '+b.distance+' -> '+a.distance);
