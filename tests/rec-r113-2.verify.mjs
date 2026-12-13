@@ -27,7 +27,7 @@ async function startGeneric(stock=null){
 }
 async function startAccount(amount=2000,stockView='total'){
   await h.seed(page,accountData(amount,stockView),'slot-tools-rec');
-  await click('#stAccount');await button('A店','#shBody');await button('20スロ','#shBody');
+  await click('#stAccount');await button('A店','#shBody');if(await ev('return document.querySelector("#sheet").classList.contains("open")'))await button('20スロ','#shBody');
   await input('#stMachine','汎用試験');await click('#stStart');
   const c=await state();assert.equal(c.machineId,'generic');assert.equal(c.storeId,'a');assert.equal(c.condId,'c20');
 }
