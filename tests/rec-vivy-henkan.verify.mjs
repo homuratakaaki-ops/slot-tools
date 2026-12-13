@@ -14,7 +14,7 @@ const state=()=>ev('return structuredClone(__rec.S.cur)');
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
 try{
   await test('conversion-lv2-button-and-summary',async()=>{
-    await width(360);await h.seed(page,undefined,'slot-tools-rec');await button('ViVY','#scSetup');
+    await h.seed(page,undefined,'slot-tools-rec');await width(360);await button('ViVY','#scSetup');
     await input('#stRealG',120);await input('#stLcdG',98);await input('[data-setup-field="c3"] input',2);await input('[data-setup-field="pt"] input',85);await click('#stStart');
     await button('示唆','#gridRows');
     const labels=await ev('return [...document.querySelectorAll("#shBody button")].filter(b=>b.getClientRects().length).slice(0,2).map(b=>b.textContent)');
