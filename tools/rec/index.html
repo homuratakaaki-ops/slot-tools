@@ -524,7 +524,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R113-A</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R113-B</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -1965,7 +1965,23 @@ function numFields(b,defs,sel){
   return (defs||[]).map(def=>{const w=mk("div");w.dataset.numField=def.key;const input=numInput("");input.dataset.field=def.key;if(DEF().vivy)vivyPad(input,def.label);w.append(mk("div","lbl",def.label+"（任意）"),input);b.append(w);
     w._reeval=()=>{const hidden=def.showWhen&&!def.showWhen.in.includes(sel[def.showWhen.key]);w.classList.toggle("hide",!!hidden);if(hidden)input.value=""};w._reeval();return {def,input,w};});
 }
-function hitCreditBox(b){return numFields(b,[{key:"cr",label:"今のクレジット"}],{})}
+function hitCreditBox(b){
+  const fields=numFields(b,[{key:"cr",label:"今のクレジット"}],{}),m=S.cur.money;
+  const replaySummary=mk("div","hint"),preview=mk("div","hint"),late=mk("button","wide");late.style.minHeight="52px";
+  const hint=mk("div","hint","押しすぎた分は「取り消し」か、メニューの「お金の履歴」で消せます");
+  function refresh(){
+    const rows=m.replays||[],last=rows.at(-1),unit=replayUnitOf(S.cur);
+    replaySummary.textContent=last?"再プレイ 累計 "+yen(replayed(m))+"枚（"+rows.length+"回）／最後 "+new Date(last.at).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}):"再プレイ まだ記録なし";
+    late.textContent="再プレイ −"+yen(unit)+"枚を追加（押し忘れ）";
+    late.setAttribute("aria-label",late.textContent);
+    const value=int(fields[0].input.value);
+    if(value===null||!Number.isSafeInteger(value)||value<0)preview.textContent="クレジットを入れると途中差枚の見込みを表示";
+    else{const {diff}=midDiff(S.cur,value,nowISO());preview.textContent=diff==null?"途中差枚の見込みを計算できません":"途中差枚の見込み "+(diff>0?"+":"")+yen(diff)+"枚"}
+  }
+  fields[0].input.addEventListener("input",refresh);
+  late.addEventListener("click",()=>{if(recordReplay(replayUnitOf(S.cur),{late:true}))refresh()});
+  b.append(replaySummary,late,preview,hint);refresh();return fields;
+}
 function creditInput(b){return hitCreditBox(b)}
 function readNumFields(fields){const out={};for(const {def,input,w} of fields||[]){if(w.classList.contains("hide"))continue;const v=int(input.value);if(v!==null&&(!Number.isSafeInteger(v)||v<0)){toast(def.label+"は0以上の整数で入れてください");return false}
     if(def.kind==="totalG"&&v!==null){const c=S.cur,prev=c.events.findLast(e=>e.type==="hitEnd"&&e.totalG!=null);if(v<(c.totalStart??0)||v<(prev?.totalG??0)){toast(def.label+"は着席時・前回AT終了以上で入れてください");return false}}out[def.key]=v}return out}
@@ -3231,13 +3247,14 @@ el("bUndo").addEventListener("click",()=>{undoLastOp(false)});
 /* ---------- お金 ---------- */
 el("bMinus").addEventListener("click",()=>{const m=S.cur.money,tk=uid();let auto=false;if(balance(m)<1000){m.deposits.push({at:nowISO(),amount:1000,tk});auto=true}m.spends.push({at:nowISO(),amount:1000,tk});push("money","投資 1,000円"+(auto?"（現金1,000円を入金）":"")+"　累計 "+yen(invested(m))+"円",{tk});toast(auto?"入金1,000円 → 投資1,000円":"投資 1,000円（残高 "+yen(balance(m))+"円）")});
 el("bDeposit").addEventListener("click",()=>{sheet("入金",b=>{b.append(optRow([1000,5000,10000].map(n=>({l:"+"+yen(n),v:n})),it=>{const tk=uid();S.cur.money.deposits.push({at:nowISO(),amount:it.v,tk});push("money","入金 "+yen(it.v)+"円　残高 "+yen(balance(S.cur.money))+"円",{tk});closeSheet()},""));const free=mk("button","sub","金額を入れる");free.addEventListener("click",()=>{closeSheet();askNum("入金額",0,v=>{if(!v)return;const tk=uid();S.cur.money.deposits.push({at:nowISO(),amount:v,tk});push("money","入金 "+sgn(v)+"円　残高 "+yen(balance(S.cur.money))+"円",{tk})})});b.append(free);b.append(mk("div","hint","入金は残高が増えるだけです。「−1000」を押した分が投資になります。"))})});
-function recordReplay(n){
+function recordReplay(n,{late=false}={}){
   if(!Number.isFinite(n)||n<=0){toast("枚数は正の数で入れてください");return}
-  const at=nowISO();if(!acctAllowReplay(S.cur,n,at))return;
-  const m=S.cur.money,tk=uid();m.replays.push({at:sessCond(S.cur)?at:nowISO(),amount:n,tk});
+  const at=nowISO();if(!acctAllowReplay(S.cur,n,at))return false;
+  const m=S.cur.money,tk=uid();m.replays.push({at:sessCond(S.cur)?at:nowISO(),amount:n,tk,...(late?{late:true}:{})});
   const left=stockLeft(m);
-  push("money","再プレイ −"+yen(n)+"枚　累計 "+yen(replayed(m))+"枚"+(left==null?"":"（貯玉残 "+yen(left)+"枚）"),{tk});
+  push("money","再プレイ −"+yen(n)+"枚"+(late?"（押し忘れ分）":"")+"　累計 "+yen(replayed(m))+"枚"+(left==null?"":"（貯玉残 "+yen(left)+"枚）"),{tk,...(late?{late:true}:{})});
   toast("再プレイ −"+yen(n));
+  return true;
 }
 el("bReplay").addEventListener("click",()=>recordReplay(replayUnitOf(S.cur)));
 function openStockReplay(){
@@ -3273,12 +3290,12 @@ function setCredit(value,at){
   m.credit=value;m.creditAt=value===null?null:at;
   return prev;
 }
-function midDiff(c){
-  const m=c.money;if(m.credit==null)return {diff:null,stale:false};
-  const at=m.creditAt==null?null:Date.parse(m.creditAt),spends=m.spends||m.cash||[],replays=m.replays||[];
+function midDiff(c,creditOverride,atOverride){
+  const m=c.money,credit=arguments.length>1?creditOverride:m.credit;if(credit==null)return {diff:null,stale:false};
+  const at=arguments.length>2?Date.parse(atOverride):m.creditAt==null?null:Date.parse(m.creditAt),spends=m.spends||m.cash||[],replays=m.replays||[];
   const before=rows=>rows.filter(x=>at===null||Date.parse(x.at)<=at);
   const cash=sum(before(spends));
-  return {diff:m.credit-(m.startMedal||0)-Math.round(cash/1000*c.lend)-sum(before(replays)),stale:at!==null&&[...spends,...replays].some(x=>Date.parse(x.at)>at)};
+  return {diff:credit-(m.startMedal||0)-Math.round(cash/1000*c.lend)-sum(before(replays)),stale:at!==null&&[...spends,...replays].some(x=>Date.parse(x.at)>at)};
 }
 // 中間値も整数のまま正確に計算し、除算は各段階で割り切れる場合だけ採用する。
 function calcResult(expr){

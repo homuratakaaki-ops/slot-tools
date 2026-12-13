@@ -25,6 +25,21 @@ try{
     assert.equal(hit.cr,321);assert.equal(c.money.credit,321);assert.equal(c.hit.label,'AT');
     await click('#bUndo');const undone=await state();assert.equal(undone.money.credit,null);assert.equal(undone.hit,null);
   });
+  await test('late-replay-keeps-sheet-and-undoes-separately',async()=>{
+    await start('generic');await grid('当選');await button('AT');
+    await input('[data-field="cr"]',321);
+    await button('再プレイ −46枚を追加（押し忘れ）');
+    let c=await state();assert.equal(c.money.replays.length,1);assert.equal(c.money.replays[0].amount,46);assert.equal(c.money.replays[0].late,true);
+    assert.equal(c.events.at(-1).late,true);assert.match(c.events.at(-1).text,/押し忘れ分/);
+    assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),true);
+    assert.equal(await ev('return document.querySelector("[data-field=cr]").value'),'321');
+    assert.match(await ev('return document.querySelector("#shBody").textContent'),/累計 46枚（1回）/);
+    assert.match(await ev('return document.querySelector("#shBody").textContent'),/途中差枚の見込み \+175枚/);
+    await click('#shClose');assert.equal((await state()).money.replays.length,1);
+    await grid('当選');await button('AT');await input('[data-field="cr"]',321);await button('当選を記録');
+    await click('#bUndo');c=await state();assert.equal(c.money.credit,null);assert.equal(c.money.replays.length,1);
+    await click('#bUndo');c=await state();assert.equal(c.money.replays.length,0);assert.equal(c.events.some(e=>e.type==='money'),false);
+  });
   await test('vivy-hit-credit-two-step-and-cancel',async()=>{
     await start('vivy');const before=await state();await grid('AT当選');
     assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),true);
