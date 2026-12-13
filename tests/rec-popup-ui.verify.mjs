@@ -1,4 +1,5 @@
 // Popup-only rendering and persisted-data parity against the complete bfa8805 baseline.
+import {zeroCycle,assertParity} from './rec-parity.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,11 +33,12 @@ const state=()=>ev('return structuredClone({sessions:__rec.S.sessions,cur:__rec.
 const clean=v=>Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([k])=>!['id','op','tk','sessionId','at','startAt','endAt','startedAt','endedAt','createdAt','updatedAt','exportedAt','creditAt','prevCreditAt'].includes(k)).map(([k,x])=>[k,clean(x)])):v;
 const settle=()=>ev('await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
 const cond={id:'c',kind:'slot',label:'20スロ',lend:50,exchPer1000:50,replayUnit:50,replayLimit:{mode:'none',value:null}};
-async function start(machine='generic',url=current,pachi=false){
+async function start(machine='generic',url=current,pachi=false,parity=false){
  await h.seed(url,{sessions:[],cur:null,settings:{lend:50},stores:[{id:'store',name:'架空検証店',conds:[cond,{...cond,id:'p',kind:'pachinko',label:'4パチ',lend:250,exchPer1000:250}]}]},'slot-tools-rec');
  if(machine==='generic')await input('#stMachine','架空汎用');else await button(labels[machine],'#stMachines');
  await input('#stShop','架空の別店舗');await input('#stRealG',123);await input('#stMedal',100);
  if(pachi){await input('#stLend',250)}
+ if(parity && url===current && machine==='generic')await zeroCycle(click,button);
  await click('#stStart');assert.equal((await state()).cur.machineId,machine);
 }
 async function note(){await click('#hdMenu');await button('ノートを開く')}
@@ -58,7 +60,7 @@ async function end(machine){
 }
 async function exportJSON(){await note();await click('#nExpJson');const out=JSON.parse(await ev('return document.querySelector("#shBody textarea").value'));await close();return out}
 async function journey(machine,url,pachi=false){
- await start(machine,url,pachi);await numeric();
+ await start(machine,url,pachi,true);await numeric();
  await grid('レア役');await button(machine==='generic'?'🍒':machine==='hibireturn'?'🍒チェリー':'弱🍒');if(await ev('return document.querySelector("#sheet").classList.contains("open")'))await close();
  if(machine==='tokyoghoul'){
   await grid('🍉加算');await button('+600（MAX）');assert.equal((await state()).cur.events.at(-1).add,600);
@@ -202,15 +204,35 @@ try{
   console.log('two-line-360 '+JSON.stringify(rows));
   for(const width of [360,390])for(const [url,version] of [[before,'before'],[fixBefore,'fix01'],[current,'after']]){await h.width(width);await start('vivy',url);await grid('示唆');await screenshot('vivy-hints',width,version)}
  });
+ await test('generic-cycle-at-end',async()=>{
+  for(const choice of ['0に戻す','そのまま']){
+   await start();assert.equal((await state()).cur.c3,1);
+   await hit('generic');await grid('AT 終了');
+   assert.match(await ev('return document.querySelector("#shBody").innerText'),/周期をリセットしますか（今 1）/);
+   await click('#shFoot .go');
+   const pending=(await state()).cur;
+   assert.equal(pending.mode,'at');assert.ok(!pending.events.some(e=>e.type==='hitEnd'));
+   await button(choice);await click('#shFoot .go');
+   const done=(await state()).cur;
+   assert.equal(done.mode,'normal');assert.equal(done.hit,null);
+   assert.deepEqual(done.events.filter(e=>e.type==='hitEnd').map(e=>e.hit),['AT']);
+  }
+ });
  await test('scope-and-position-function',async()=>{
   // Remove only authorized calls; all original statements and their order must still match.
   const withoutFit=source.replace('function sheet(title,build){clearSheetViewport();','function sheet(title,build){')
    .replace('if(!opts){fitSheetToViewport();return;}','if(!opts)return;').replace('    fitSheetToViewport();\n','');
   for(const name of ['sheet','positionSheet']){const block=s=>s.slice(s.indexOf('function '+name+'('),s.indexOf('\n}',s.indexOf('function '+name+'('))+2);assert.equal(block(withoutFit),block(baseline),name+' original flow must remain unchanged')}
-  const styles=[];for(const url of [before,current]){await start('tokyoghoul',url);styles.push(await ev(`return [...document.querySelectorAll('#scMain button,#kp button,#calc button,#navMenu button')].map(b=>{const s=getComputedStyle(b);return [b.id,b.className,s.fontSize,s.backgroundColor,s.color,s.borderColor,s.padding,s.minHeight]})`))}assert.deepEqual(styles[1],styles[0]);
+  const styles=[];for(const url of [before,current]){await start('tokyoghoul',url);styles.push(await ev(`return [...document.querySelectorAll('#scMain button,#kp button,#calc button,#navMenu button')].map(b=>{const s=getComputedStyle(b);return [b.id,b.className,s.fontSize,s.backgroundColor,s.color,s.borderColor,s.padding,s.minHeight]})`))}
+  // 7a5a375 restyled only the two undo buttons in this comparison.
+  for(const [id,size,padding] of [['bStepUndo','11px','4px 0px'],['bUndo','14px','4px 6px']]){
+   const row=styles[0].find(r=>r[0]===id);
+   row[2]=size;row[4]='rgb(242, 236, 225)';row[6]=padding;row[7]='46px';
+  }
+  assert.deepEqual(styles[1],styles[0]);
  });
- for(const machine of ['tokyoghoul','vivy','karakuri2','hibireturn','generic'])await test('parity-'+machine,async()=>assert.deepEqual(await journey(machine,current),await journey(machine,before)));
- await test('parity-generic-pachinko',async()=>assert.deepEqual(await journey('generic',current,true),await journey('generic',before,true)));
+ for(const machine of ['tokyoghoul','vivy','karakuri2','hibireturn','generic'])await test('parity-'+machine,async()=>assertParity(await journey(machine,current),await journey(machine,before)));
+ await test('parity-generic-pachinko',async()=>assertParity(await journey('generic',current,true),await journey('generic',before,true)));
  await test('example-1-selection',async()=>{await start('tokyoghoul');await grid('当選');await button('エピソードボーナス');await settle();const d=(await layout()).buttons.find(b=>b.text==='エピソードボーナス');assert.equal(d.bg,'rgb(217, 164, 65)');assert.equal(d.border,'1px');assert.equal(d.borderColor,'rgb(255, 227, 163)');assert.equal(d.shadow,'rgb(255, 227, 163) 0px 0px 0px 1px inset');assert.equal(d.check,'"✓"');assert.deepEqual(await ev('return [...document.querySelector("#shBody .opts button.on").children].map(n=>[n.textContent,getComputedStyle(n).display])'),[['エピソード','inline-block'],['ボーナス','inline-block']])});
  await test('example-3-add-presentation',async()=>{await start('tokyoghoul');await grid('🍉加算');assert.equal(await ev('return document.querySelector("#shBody button[aria-label]").getAttribute("aria-label")'),'+600（MAX）');assert.equal(await ev('return document.querySelector("#shBody button[aria-label] small").textContent'),'MAX');assert.equal(await ev('return [...document.querySelectorAll("#shBody .pop-num")].every(b=>b.classList.contains("tone-green")&&getComputedStyle(b).fontSize==="23px")'),true)});
  await test('example-6-discard',async()=>{for(const selector of ['#shClose','#sheet']){await start('tokyoghoul');const prior=await state();await grid('当選');await button('エピソードボーナス');await click(selector);assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),false);assert.deepEqual(await state(),prior);await grid('当選');assert.equal(await ev('return [...document.querySelectorAll("#shBody .opts button.on")].filter(b=>b.textContent==="エピソードボーナス").length'),0)}});

@@ -1,5 +1,6 @@
 function oldMenu(){return ev('return ["/tools/rec/ui1-before.html"].includes(location.pathname)')}
 // All mutations in the comparison journeys use rendered controls, never app functions.
+import {zeroCycle,assertParity} from './rec-parity.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,10 +32,12 @@ function normalizeVivy1202(v){
   return typeof v==='string'?v.replace(/(リブート 開始)　獲得 [\d,]+枚/g,'$1'):v;
 }
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
-async function start(machine='generic',url=current,shop='',dai=''){
+async function start(machine='generic',url=current,shop='',dai='',parity=false){
   await h.seed(url,undefined,'slot-tools-rec');
   if(machine==='generic')await input('#stMachine','汎用試験');else await button(labels[machine],'#scSetup');
-  await input('#stShop',shop);await input('#stDai',dai);await input('#stMedal',100);await click('#stStart');
+  await input('#stShop',shop);await input('#stDai',dai);await input('#stMedal',100);
+  if(parity && url===current && machine==='generic')await zeroCycle(click,button);
+  await click('#stStart');
   assert.equal((await state()).cur.machineId,machine);
 }
 async function rare(machine,strong=false){
@@ -58,7 +61,7 @@ async function end(machine,twoStep=false){
 async function quit(){await click('#bUtil');await button((await oldMenu())?'やめる（終了して記録する）':'やめる・記録する');await input('#shBody input',350);await button('終了する');assert.equal((await state()).cur,null)}
 async function output(id){await click('#'+id);const v=await ev('return document.querySelector("#shBody textarea").value');await close();return id==='nExpText'?v:normalize(JSON.parse(v))}
 async function journey(machine,url){
-  await start(machine,url,'試験店','123');const states=[];
+  await start(machine,url,'試験店','123',true);const states=[];
   const capture=async()=>states.push(normalize(await state()));
   await capture();await rare(machine);await capture();
   if(machine==='generic'){await rare(machine,true);await capture()}
@@ -82,7 +85,7 @@ async function screenshot(machine,screen,width,version){
   fs.writeFileSync(path.join(shots,`rec-common-ui-1_${machine}_${screen}_${width}_${version}.png`),Buffer.from(shot.data,'base64'));
 }
 try{
-  for(const machine of machines)await test('parity-'+machine,async()=>assert.deepEqual(machine==='vivy'?normalizeVivy1202(await journey(machine,current)):await journey(machine,current),await journey(machine,before)));
+  for(const machine of machines)await test('parity-'+machine,async()=>assertParity(machine==='vivy'?normalizeVivy1202(await journey(machine,current)):await journey(machine,current),await journey(machine,before)));
   for(const machine of machines)await test('removed-'+machine,async()=>{
     await start(machine);assert.equal(await ev('return document.querySelectorAll("#rareCounts,#scMain .rc,#scMain .rcv,#scMain .sw").length'),0);
     assert.doesNotMatch(await text('#scMain'),/表示\s*[弱強]/);await rare(machine);const twoStep=await hit(machine);assert.equal(await ev('return document.querySelectorAll("#rareCounts,#scMain .sw").length'),0);await end(machine,twoStep);assert.equal(await ev('return document.querySelectorAll("#rareCounts,#scMain .sw").length'),0);

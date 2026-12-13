@@ -1,4 +1,5 @@
 // Rendered button journeys; only the explicit baseline URL uses the old menu.
+import {zeroCycle,assertParity} from './rec-parity.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,13 +23,15 @@ const rows=()=>ev('return [...document.querySelectorAll("#navRows button")].map(
 function normalize(v){if(Array.isArray(v))return v.map(normalize);if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).filter(([k])=>!['id','op','tk','at','startAt','endAt','createdAt','updatedAt','creditAt'].includes(k)).map(([k,x])=>[k,normalize(x)]));return v}
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
 async function setup(machine='generic',url=current){await h.seed(url,undefined,'slot-tools-rec');if(machine==='generic')await input('#stMachine','架空汎用試験');else await button(labels[machine],'#stMachines');await input('#stShop','架空検証店');await input('#stRealG',123);await input('#stMedal',100);await input('#stExp',2000)}
-async function start(machine='generic',url=current){await setup(machine,url);await click('#stStart');assert.ok((await state()).cur)}
+async function start(machine='generic',url=current,parity=false){await setup(machine,url);
+  if(parity && url===current && machine==='generic')await zeroCycle(click,button);
+  await click('#stStart');assert.ok((await state()).cur)}
 async function number(n){await click('#kpClear');for(const d of String(n))await button(d,'#kpKeys');await click('#kpOk')}
 async function follow(url=current){await util('#umFollow','フォローで追加',url);await input('#shBody input','架空の検証');await input('#shBody input.num',500);await button('追加する')}
 const hitConfirm=()=>ev('return document.querySelector("#shFoot")?.innerText.includes("当選を記録")||false');
 async function hit(machine){if(machine==='vivy'){await button('AT当選','#gridRows');if(await hitConfirm())await button('当選を記録','#shFoot');assert.equal((await state()).cur.mode,'at');return}await button('当選','#gridRows');await button(machine==='hibireturn'?'BIG':machine==='generic'?'AT':'AT直撃');if(machine!=='generic')await button('当選を記録');if(machine==='karakuri2')await button('記録する');assert.ok((await state()).cur.hit)}
 async function journey(which,url){
- await start(which.startsWith('yuuri')?'karakuri2':'generic',url);
+ await start(which.startsWith('yuuri')?'karakuri2':'generic',url,true);
  if(which==='note'){await nav('ノートを開く',url);await nav(url===before?'記録に戻る':'実戦画面に戻る',url)}
  if(which==='stock'){await nav('店舗・貯玉管理',url);await button('‹ 戻る','#scStock')}
  if(which==='tags'){await nav('タグの管理',url);await button('＋新しいタグ');await input('#shBody input[placeholder]', '架空タグ');await button('追加');assert.ok(await ev('return __rec.S.settings.tagList.includes("架空タグ")'))}
@@ -46,7 +49,7 @@ async function size(width){await h.send('Emulation.setDeviceMetricsOverride',{wi
 async function dimensions(selector){const d=await ev('return [...document.querySelectorAll('+JSON.stringify(selector)+')].filter(n=>n.getClientRects().length).map(n=>{const r=n.getBoundingClientRect();const walker=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);const lines=[];while(walker.nextNode()){const t=walker.currentNode;if(!t.textContent.trim())continue;const range=document.createRange();range.selectNodeContents(t);lines.push({text:t.textContent,rects:[...range.getClientRects()].map(x=>({top:x.top,left:x.left,right:x.right}))})}return {text:n.textContent,height:r.height,left:r.left,right:r.right,bottom:r.bottom,scroll:n.scrollWidth,client:n.clientWidth,lines}})');for(const r of d){assert.ok(r.scroll<=r.client,JSON.stringify(r));assert.ok(r.height>=44,JSON.stringify(r));assert.ok(r.left>=0&&r.right<=await ev('return innerWidth'),JSON.stringify(r));for(const t of r.lines){assert.equal(t.rects.length,1,JSON.stringify(t));assert.ok(t.rects.every(x=>x.left>=r.left&&x.right<=r.right),JSON.stringify(r))}}return d}
 async function shot(screen,width,version){await ev('window.scrollTo(0,0)');const r=await h.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(shots,'rec-common-ui-3_'+screen+'_'+width+'_'+version+'.png'),Buffer.from(r.data,'base64'))}
 try{
- for(const which of ['note','stock','tags','expected','follow','credit','info','money','finish','discard-cancel','discard-run','yuuri-cancel','yuuri-run','new'])await test('parity-'+which,async()=>assert.deepEqual(await journey(which,current),await journey(which,before)));
+ for(const which of ['note','stock','tags','expected','follow','credit','info','money','finish','discard-cancel','discard-run','yuuri-cancel','yuuri-run','new'])await test('parity-'+which,async()=>assertParity(await journey(which,current),await journey(which,before)));
  await test('example-1',async()=>{await start();await click('#hdMenu');assert.deepEqual(await rows(),['ノートを開く','店舗・貯玉管理','タグの管理']);assert.equal(await ev('return document.querySelector("#hdMenu").getAttribute("aria-expanded")'),'true');assert.equal(await ev('return getComputedStyle(document.querySelector(".nav-trigger")).backgroundColor'),'rgb(217, 164, 65)')});
  await test('example-2',async()=>{await start();const prior=await state();await nav('ノートを開く');assert.ok(await visible('#scNote'));assert.deepEqual(await state(),prior)});
  await test('example-3',async()=>{await start();await click('#bMinus');const prior=await state();await nav('ノートを開く');await nav('実戦画面に戻る');assert.ok(await visible('#scMain'));assert.deepEqual(await state(),prior)});
