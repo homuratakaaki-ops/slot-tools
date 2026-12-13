@@ -1,5 +1,6 @@
 function oldMenu(){return ev('return ["/tools/rec/ui2-before.html"].includes(location.pathname)')}
 // Rendered controls only; baseline is served at an explicitly old URL.
+import {zeroCycle,assertParity} from './rec-parity.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,6 +48,7 @@ async function journey(which,url){
  if(which==='tokyoghoul'){await field('c3',3,url,machine);await button('リセット推定','#scSetup');await button('CZ失敗','#scSetup');await button('規定G数','#scSetup');await field('prevCzRealG',100,url,machine);await field('prevCzLcdG',150,url,machine);await field('prevCzKiteiG',200,url,machine)}
  if(which==='vivy'){await input('#stRealG',120);await input('#stLcdG',98);await field('c3',2,url,machine);await field('pt',85,url,machine);await button('AT終了後','#scSetup');await button('No.3','#scSetup');await button('メタルフロート','#scSetup');await button('Lv2','#scSetup')}
  if(which==='unknown')await input('#stMachine','未登録機種の手入力');
+ if(url===current && ['empty','unknown','store'].includes(which))await zeroCycle(click,button);
  await click('#stStart');const c=await state();assert.ok(c,await text('#stErr'));return normalize(c);
 }
 async function dimensions(){
@@ -58,7 +60,7 @@ async function shot(machine,screen,width,version){await ev('window.scrollTo(0,0)
 try{
  // Seed a valid completed session from the baseline's normal start flow.
  await setup('generic',before,true);await store();await click('#stStart');const previous=await state();previous.endAt='2026-12-01T00:45:00Z';previous.startAt='2026-12-01T00:00:00Z';previous.money.endMedal=1234;data.sessions=[previous];
- for(const which of ['full','empty','store','through','karakuri2','hibireturn','tokyoghoul','vivy','unknown'])await test('parity-'+which,async()=>assert.deepEqual(which==='vivy'?normalizeVivy1202(await journey(which,current)):await journey(which,current),await journey(which,before)));
+ for(const which of ['full','empty','store','through','karakuri2','hibireturn','tokyoghoul','vivy','unknown'])await test('parity-'+which,async()=>assertParity(which==='vivy'?normalizeVivy1202(await journey(which,current)):await journey(which,current),await journey(which,before)));
  await test('example-1',async()=>{await setup('tokyoghoul');assert.equal(await visible('#stMachine'),false);assert.match(await text('#stSelectedName'),/選択中：L東京喰種/);assert.ok(await ev('return [...document.querySelectorAll("#stMachines button")].some(b=>b.textContent==="東京喰種"&&b.classList.contains("on"))'))});
  await test('example-2',async()=>{await setup('tokyoghoul');await click('#stMachineChange');assert.ok(await visible('#stMachine'));assert.deepEqual(await ev('return [document.activeElement.id,document.querySelector("#stMachine").value]'),['stMachine','L東京喰種'])});
  await test('example-3',async()=>{await setup();await input('#stMachine','東京喰種');assert.ok(await visible('#stMachine'));assert.equal(await visible('#stSelected'),false);await input('#stMachine','マイジャグ');assert.ok(await visible('#stMachine'));assert.equal(await visible('#stSelected'),false);assert.ok(await visible('#stCandidates button'));await click('#stCandidates button');assert.equal(await visible('#stMachine'),false);assert.match(await text('#stSelectedName'),/マイジャグ/) });

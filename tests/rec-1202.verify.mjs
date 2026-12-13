@@ -1,4 +1,5 @@
 // rec-1202 v0.3: rendered controls, baseline event/export parity and legacy drafts.
+import {zeroCycle,assertParity} from './rec-parity.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,11 +24,12 @@ const fresh=()=>({sessions:[],cur:null,settings:{lend:46},stores:[]});
 const seed=(data=fresh(),url=page)=>h.seed(url,data,'slot-tools-rec');
 const clean=x=>Array.isArray(x)?x.map(clean):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).filter(([k])=>!['id','op','tk','sessionId','at','startAt','endAt','startedAt','endedAt','createdAt','updatedAt','exportedAt','creditAt','prevCreditAt'].includes(k)).map(([k,v])=>[k,clean(v)])):x;
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id)}}
-async function start(url=page,pt=129,machine='vivy'){
+async function start(url=page,pt=129,machine='vivy',parity=false){
   await seed(fresh(),url);
   if(machine==='generic')await input('#stMachine','比較用汎用');else await button({vivy:'ViVY',tokyoghoul:'東京喰種',karakuri2:'からくりサーカス2'}[machine],'#scSetup');
   await input('#stRealG',120);await input('#stLcdG',98);
   if(machine==='vivy'){await input('[data-setup-field="pt"] input',pt??'');await input('[data-setup-field="c3"] input',2)}
+  if(parity && url===page && machine==='generic')await zeroCycle(click,button);
   await click('#stStart');assert.equal((await state()).machineId,machine);
 }
 async function reboot(labels=[],note='',gain=1500){await grid('AT終了');await input('[data-vivy-field="獲得枚数（終了画面の表示）"]',gain??'');for(const label of labels)await button(label);if(note)await input('#shBody textarea',note);await button('リブートゾーンへ')}
@@ -107,7 +109,7 @@ try{
     await start(base);await click('[data-step="3"]');const old=await all();await seed(old);await click('#bStepUndo');assert.deepEqual([(await state()).realG,(await state()).lcdG,(await state()).vPt],[120,98,129]);
   });
   for(const machine of ['tokyoghoul','karakuri2','generic'])await test('other-machine-parity-'+machine,async()=>{
-    const out=[];for(const url of [base,page]){await start(url,129,machine);await click('[data-step="3"]');assert.equal((await state())._steps.at(-1),3);assert.equal(Object.hasOwn(await state(),'vPt'),false);await click('#bStepUndo');await grid('レア役');await button(machine==='generic'?'🍒':'弱🍒');await grid('当選');await button(machine==='generic'?'AT':'AT直撃');if(machine!=='generic')await button('当選を記録');if(machine==='karakuri2')await button('記録する');await grid('AT 終了');await button(machine==='karakuri2'?'幕間チャンスへ（AT後）':'終了する');await quit();out.push({saved:clean(await all()),exports:await exports()})}assert.deepEqual(out[1],out[0]);
+    const out=[];for(const url of [base,page]){await start(url,129,machine,true);await click('[data-step="3"]');assert.equal((await state())._steps.at(-1),3);assert.equal(Object.hasOwn(await state(),'vPt'),false);await click('#bStepUndo');await grid('レア役');await button(machine==='generic'?'🍒':'弱🍒');await grid('当選');await button(machine==='generic'?'AT':'AT直撃');if(machine!=='generic')await button('当選を記録');if(machine==='karakuri2')await button('記録する');await grid('AT 終了');await button(machine==='karakuri2'?'幕間チャンスへ（AT後）':'終了する');await quit();out.push({saved:clean(await all()),exports:await exports()})}assertParity(out[1],out[0]);
   });
   await test('previous-store-examples-and-clear',async()=>{
     await start(page,129,'generic');await quit();fixture=(await all()).sessions[0];
