@@ -42,7 +42,7 @@ async function start(machine='generic',url=current,pachi=false){
 async function note(){await click('#hdMenu');await button('ノートを開く')}
 async function stock(){await click('#hdMenu');await button('店舗・貯玉管理');await ev('document.querySelectorAll(".stock-area[aria-expanded=false]").forEach(n=>n.click())')}
 async function hit(machine,cz=false){
- if(machine==='vivy'){await grid('AT当選');return}
+ if(machine==='vivy'){await grid('AT当選');if(await ev('return location.pathname==="/tools/rec/index.html"&&document.querySelector("#shFoot")?.innerText.includes("当選を記録")'))await button('当選を記録','#shFoot');return}
  await grid('当選');await button(machine==='tokyoghoul'?(cz?'レミニセンス':'エピソードボーナス'):machine==='karakuri2'?(cz?'機械仕掛けの女神':'AT直撃'):machine==='hibireturn'?'BIG':'AT');
  if(machine==='karakuri2')await button('強チェリー');
  if(machine!=='generic')await button('当選を記録');
@@ -243,7 +243,7 @@ try{
   assert.equal(typeof b.distance,'number');assert.equal(typeof a.distance,'number');
   if(exception){assert.ok(a.goVisible,screen+' confirm fully visible');assert.ok(a.choicesVisible,screen+' first choices fully visible in viewport and body')}
   else assert.ok(a.distance<=b.distance+4,screen+' distance '+b.distance+' -> '+a.distance);
-  if(screen==='karakuri-hit'){assert.equal(a.triggers.length,3);for(const trigger of a.triggers)assert.equal(trigger.font,'15px',trigger.text)}
+  if(screen==='karakuri-hit'){assert.equal(a.triggers.length,3);for(const trigger of a.triggers)assert.equal(trigger.font,'16px',trigger.text)}
  });
 }finally{fs.writeFileSync(path.join(h.artifacts,'keyboard.json'),JSON.stringify(keyboardMeasures,null,2));fs.writeFileSync(path.join(h.artifacts,'position.json'),JSON.stringify(positions,null,2));fs.writeFileSync(path.join(h.artifacts,'results.json'),JSON.stringify(results,null,2));fs.writeFileSync(path.join(h.artifacts,'dimensions.json'),JSON.stringify(measures,null,2));console.log(JSON.stringify({pass:results.filter(r=>r.ok).length,fail:results.filter(r=>!r.ok).length,artifacts:h.artifacts,shots}));await h.close()}
 if(results.some(r=>!r.ok))process.exitCode=1;

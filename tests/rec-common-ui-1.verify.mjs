@@ -43,7 +43,7 @@ async function rare(machine,strong=false){
   await button(machine==='generic'?'🍒':machine==='hibireturn'?'🍒チェリー':'弱🍒');
 }
 async function hit(machine,upper=false){
-  if(machine==='vivy'){await grid('AT当選');return}
+  if(machine==='vivy'){await grid('AT当選');if(await ev('return location.pathname==="/tools/rec/index.html"&&document.querySelector("#shFoot")?.innerText.includes("当選を記録")'))await button('当選を記録','#shFoot');return}
   await grid('当選');await button(machine==='generic'?'AT':machine==='hibireturn'?'BIG':upper?'上位AT':'AT直撃');
   if(machine!=='generic')await button('当選を記録');
   if(machine==='karakuri2'&&!upper)await button('記録する');
