@@ -1,4 +1,5 @@
 // Run: node tests/rec-log-order-past.verify.mjs
+import {assertParity} from './rec-parity.mjs';
 import assert from 'node:assert/strict';
 
 // Only omit the two added top-level keys; preserve nested values.
@@ -67,23 +68,43 @@ const game=async n=>{await click('[data-cnt="realG"]');await number(n);await but
 const memo=async text=>{await button('#scMain','メモ');await ev(`document.querySelector('#shBody textarea').value=${JSON.stringify(text)};`);await button('#shBody','記録する');};
 const expand=async()=>{if(await ev(`return !!document.querySelector('#log .more')&&!document.querySelector('#log .fbar');`))await click('#log .more');};
 const edit=async(text,n)=>{await ev(`const r=[...document.querySelectorAll('#log .lg')].find(r=>r.querySelector('.tx').textContent.includes(${JSON.stringify(text)}));if(!r)throw Error('Missing row');r.click();`);await ev(`const i=document.querySelector('#shBody .two input');i.value=${JSON.stringify(String(n))};i.dispatchEvent(new Event('input',{bubbles:true}));`);await button('#shFoot','直す');};
-const setup=async(page,machine)=>{await open(page);await clearAll();await open(page);if(machine)await button('#stMachines',machine);await ev(`const set=(id,v)=>{const i=document.getElementById(id);if(!i.value){i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));}};set('stMachine','テスト汎用台');set('stLend','46');document.getElementById('stStart').click();if(!__rec.S.cur)throw Error('Start failed');`);};
+const setup=async(page,machine)=>{await open(page);await clearAll();await open(page);if(machine)await button('#stMachines',machine);
+  // 7a5a375: match the original zero-cycle fixture before testing event order.
+  else if(!page.startsWith('/old/')){
+    await click('#stFields [data-setup-field=c3] input');await button('#calcKeys','0');await click('#calcOk');
+  }
+  await ev(`const set=(id,v)=>{const i=document.getElementById(id);if(!i.value){i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));}};set('stMachine','テスト汎用台');set('stLend','46');document.getElementById('stStart').click();if(!__rec.S.cur)throw Error('Start failed');`);};
 // Acceptance traverses real finish/list/export buttons; the hook only sets legacy fixtures.
 const finish=async()=>{
   await click('#bUtil');await button('#shBody',(await ev('return location.pathname.startsWith("/old/")'))?'やめる（終了して記録する）':'やめる・記録する');
   await ev(`const i=document.querySelector('#shBody input');i.value='250';i.dispatchEvent(new Event('input',{bubbles:true}));`);
   await button('#shBody','終了する');
   assert.equal(await ev('return __rec.S.cur;'),null);
-  await click('#nList details summary');await button('#nList','記録を全部見る');
+  await click('#nList details summary');if(await ev('return location.pathname.startsWith("/old/")'))await button('#nList','記録を全部見る');
 };
 const pastRows=()=>ev(`return [...document.querySelectorAll('#shBody .lg')].map(r=>({g:r.querySelector('.gs').textContent,text:r.querySelector('.tx').textContent}));`);
 const inspect=async label=>{
   const storage=await ev(`return JSON.parse(localStorage.getItem('${KEY}'));`);
-  const card=await ev(`return document.querySelector('#nList .note').textContent;`);
+  // 36b6256 and 66a5a2e: the full-screen reader replaces the old text card.
+  const old=label.startsWith('base-');
+  let card,reader;
+  if(old)card=await ev(`return document.querySelector('#nList .note').textContent;`);
+  else{
+    await click('#nList .rhopen');
+    reader=await ev(`return [...document.querySelectorAll('.rhpage .lg')].map(r=>({g:r.querySelector('.gs').textContent,text:r.querySelector('.tx').textContent}));`);
+    await button('.rhpage','‹ 戻る');
+    await ev(`for(let i=0;i<60 && document.querySelector('.rhpage');i++)await new Promise(requestAnimationFrame);
+      if(document.querySelector('.rhpage'))throw Error('reader still open');`);
+    await click('#nList details.n93more summary');
+  }
   await button('#nList','記録の修正・削除');const list=await pastRows();
+  if(!old)assert.deepEqual(reader,list,'reader and edit list agree');
   await shot(label+'-past');await click('#shClose');
+  if(!old)await click('#n93export summary');
   await click('#nExpText');const text=await ev(`return document.querySelector('#shBody textarea').value;`);
-  assert.ok(text.includes(card),'export contains complete card text');await click('#shClose');
+  if(!old){assert.ok(text.includes('■ '));card=text.slice(text.indexOf('■ '))}
+  else assert.ok(text.includes(card),'export contains complete card text');
+  await click('#shClose');
   await ev(`window.__download=null;URL.createObjectURL=b=>{window.__download=b;return 'blob:verification';};HTMLAnchorElement.prototype.click=function(){};`);
   await button('#nList','この台をノート用に保存');
   const envelope=await ev(`return JSON.parse(await window.__download.text());`);
@@ -96,12 +117,17 @@ const split=(text,n)=>{
 };
 const compare=(a,b,indices)=>{
   const n=a.storage.sessions[0].events.length;
-  assert.deepEqual(legacyTopLevel(a.storage),legacyTopLevel(b.storage),'entire persisted data unchanged, including event IDs/order');
-  assert.deepEqual(a.envelope,b.envelope,'entire downloaded envelope unchanged');
+  assertParity(legacyTopLevel(a.storage),legacyTopLevel(b.storage),'entire persisted data unchanged, including event IDs/order');
+  assertParity(a.envelope,b.envelope,'entire downloaded envelope unchanged');
   const x=split(a.card,n),y=split(b.card,n);
   assert.deepEqual(x.before,y.before,'header/start unchanged');assert.deepEqual(x.after,y.after,'end/summary unchanged');
   assert.deepEqual(x.events,indices.map(i=>y.events[i]),'event text changes order only');
-  assert.deepEqual(a.list,indices.map(i=>b.list[i]),'past list uses same event order');
+  // 36b6256 prepends a type badge unless the text already starts with it.
+  const badges={memo:'メモ',hitStart:'当選',hitEnd:'終了',hitResume:'復帰'};
+  assert.deepEqual(a.list,indices.map(i=>{
+    const row=b.list[i],badge=badges[b.storage.sessions[0].events[i].type];
+    return badge && !row.text.startsWith(badge)?{...row,text:badge+row.text}:row;
+  }),'past list uses same event order');
   assert.equal(a.text.replace(a.card,'<SESSION>'),b.text.replace(b.card,'<SESSION>'),'export outer summaries unchanged');
 };
 const run=async(page,{machine,ordered=false,boundary=false,legacy=false}={})=>{
@@ -173,7 +199,7 @@ try{
   for(const machine of [undefined,'からくりサーカス2']){
     const a=await run('/tools/rec/index.html',{legacy:true,machine}),b=await run('/old/tools/rec/index.html',{legacy:true,machine});
     compare(a,b,[0,1,2,3,5,4]);
-    assert.deepEqual(a.list.map(r=>r.text),['先頭null','高G','継承null','復帰','低G','区切り継承']);
+    assert.deepEqual(a.list.map(r=>r.text),['メモ先頭null','メモ高G','メモ継承null','復帰','メモ低G','メモ区切り継承']);
     console.log('PASS: hitResume and null inheritance: '+(machine||'generic'));
   }
   assert.deepEqual(errors,[]);assert.deepEqual(await ev('return window.__errs||[];'),[]);
