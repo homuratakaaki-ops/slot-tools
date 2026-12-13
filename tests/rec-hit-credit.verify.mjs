@@ -19,6 +19,8 @@ async function start(machine){
 try{
   for(const machine of ['generic','tokyoghoul'])await test('hit-credit-'+machine,async()=>{
     await start(machine);await grid('当選');await button(machine==='generic'?'AT':'AT直撃');
+    const tap=await ev('return [...document.querySelectorAll("#shBody .opts button")].filter(b=>b.getClientRects().length).map(b=>({h:b.getBoundingClientRect().height,font:parseFloat(getComputedStyle(b).fontSize)}))');
+    assert.ok(tap.length&&tap.every(x=>x.h>=52&&x.h<=64&&x.font>=16),JSON.stringify(tap));
     assert.match(await ev('return document.querySelector("#shBody").textContent'),/今のクレジット/);
     await input('[data-field="cr"]',321);await button('当選を記録');
     const c=await state(),hit=c.events.findLast(e=>e.type==='hitStart');
