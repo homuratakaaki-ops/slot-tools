@@ -25,7 +25,8 @@ async function setup(machine='generic',url=current){await h.seed(url,undefined,'
 async function start(machine='generic',url=current){await setup(machine,url);await click('#stStart');assert.ok((await state()).cur)}
 async function number(n){await click('#kpClear');for(const d of String(n))await button(d,'#kpKeys');await click('#kpOk')}
 async function follow(url=current){await util('#umFollow','フォローで追加',url);await input('#shBody input','架空の検証');await input('#shBody input.num',500);await button('追加する')}
-async function hit(machine){if(machine==='vivy'){await button('AT当選','#gridRows');assert.equal((await state()).cur.mode,'at');return}await button('当選','#gridRows');await button(machine==='hibireturn'?'BIG':machine==='generic'?'AT':'AT直撃');if(machine!=='generic')await button('当選を記録');if(machine==='karakuri2')await button('記録する');assert.ok((await state()).cur.hit)}
+const hitConfirm=()=>ev('return document.querySelector("#shFoot")?.innerText.includes("当選を記録")||false');
+async function hit(machine){if(machine==='vivy'){await button('AT当選','#gridRows');if(await hitConfirm())await button('当選を記録','#shFoot');assert.equal((await state()).cur.mode,'at');return}await button('当選','#gridRows');await button(machine==='hibireturn'?'BIG':machine==='generic'?'AT':'AT直撃');if(machine!=='generic')await button('当選を記録');if(machine==='karakuri2')await button('記録する');assert.ok((await state()).cur.hit)}
 async function journey(which,url){
  await start(which.startsWith('yuuri')?'karakuri2':'generic',url);
  if(which==='note'){await nav('ノートを開く',url);await nav(url===before?'記録に戻る':'実戦画面に戻る',url)}

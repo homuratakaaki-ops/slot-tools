@@ -25,6 +25,7 @@ textarea{min-height:80px;resize:vertical}
 .hd{display:flex;align-items:center;gap:8px;padding:4px 2px 8px;border-bottom:1px solid var(--line)}
 .hd .titles{flex:1;min-width:0}
 .hd .sub{font-size:12px;color:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ui-version{font-size:10px;color:var(--dim);white-space:nowrap}
 .hd .t{font-size:15px;font-weight:700;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hd .x{flex:none;width:44px;height:38px;font-size:18px;color:var(--dim)}
 .badges{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;padding:8px 2px 4px;min-height:20px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -100,6 +101,7 @@ textarea{min-height:80px;resize:vertical}
 .r2 button{flex:1;min-height:46px;padding:12px 4px;font-weight:700;font-size:14px}
 .wide{width:100%;padding:12px;margin-top:6px;font-weight:600}
 .wide.dim{color:var(--dim)}
+#sheet .sb.tap-targets .opts button{min-height:52px;font-size:16px}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.62);display:none;align-items:flex-end;padding-bottom:25vh;padding-bottom:25dvh}
 .sheet.open{display:flex}
 .sheet .pane{width:100%;max-width:520px;margin:0 auto;background:var(--panel);border-top-left-radius:16px;border-top-right-radius:16px;max-height:72vh;max-height:72dvh;border-bottom-left-radius:16px;border-bottom-right-radius:16px;display:flex;flex-direction:column}
@@ -150,6 +152,7 @@ textarea{min-height:80px;resize:vertical}
 .kp .acts button{flex:1;padding:14px 0;font-weight:700}
 .kp .acts .ok{background:var(--accent);border-color:var(--accent);color:#1A1509}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2C2720;border:1px solid var(--line);color:var(--ink);padding:10px 18px;border-radius:999px;font-size:13px;z-index:70;opacity:0;pointer-events:none;transition:opacity .18s}
+.toast.above-sheet{top:24px;bottom:auto}
 .toast.on{opacity:1}
 .setup{padding:14px 0}
 .setup .lbl{font-size:12px;color:var(--dim);margin:12px 0 6px}
@@ -382,12 +385,13 @@ textarea{min-height:80px;resize:vertical}
 #sheet:not(.ed-sheet) .pane,#sheet:not(.ed-sheet) .sh,#sheet:not(.ed-sheet) .sf{background:var(--pop-panel)}
 #sheet:not(.ed-sheet) .more-hint{background:linear-gradient(transparent,var(--pop-panel) 45%)}
 #sheet:not(.ed-sheet) .sh .st{font-size:21px;color:var(--pop-ink)}
-#sheet #shClose{padding:8px 14px;min-width:48px;min-height:44px;font-size:28px;font-weight:400;line-height:1;background:transparent;border-color:transparent;color:var(--pop-sub);flex-shrink:0}
+#sheet #shClose{padding:8px 14px;min-width:48px;min-height:48px;font-size:28px;font-weight:400;line-height:1;background:transparent;border-color:transparent;color:var(--pop-sub);flex-shrink:0}
 #sheet:not(.ed-sheet) .sb .lbl{font-size:16px;font-weight:600;color:var(--pop-sub)}
 #sheet:not(.ed-sheet) .sb .hint{font-size:13px;color:var(--pop-sub)}
 #sheet:not(.ed-sheet) .lbl .hint{font-weight:400;opacity:1}
 #sheet:not(.ed-sheet) .opts button{font-size:clamp(15px,4.4vw,17px);font-weight:700;background:var(--pop-btn);border:1px solid var(--pop-btn-line);color:var(--pop-ink);padding-top:10px;padding-bottom:10px;min-height:44px;line-height:1.2;word-break:keep-all;overflow-wrap:anywhere;position:relative}
 #sheet:not(.ed-sheet) .opts button.q4{font-size:15px}
+#sheet .sb.tap-targets .opts button.q4{font-size:16px}
 #sheet:not(.ed-sheet) .opts button small{font-size:13px;color:var(--pop-sub);opacity:1;font-weight:500;word-break:normal}
 #sheet:not(.ed-sheet) .opts button.pop-num{font-size:23px;font-family:var(--mono)}
 #sheet:not(.ed-sheet) .pop-wrap{display:inline-block}
@@ -523,7 +527,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R113-C</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -1066,7 +1070,7 @@ function entryStockYen(e){const c=e.cond;if(!condOk(c))return null;const ex=(typ
 function entryYen(e){const sy=entryStockYen(e);return entryCash(e)+(sy==null?0:sy)}   // 合計収支（円）
 // 条件の既定ラベル（手で直せる）
 function condLabel(kind,lend){const y=1000/lend;if(kind==="pachinko")return (Number.isInteger(y)?y:Math.round(y*10)/10)+"円パチンコ";return Number.isInteger(y)?y+"円スロット":lend+"枚スロット"}
-function toast(m){const t=el("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),1400)}
+function toast(m){const t=el("toast");t.textContent=m;t.classList.toggle("above-sheet",!!document.querySelector(".sheet.open"));t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),1400)}
 function mk(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function DEF(){return MACHINES[S.cur&&S.cur.machineId]||MACHINES.generic}
 function cycleLabelPref(){
@@ -1964,7 +1968,29 @@ function numFields(b,defs,sel){
   return (defs||[]).map(def=>{const w=mk("div");w.dataset.numField=def.key;const input=numInput("");input.dataset.field=def.key;if(DEF().vivy)vivyPad(input,def.label);w.append(mk("div","lbl",def.label+"（任意）"),input);b.append(w);
     w._reeval=()=>{const hidden=def.showWhen&&!def.showWhen.in.includes(sel[def.showWhen.key]);w.classList.toggle("hide",!!hidden);if(hidden)input.value=""};w._reeval();return {def,input,w};});
 }
-function creditInput(b){return numFields(b,[{key:"cr",label:"今のクレジット"}],{})}
+function hitCreditField(b){
+  const fields=numFields(b,[{key:"cr",label:"今のクレジット"}],{});
+  fields[0].input.style.minHeight="52px";return fields;
+}
+function hitReplayControls(b,fields){
+  const m=S.cur.money,replaySummary=mk("div","hint"),preview=mk("div","hint"),late=mk("button","wide");
+  late.style.cssText="min-height:52px;font-size:16px";
+  const hint=mk("div","hint","押しすぎた分は「取り消し」か、メニューの「お金の履歴」で消せます");
+  function refresh(){
+    const rows=m.replays||[],last=rows.at(-1),unit=replayUnitOf(S.cur);
+    replaySummary.textContent=last?"再プレイ 累計 "+yen(replayed(m))+"枚（"+rows.length+"回）／最後 "+new Date(last.at).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}):"再プレイ まだ記録なし";
+    late.textContent="再プレイ −"+yen(unit)+"枚を追加（押し忘れ）";
+    late.setAttribute("aria-label",late.textContent);
+    const value=int(fields[0].input.value);
+    if(value===null||!Number.isSafeInteger(value)||value<0)preview.textContent="クレジットを入れると途中差枚の見込みを表示";
+    else{const {diff}=midDiff(S.cur,value,nowISO());preview.textContent=diff==null?"途中差枚の見込みを計算できません":"途中差枚の見込み "+(diff>0?"+":"")+yen(diff)+"枚"}
+  }
+  fields[0].input.addEventListener("input",refresh);
+  late.addEventListener("click",()=>{if(recordReplay(replayUnitOf(S.cur),{late:true}))refresh()});
+  b.append(replaySummary,late,preview,hint);refresh();
+}
+function hitCreditBox(b){const fields=hitCreditField(b);hitReplayControls(b,fields);return fields}
+function creditInput(b){return hitCreditBox(b)}
 function readNumFields(fields){const out={};for(const {def,input,w} of fields||[]){if(w.classList.contains("hide"))continue;const v=int(input.value);if(v!==null&&(!Number.isSafeInteger(v)||v<0)){toast(def.label+"は0以上の整数で入れてください");return false}
     if(def.kind==="totalG"&&v!==null){const c=S.cur,prev=c.events.findLast(e=>e.type==="hitEnd"&&e.totalG!=null);if(v<(c.totalStart??0)||v<(prev?.totalG??0)){toast(def.label+"は着席時・前回AT終了以上で入れてください");return false}}out[def.key]=v}return out}
 function fieldsText(f){if(!f)return "";return (DEF().kiteiChoices&&f.kiteiCands?"　規定 "+f.kiteiCands.join("・")+"G候補":"")+[["kiteiG","規定 ","G"],["cr","クレジット ",""],["bites","BITES ","枚"],["shownGain","画面の獲得 ","枚"],["totalG","総回転 ","G"]].filter(([k])=>f[k]!=null).map(([k,l,u])=>"　"+l+yen(f[k])+u).join("")}
@@ -2463,9 +2489,19 @@ function vivyAcEnd(){sheet("AC終了",b=>{let card=null;vivyChoices(b,"AC終了�
   const lcd=int(r.value),pt=int(p.value);if(!Number.isSafeInteger(lcd)||lcd<0||badNum(pt)||pt<0){toast("0以上の整数で入れてください");return}
   const c=S.cur,a=c.vAc;mark();c.realG=Math.max(0,c.realG+lcd-c.lcdG);c.lcdG=lcd;c.vPt=pt;c.vAc=null;c._steps=[];push("acEnd","AC 終了"+(card?"　"+DEF().acCards.find(o=>o.k===card).l:""),{acId:a.id,result:"end",card,sets:a.sets,exAt:a.exAt});closeSheet();
 })})}
-function vivyHit(){const c=S.cur,a=c.vAc,trig=a?"AC":zenIdx()===0?"前兆中":zenIsStage()?"前兆ステージ中":"通常";mark();
-  if(a){c.vAc=null;push("acEnd","AC→AT",{acId:a.id,result:"at",card:null,sets:a.sets,exAt:a.exAt})}
-  startHit(hitDef("AT"),trig,{keepOp:true,...(a?{fields:{acId:a.id,acExAt:a.exAt}}:{})});
+function vivyHit(){
+  const c=S.cur,a=c.vAc,trig=a?"AC":zenIdx()===0?"前兆中":zenIsStage()?"前兆ステージ中":"通常";
+  sheet("AT当選",b=>{
+    b.append(mk("div","lbl","当選契機"),mk("div","hint",vivyDisplay(trig)));
+    const CF=hitCreditBox(b);
+    vivyGo("当選を記録",()=>{
+      const values=readNumFields(CF);if(values===false)return;if(values.cr==null)delete values.cr;
+      mark();
+      if(a){c.vAc=null;push("acEnd","AC→AT",{acId:a.id,result:"at",card:null,sets:a.sets,exAt:a.exAt})}
+      startHit(hitDef("AT"),trig,{keepOp:true,fields:{...values,...(a?{acId:a.id,acExAt:a.exAt}:{})}});
+      closeSheet();
+    });
+  });
 }
 function vivyZenFail(){sheet(vivyDisplay("前兆ステージ 失敗"),b=>{let plate=null;vivyChoices(b,"プレート",DEF().plates,v=>plate=v,null,true);const p=vivyNum(b,"pt",S.cur.vPt);vivyGo("記録する",()=>{
   const pt=int(p.value);if(badNum(pt)||pt<0){toast("ptは0以上の整数で入れてください");return}const c=S.cur,prevPt=c.vPt,prevPlate=c.vPlate;mark();c.zenchou=false;c.stage=c.prevStage||null;const text=applyStageEnd();push("zenchouEnd","前兆ステージ 失敗"+text);c.vPt=pt;c.vPlate=plate;push("vZenFail","前兆ステージ 失敗　プレート "+(plate===null?"未入力":"No."+plate)+"　pt "+(pt??"—"),{prevPt,prevPlate});closeSheet();
@@ -2530,13 +2566,14 @@ function openHit(){
   if(d.hitWhere)groups.push({key:"where",label:"告知された場所",options:d.hitWhere});
   (d.hitExtraGroups||[]).forEach(g=>groups.push(g));
   let CF=null,KF=null,KP=null,memo;
+  const genericInstant=c.machineId==="generic";
   groupSheet("当選",groups,sel=>{
-    const values=readNumFields(CF);if(values===false)return;
+    const values=readNumFields(CF);if(values===false)return;if(values.cr==null)delete values.cr;
     if(KP&&!KP.box.classList.contains("hide")){if(!kiteiValid(sel,"kiteiCands"))return;if(sel.kiteiG!=null)values.kiteiG=sel.kiteiG;if(sel.kiteiCands)values.kiteiCands=sel.kiteiCands.slice()}
     if(KF&&!KF.w.classList.contains("hide")){const v=int(KF.input.value);if(v!==null){if(!Number.isSafeInteger(v)||v<0){toast(d.hitKiteiG.label+"は0以上の整数で入れてください");return}values[d.hitKiteiG.key]=v}}
     const ex=(d.hitExtraGroups||[]).map(g=>sel[g.key]).filter(Boolean).join("、");
     startHit(hitDef(sel.type),sel.trig||null,{where:sel.where||null,hitSel:sel,extraTxt:ex?"　"+ex:"",fields:values,note:memo?.value.trim()});
-  },{initial:d.ext?.hitInitial?.(RecAPI),goLabel:"当選を記録",...(d.hitCredit||d.noteSeparate||d.hitKiteiG?{after:(b,sel)=>{if(d.hitKiteiG){const k=d.hitKiteiG;if(d.kiteiChoices){const wrap=mk("div");wrap.dataset.numField=k.key;wrap.append(mk("div","lbl",k.label+"（任意）"));b.append(wrap);KP=kiteiPicker(wrap,d,sel,k.key,"kiteiCands");KP.box=wrap;wrap._reeval=()=>{if(d.hitTriggersBy){const row=b.querySelectorAll(".opts")[1],order=d.hitTriggersBy[sel.type]||d.hitTriggers;[...row.children].sort((a,b)=>order.indexOf(a.textContent)-order.indexOf(b.textContent)).forEach(btn=>{btn.classList.remove("q4");row.append(btn)})}const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;wrap.classList.toggle("hide",!ok);if(!ok)KP.clear()};wrap._reeval()}else{[KF]=numFields(b,[{key:k.key,label:k.label}],sel);KF.input.readOnly=true;KF.input.addEventListener("click",()=>askNum(k.label,int(KF.input.value),v=>KF.input.value=v??""));KF.w._reeval=()=>{const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;KF.w.classList.toggle("hide",!ok);if(!ok)KF.input.value=""};KF.w._reeval()}}if(d.hitCredit)CF=creditInput(b);if(d.noteSeparate)memo=memoInput(b)}}:{})});
+  },{initial:d.ext?.hitInitial?.(RecAPI),goLabel:"当選を記録",instant:genericInstant,before:genericInstant?(b=>{CF=hitCreditField(b)}):undefined,after:(b,sel)=>{b.classList.add("tap-targets");if(d.hitKiteiG){const k=d.hitKiteiG;if(d.kiteiChoices){const wrap=mk("div");wrap.dataset.numField=k.key;wrap.append(mk("div","lbl",k.label+"（任意）"));b.append(wrap);KP=kiteiPicker(wrap,d,sel,k.key,"kiteiCands");KP.box=wrap;wrap._reeval=()=>{if(d.hitTriggersBy){const row=b.querySelectorAll(".opts")[1],order=d.hitTriggersBy[sel.type]||d.hitTriggers;[...row.children].sort((a,b)=>order.indexOf(a.textContent)-order.indexOf(b.textContent)).forEach(btn=>{btn.classList.remove("q4");row.append(btn)})}const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;wrap.classList.toggle("hide",!ok);if(!ok)KP.clear()};wrap._reeval()}else{[KF]=numFields(b,[{key:k.key,label:k.label}],sel);KF.input.readOnly=true;KF.input.addEventListener("click",()=>askNum(k.label,int(KF.input.value),v=>KF.input.value=v??""));KF.w._reeval=()=>{const ok=k.hits.includes(sel.type)&&sel.trig===k.trig;KF.w.classList.toggle("hide",!ok);if(!ok)KF.input.value=""};KF.w._reeval()}}if(genericInstant)hitReplayControls(b,CF);else CF=hitCreditBox(b);if(d.noteSeparate)memo=memoInput(b)}});
 }
 function startHit(h,trig,opts){
   const d=DEF(),c=S.cur;opts=opts||{};if(!opts.keepOp)mark();
@@ -2983,7 +3020,7 @@ function openStage(){
   groupSheet(d.vivy?"示唆":"ステージ",groups,sel=>{tagSheetDefs.set(sel,d.stages);
     mark();c.stage=sel.stage;
     push("stage","ステージ："+sel.stage+(sel.sub?"　"+sel.sub:""),{sel});closeSheet();
-  },d.vivy?{instant:true,before:b=>{const btn=mk("button","wide","会話演出が出た");btn.addEventListener("click",()=>{mark();push("extra","会話演出",{extra:"会話演出",sel:{}});closeSheet()});b.append(btn)}}:undefined);
+  },d.vivy?{instant:true,before:b=>{b.classList.add("tap-targets");const talk=mk("button","wide","会話演出が出た");talk.style.cssText="min-height:52px;font-size:16px";talk.addEventListener("click",()=>{mark();push("extra","会話演出",{extra:"会話演出",sel:{}});closeSheet()});const lv2=mk("button","wide","変換高確Lv2 移行");lv2.style.cssText="min-height:52px;font-size:16px";lv2.addEventListener("click",()=>{mark();push("extra","変換高確Lv2 移行",{extra:"変換高確",sel:{level:"Lv2",_key_level:"lv2"}});closeSheet()});b.append(talk,lv2)}}:undefined);
 }
 
 /* ---------- 並行状態（運命盤など）：ミッション → 成功で報酬待ち → 発動で当選 ---------- */
@@ -3219,13 +3256,14 @@ el("bUndo").addEventListener("click",()=>{undoLastOp(false)});
 /* ---------- お金 ---------- */
 el("bMinus").addEventListener("click",()=>{const m=S.cur.money,tk=uid();let auto=false;if(balance(m)<1000){m.deposits.push({at:nowISO(),amount:1000,tk});auto=true}m.spends.push({at:nowISO(),amount:1000,tk});push("money","投資 1,000円"+(auto?"（現金1,000円を入金）":"")+"　累計 "+yen(invested(m))+"円",{tk});toast(auto?"入金1,000円 → 投資1,000円":"投資 1,000円（残高 "+yen(balance(m))+"円）")});
 el("bDeposit").addEventListener("click",()=>{sheet("入金",b=>{b.append(optRow([1000,5000,10000].map(n=>({l:"+"+yen(n),v:n})),it=>{const tk=uid();S.cur.money.deposits.push({at:nowISO(),amount:it.v,tk});push("money","入金 "+yen(it.v)+"円　残高 "+yen(balance(S.cur.money))+"円",{tk});closeSheet()},""));const free=mk("button","sub","金額を入れる");free.addEventListener("click",()=>{closeSheet();askNum("入金額",0,v=>{if(!v)return;const tk=uid();S.cur.money.deposits.push({at:nowISO(),amount:v,tk});push("money","入金 "+sgn(v)+"円　残高 "+yen(balance(S.cur.money))+"円",{tk})})});b.append(free);b.append(mk("div","hint","入金は残高が増えるだけです。「−1000」を押した分が投資になります。"))})});
-function recordReplay(n){
+function recordReplay(n,{late=false}={}){
   if(!Number.isFinite(n)||n<=0){toast("枚数は正の数で入れてください");return}
-  const at=nowISO();if(!acctAllowReplay(S.cur,n,at))return;
-  const m=S.cur.money,tk=uid();m.replays.push({at:sessCond(S.cur)?at:nowISO(),amount:n,tk});
+  const at=nowISO();if(!acctAllowReplay(S.cur,n,at))return false;
+  const m=S.cur.money,tk=uid();m.replays.push({at:sessCond(S.cur)?at:nowISO(),amount:n,tk,...(late?{late:true}:{})});
   const left=stockLeft(m);
-  push("money","再プレイ −"+yen(n)+"枚　累計 "+yen(replayed(m))+"枚"+(left==null?"":"（貯玉残 "+yen(left)+"枚）"),{tk});
+  push("money","再プレイ −"+yen(n)+"枚"+(late?"（押し忘れ分）":"")+"　累計 "+yen(replayed(m))+"枚"+(left==null?"":"（貯玉残 "+yen(left)+"枚）"),{tk,...(late?{late:true}:{})});
   toast("再プレイ −"+yen(n));
+  return true;
 }
 el("bReplay").addEventListener("click",()=>recordReplay(replayUnitOf(S.cur)));
 function openStockReplay(){
@@ -3261,12 +3299,12 @@ function setCredit(value,at){
   m.credit=value;m.creditAt=value===null?null:at;
   return prev;
 }
-function midDiff(c){
-  const m=c.money;if(m.credit==null)return {diff:null,stale:false};
-  const at=m.creditAt==null?null:Date.parse(m.creditAt),spends=m.spends||m.cash||[],replays=m.replays||[];
+function midDiff(c,creditOverride,atOverride){
+  const m=c.money,credit=arguments.length>1?creditOverride:m.credit;if(credit==null)return {diff:null,stale:false};
+  const at=arguments.length>2?Date.parse(atOverride):m.creditAt==null?null:Date.parse(m.creditAt),spends=m.spends||m.cash||[],replays=m.replays||[];
   const before=rows=>rows.filter(x=>at===null||Date.parse(x.at)<=at);
   const cash=sum(before(spends));
-  return {diff:m.credit-(m.startMedal||0)-Math.round(cash/1000*c.lend)-sum(before(replays)),stale:at!==null&&[...spends,...replays].some(x=>Date.parse(x.at)>at)};
+  return {diff:credit-(m.startMedal||0)-Math.round(cash/1000*c.lend)-sum(before(replays)),stale:at!==null&&[...spends,...replays].some(x=>Date.parse(x.at)>at)};
 }
 // 中間値も整数のまま正確に計算し、除算は各段階で割り切れる場合だけ採用する。
 function calcResult(expr){

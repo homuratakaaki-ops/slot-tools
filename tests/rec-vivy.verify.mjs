@@ -43,7 +43,7 @@ async function start(pt=85){await h.seed(page,undefined,'slot-tools-rec');await 
 async function reloadUndo(){await undo();const before=await state();await h.open('/empty');await h.open(page);assert.deepEqual(await state(),before);}
 async function ac(){await grid('AC');await button('青');await button('ACを始める');}
 async function zen(stage=false){await grid('規定到達');await button(stage?'アーカイブモード':'規定到達');}
-async function at(){await grid('AT当選');}
+async function at(){await grid('AT当選');if(await ev('return document.querySelector("#sheet").classList.contains("open")'))await button('当選を記録');}
 async function endSheet(){await grid('AT終了');await button('リブートゾーンへ');await grid('リブート失敗');}
 async function quit(){await click('#bUtil');await button((await oldMenu())?'やめる（終了して記録する）':'やめる・記録する');await input('#shBody input',0);await button('終了する');}
 async function test(id,fn){try{await fn();assert.deepEqual(await ev('return __errs'),[]);results.push({id,ok:true});console.log('PASS '+id)}catch(e){results.push({id,ok:false,error:e.stack});console.error('FAIL '+id+' '+e.stack);await h.snapshot('FAIL-'+id);}}

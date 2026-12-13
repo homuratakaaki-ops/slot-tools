@@ -12,12 +12,12 @@ const previousSource=execFileSync('git',['-c',`safe.directory=${root}`,'show','a
 const h=await harness({[page]:source,[base]:baseline,[previous]:previousSource},'rec-1202');
 const {ev,click,input}=h,results=[];
 const display=t=>t.replace(/前兆ステージ（アーカイブ）|前兆ステージ|前兆/g,x=>x==='前兆'?'規定到達':'アーカイブモード');
-const button=async(t,scope)=>h.button(await ev('return location.pathname==="/tools/rec/index.html"&&__rec.S.cur?.machineId==="vivy"')?display(t):t,scope);
+const button=async(t,scope)=>{try{return await h.button(t,scope)}catch(e){const alt=display(t);if(alt===t)throw e;return h.button(alt,scope)}};
 await h.send('Page.addScriptToEvaluateOnNewDocument',{source:`const RealDate=Date;window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:['2026-12-03T04:00:00Z']))}static now(){return 1796270400000}};`});
 const state=()=>ev('return structuredClone(__rec.S.cur)'),all=()=>ev('return structuredClone(__rec.S)');
 // Existing Undo snapshots restore absent optional fields as null.
 const undoState=c=>({prevStage:null,parCount:null,...c});
-const grid=t=>button(t,'#gridRows'),close=()=>click('#shClose'),undo=()=>click('#bUndo');
+const grid=async t=>{await button(t,'#gridRows');if(t==='AT当選'&&await ev('return document.querySelector("#shFoot")?.innerText.includes("当選を記録")||false'))await button('当選を記録','#shFoot')},close=()=>click('#shClose'),undo=()=>click('#bUndo');
 const text=s=>ev(`return document.querySelector(${JSON.stringify(s)}).textContent`);
 const fresh=()=>({sessions:[],cur:null,settings:{lend:46},stores:[]});
 const seed=(data=fresh(),url=page)=>h.seed(url,data,'slot-tools-rec');
@@ -125,7 +125,7 @@ try{
   await test('previous-store-long-label',async()=>{const st=stores();st[1].name='とても長い店舗名称の表示確認用の店';st[1].conds[1].label='とても長いスロット条件名称';for(const width of [360,390]){await h.width(width);await seed(storeData([history('b','c5')],st));const m=await ev('const b=document.querySelector("#stPrevious"),r=b.getBoundingClientRect(),s=getComputedStyle(b);return {left:r.left,right:r.right,height:r.height,overflow:s.textOverflow,whiteSpace:s.whiteSpace}');assert.ok(m.left>=0&&m.right<=width&&m.height>=44);assert.equal(m.overflow,'ellipsis');assert.equal(m.whiteSpace,'nowrap');await shot('after-setup-long',width)}});
   for(const width of [360,390])await test('screens-'+width,async()=>{
     await h.width(width);
-    for(const url of [base,page]){const version=url===base?'before':'after';await start(url);await grid('AT当選');await shot(version+'-at',width);if(url===base){await grid('リブート');await shot(version+'-reboot',width);await grid('リブート失敗');await shot(version+'-at-end',width);await close()}else{await grid('AT終了');await shot(version+'-end-screen',width);await button('リブートゾーンへ');await shot(version+'-reboot',width);await grid('リブート失敗');await shot(version+'-at-end',width);await close()}
+    for(const url of [base,page]){const version=url===base?'before':'after';await start(url);await button('AT当選','#gridRows');await shot(version+'-at',width);if(await ev('return document.querySelector("#shFoot")?.innerText.includes("当選を記録")||false'))await button('当選を記録','#shFoot');if(url===base){await grid('リブート');await shot(version+'-reboot',width);await grid('リブート失敗');await shot(version+'-at-end',width);await close()}else{await grid('AT終了');await shot(version+'-end-screen',width);await button('リブートゾーンへ');await shot(version+'-reboot',width);await grid('リブート失敗');await shot(version+'-at-end',width);await close()}
       await start(url);await grid('AT当選');await grid('バトル');await shot(version+'-battle',width);await close();await start(url);await grid(url===base?'ステージ':'示唆');await shot(version+'-hints',width);await close();await grid('レア役');await shot(version+'-rare',width);await close();
       for(const exists of [false,true]){await seed(storeData(exists?[history('b','c5')]:[]),url);await shot(version+'-setup-'+(exists?'previous':'empty'),width);if(url===page&&exists){const dims=await ev('return [...document.querySelectorAll("#stAccountSlot button")].map(b=>{const r=b.getBoundingClientRect();return {w:r.width,h:r.height}})');assert.equal(dims.length,2);assert.equal(dims[0].w,dims[1].w);assert.ok(dims.every(d=>d.h>=44))}}
     }
