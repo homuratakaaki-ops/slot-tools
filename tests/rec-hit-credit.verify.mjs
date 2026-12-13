@@ -34,7 +34,7 @@ try{
     let c=await state();assert.equal(c.money.replays.length,1);assert.equal(c.money.replays[0].amount,46);assert.equal(c.money.replays[0].late,true);
     assert.equal(c.events.at(-1).late,true);assert.match(c.events.at(-1).text,/押し忘れ分/);
     assert.equal(await ev('return document.querySelector("#sheet").classList.contains("open")'),true);
-    const toastBox=await ev('const t=document.querySelector("#toast"),b=[...document.querySelectorAll("#shBody button")].find(x=>x.textContent==="当選を記録"),a=t.getBoundingClientRect(),r=b.getBoundingClientRect();return {top:a.top,bottom:a.bottom,buttonTop:r.top,buttonBottom:r.bottom,visible:t.classList.contains("above-sheet")}');
+    const toastBox=await ev('const t=document.querySelector("#toast"),b=[...document.querySelectorAll("#shFoot button")].find(x=>x.textContent==="当選を記録"),a=t.getBoundingClientRect(),r=b.getBoundingClientRect();return {top:a.top,bottom:a.bottom,buttonTop:r.top,buttonBottom:r.bottom,visible:t.classList.contains("above-sheet")}');
     assert.equal(toastBox.visible,true);assert.ok(toastBox.bottom<=toastBox.buttonTop||toastBox.top>=toastBox.buttonBottom,JSON.stringify(toastBox));
     assert.equal(await ev('return document.querySelector("[data-field=cr]").value'),'321');
     assert.match(await ev('return document.querySelector("#shBody").textContent'),/累計 46枚（1回）/);
