@@ -527,7 +527,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R113-C</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R113-D</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -1041,6 +1041,12 @@ function balance(m){return Array.isArray(m.deposits)?sum(m.deposits)-sum(m.spend
 function replayed(m){return sum(m.replays||[])}
 function replayUnitOf(sess){if(sessCond(sess))return sess.cond.replayUnit??sess.cond.lend;const v=sess.money.replayUnit;return typeof v==="number"&&Number.isFinite(v)&&v>0?v:sess.lend}
 function stockLeft(m){return typeof m.stockStart==="number"&&Number.isFinite(m.stockStart)?m.stockStart-replayed(m):null}
+function stockBalanceInfo(c){
+  const linked=!!sessCond(c),left=linked?acctBalanceA(c):stockLeft(c.money);
+  const value=left==null?(linked?"未登録":"—"):yen(linked?acctStockText(c,left):left)+"枚";
+  const total=linked&&left!==null&&left>=0&&stockViewOf(c)==="payable"?"（総数 "+yen(left)+"）":"";
+  return {left,mainText:value,sheetText:"貯メダル残高 "+(left==null?(linked?"未登録":"未入力"):value+total),color:left<0?"var(--hot)":""};
+}
 function fixMoney(m){
   if(!m)return;
   if(!Array.isArray(m.deposits)||!Array.isArray(m.spends)){
@@ -1973,11 +1979,13 @@ function hitCreditField(b){
   fields[0].input.style.minHeight="52px";return fields;
 }
 function hitReplayControls(b,fields){
-  const m=S.cur.money,replaySummary=mk("div","hint"),preview=mk("div","hint"),late=mk("button","wide");
+  const m=S.cur.money,stock=mk("div","hint"),replaySummary=mk("div","hint"),preview=mk("div","hint"),late=mk("button","wide");
+  stock.style.fontSize="16px";
   late.style.cssText="min-height:52px;font-size:16px";
   const hint=mk("div","hint","押しすぎた分は「取り消し」か、メニューの「お金の履歴」で消せます");
   function refresh(){
-    const rows=m.replays||[],last=rows.at(-1),unit=replayUnitOf(S.cur);
+    const info=stockBalanceInfo(S.cur),rows=m.replays||[],last=rows.at(-1),unit=replayUnitOf(S.cur);
+    stock.textContent=info.sheetText;stock.style.color=info.color;
     replaySummary.textContent=last?"再プレイ 累計 "+yen(replayed(m))+"枚（"+rows.length+"回）／最後 "+new Date(last.at).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}):"再プレイ まだ記録なし";
     late.textContent="再プレイ −"+yen(unit)+"枚を追加（押し忘れ）";
     late.setAttribute("aria-label",late.textContent);
@@ -1987,7 +1995,7 @@ function hitReplayControls(b,fields){
   }
   fields[0].input.addEventListener("input",refresh);
   late.addEventListener("click",()=>{if(recordReplay(replayUnitOf(S.cur),{late:true}))refresh()});
-  b.append(replaySummary,late,preview,hint);refresh();
+  b.append(stock,replaySummary,late,preview,hint);refresh();
 }
 function hitCreditBox(b){const fields=hitCreditField(b);hitReplayControls(b,fields);return fields}
 function creditInput(b){return hitCreditBox(b)}
@@ -2138,11 +2146,10 @@ function renderMoney(){
   const c=S.cur,m=c.money;
   el("mCash").textContent=yen(invested(m))+"円";
   const bal=balance(m);el("mBal").textContent=yen(bal)+"円";el("mBal").style.color=bal<0?"var(--hot)":"";
-  const linked=!!sessCond(c),stock=el("mStockBalance");
-  const left=linked?acctBalanceA(c):stockLeft(m);
+  const stock=el("mStockBalance"),stockInfo=stockBalanceInfo(c);
   el("mRep").textContent=yen(replayed(m))+"枚";
-  stock.textContent=left==null?(linked?"未登録":"—"):yen(linked?acctStockText(c,left):left)+"枚";
-  stock.style.color=left<0?"var(--hot)":"";
+  stock.textContent=stockInfo.mainText;
+  stock.style.color=stockInfo.color;
   el("bReplay").textContent="再 −"+yen(replayUnitOf(c))+"枚";
   const {diff,stale}=midDiff(c);
   el("mCredit").textContent=m.credit==null?"—":yen(m.credit);
