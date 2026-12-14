@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bdrwPB/M+kvUgf9E2ggG0r7oN5w4FiIZQpSxlxXdRFA=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YLD51VXW4hvldaZNrhjRhdBJey4BlEaGpkWOq++F8jE=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>同期の接続試験｜架空データ限定</title>
 <style>
 *{box-sizing:border-box}
@@ -33,7 +33,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
 </head>
 <body>
 <main>
-<header>R107-B11.3<span>架空データ限定</span></header>
+<header>R107-B11.4<span>架空データ限定</span></header>
 <h1>同期の接続試験</h1>
 <p>この画面から、前回の試験用シートと原本を読み取れるか確認します。実戦記録は読みません。</p>
 <section>
@@ -61,7 +61,10 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
  let busy=false,loaded=false,run=0,stage=0,timer,controller;
  const log=msg=>{history.push(new Date().toTimeString().slice(0,8)+'　'+msg);el('log').textContent=history.slice(-10).join('\n')};
  const set=(i,s,t)=>{marks[i].textContent=t;marks[i].dataset.s=s};
- const mark=n=>{try{sessionStorage.setItem(key,String(n))}catch{}};
+ const g2=new URLSearchParams(location.search).get('mode')==='g2';
+ const pendingKey='r107-g2-pending-test';
+ let pending=null;
+ const mark=n=>{if(g2)return;try{sessionStorage.setItem(key,String(n))}catch{}};
  const paint=(i,msg)=>{stage=i;mark(i+1);set(i,'work','確認中');status.textContent=msg;log(msg)};
  const pass=i=>set(i,'ok','確認済み');
  const fail=msg=>{throw new Error(msg)};
@@ -74,6 +77,10 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   busy=false;clearTimeout(timer);controller?.abort();controller=null;
   if(ok){pass(2);mark(0)}else set(stage,'fail','未確認');
   status.textContent=msg;log(msg);go.textContent=loaded?'もう一度確認する':'接続を準備する';go.disabled=false;
+ }
+ function finishG2(n,msg,label){
+  end(n,msg);
+  set(2,'','未確認');go.textContent=label;go.disabled=true
  }
  const httpStatus=e=>/^HTTP [45][0-9]{2}$/.test(e?.message)?'（'+e.message+'）':'';
  async function verify(n,token){
@@ -140,6 +147,20 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   if(matches.length!==1)return stop('D08','原本の照合値を確認できません');
   const file=matches[0],size=Number(file.size);
   if(!Number.isSafeInteger(size)||size<=0||size>=12000000)return stop('D09','原本のサイズが試験範囲外か不明です');
+  if(g2){
+   const receipt=await sha(new TextEncoder().encode(JSON.stringify([id,hash,file.id,size,file.appProperties.sha])));
+   if(!valid(n))return;
+   try{
+    if(localStorage.getItem(pendingKey)!==pending)return stop('G21','別の画面で状態が変わりました。開き直してください');
+    if(pending===null){
+     localStorage.setItem(pendingKey,receipt);
+     if(localStorage.getItem(pendingKey)!==receipt)fail('未保存');
+     return finishG2(n,'ここでタブを閉じてください。同じブラウザで同じリンクを開き直し、「結果を確認」を押してください。','中断しました')
+    }
+    if(receipt!==pending)return stop('G22','中断前と確認対象が異なります');
+    log('中断前の照合用の目印と一致')
+   }catch{return stop('G23','この端末に試験用の目印を保存できません')}
+  }
   log('原本の読み取りを開始');
   let raw;
   try{raw=await read(drive+'/'+file.id+'?alt=media',true)}
@@ -147,6 +168,16 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   if(!valid(n))return;
   if(raw.byteLength!==size)return stop('D11','原本のバイト数が一致しません');
   if(await sha(raw)!==file.appProperties.sha)return stop('D12','原本の照合値が一致しません');
+  if(!valid(n))return;
+  if(g2){
+   try{
+    if(localStorage.getItem(pendingKey)!==pending)return stop('G21','確認中に状態が変わりました。開き直してください');
+    localStorage.removeItem(pendingKey);
+    if(localStorage.getItem(pendingKey)!==null)fail('未完了')
+   }catch{return stop('G24','試験用の目印を消去できません')}
+   end(n,'復帰成功。中断前と同じ架空535台・15,299件の原本を照合しました。再送はありません。',true);
+   go.disabled=true;go.textContent='試験完了';return
+  }
   end(n,'接続成功。架空535台・15,299件の索引に対応する原本を読み戻し、照合しました。',true);
  }
  function prepare(n){
@@ -186,7 +217,21 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   }catch{end(n,'Google 認証を開始できません。')}
  };
  if(location.origin!=='https://slot-tools.jp'||window.top!==window){status.textContent='試験用の正規ページを開いてください。';return}
- try{if(/^[123]$/.test(sessionStorage.getItem(key))){status.textContent='前回の確認は未完了です。接続を準備して再確認できます。';log('中断から復帰')}}catch{}
+ if(g2){
+  document.title='中断・復帰試験｜架空データ限定';
+  document.querySelector('h1').textContent='中断・復帰試験';
+  document.querySelector('main p').textContent='Google ドライブは読み取りのみ。試験用の目印だけをこのブラウザに残し、照合が終わると消します。';
+  try{pending=localStorage.getItem(pendingKey)}catch{status.textContent='G23　端末の保存機能が利用できません。';return}
+  if(pending===null){
+   go.textContent='試験を始める';
+   status.textContent='接続後、原本の照合直前で止まります。タブを閉じる案内が出るまでお待ちください。'
+  }else{
+   if(!/^[a-f0-9]{64}$/.test(pending)){status.textContent='G25　試験用の目印を読み取れません。';return}
+   go.textContent='結果を確認';set(2,'','未確認');
+   status.textContent='前回の照合は未完了です。同じ試験用アカウントで確認してください。';log('中断した試験を検出')
+  }
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+ }else try{if(/^[123]$/.test(sessionStorage.getItem(key))){status.textContent='前回の確認は未完了です。接続を準備して再確認できます。';log('中断から復帰')}}catch{}
  document.addEventListener('visibilitychange',()=>log(document.hidden?'背面へ移動':'前面へ復帰'));
  document.addEventListener('freeze',()=>log('タブ停止'));document.addEventListener('resume',()=>log('タブ再開'));
  window.addEventListener('pagehide',()=>{if(busy)end(run,'確認は中断しました。再確認できます。')});
