@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T8z/VKCUHqpq1r3iG0tB8A+pghdnkuyPw/Q8a6ydClA=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h9wWBkpVbv+i8/agg92y/f3a2eJVuFf4XtBFC2EcYfs=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>同期の接続試験｜架空データ限定</title>
 <style>
 *{box-sizing:border-box}
@@ -33,7 +33,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
 </head>
 <body>
 <main>
-<header>R107-B11.1<span>架空データ限定</span></header>
+<header>R107-B11.2<span>架空データ限定</span></header>
 <h1>同期の接続試験</h1>
 <p>この画面から、前回の試験用シートと原本を読み取れるか確認します。実戦記録は読みません。</p>
 <section>
@@ -101,13 +101,13 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   const stop=(code,msg)=>end(n,code+'　'+msg+'。書き込みはありません。');
   let files;
   try{
-   files=await select("appProperties has { key='backup107' and value='"+id+"' }",'appProperties,size');
+   files=await select("appProperties has { key='demoBackup107B' and value='"+id+"' }",'appProperties,size');
   }catch(e){
    return stop('D01',e.message==='候補不明'?'原本の検索結果が不完全です':'原本の検索が中断しました'+httpStatus(e))
   }
   if(!valid(n))return;
   const owned=files.filter(privateFile);
-  const ready=owned.filter(f=>f.appProperties?.ready==='1'&&f.appProperties.backup107===id);
+  const ready=owned.filter(f=>f.appProperties?.ready==='1'&&f.appProperties.demoBackup107B===id);
   const linked=ready.filter(f=>/^[a-f0-9]{64}$/.test(f.appProperties.syncIndex));
   const paired=linked.filter(f=>f.appProperties.syncIndex===hash);
   const matches=paired.filter(f=>/^[a-f0-9]{64}$/.test(f.appProperties.sha));
