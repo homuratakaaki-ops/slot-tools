@@ -81,7 +81,7 @@ function receive107(storage,show){
    };
    await storage.commit({buf,doc:d,notes:offer.memo===true,previous:prev.hash,repeat,confirmBackup,ticket:offer.nonce,requested:offer.sha256,receipt});
    if(!verified)throw Error();
-   stage('analysis-done',repeat?receipt:undefined);end((repeat?'保存済み・':'')+'原本照合済み・分析完了')
+   stage('analysis-done',repeat?receipt:undefined);end((repeat?'保存済み・':'')+'原本照合済み・分析完了'+(temporary?'。送信後の変更は含まれません。記録ツールの「保存結果を確認」で確認できます。':''))
   }catch(error){
    if(verified&&error?.resultUnknown){stage('unknown');end('原本照合済み・分析結果は未確認');return}
    stage('failed');end(verified?'原本照合済み・分析未完了':'同期中断・原本未確認')}

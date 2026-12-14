@@ -48,9 +48,22 @@ function mount({get,guard,key,generation}){
  const check=$('Check'),pendingKey=key+':syncPending';
  if(!check)return;
  const pending=()=>{try{return JSON.parse(localStorage.getItem(pendingKey)||'null')}catch{return null}};
+ const lastKey=key+':lastSync';
+ const warning='送信後に未送信の変更があります。最新の記録を残すには、もう一度同期してください。';
+ const uncertain='端末の最新状態は未確認です。記録を確認してから同期してください。';
  function refresh(){
   const p=pending();check.hidden=!p;
-  if(p&&!busy)show('前回の保存結果は未確認です。再送せず「保存結果を確認」を押してください。')
+  if(busy)return;
+  if(!p){
+   try{
+    const last=JSON.parse(localStorage.getItem(lastKey)||'null');
+    if(last?.localStatus==='changed')show(warning);
+    else if(last?.localStatus==='unknown')show(uncertain);
+    else if(last&&msg.textContent?.includes('前回の保存結果は未確認'))show('前回の送信分は照合済みです。')
+   }catch{}
+   return
+  }
+  show('前回の保存結果は未確認です。再送せず「保存結果を確認」を押してください。')
  }
  refresh();
  if(typeof window.addEventListener==='function')window.addEventListener('storage',e=>{if(e.key===pendingKey)refresh()});
@@ -63,9 +76,25 @@ function mount({get,guard,key,generation}){
   if(lookup&&!prior)return refresh();
   const resume=location.hash==='#sync-resume'&&window.opener&&!window.opener.closed;
   busy=check.disabled=$('Memo').disabled=btn.disabled=opt.disabled=true;
-  let changed,w,t,poll,step='start',r,meta,buf,verified=false;
+  let changed,sentGen,w,t,poll,step='start',r,meta,buf,verified=false;
   let n=nonce(),ids,approved=false;
-  function complete(receipt){
+  async function complete(receipt){
+   step='comparing';clearTimeout(t);clearInterval(poll);removeEventListener('message',recv);
+   // Compare the requested snapshot, even when Drive reused an older copy.
+   // Ignore the clock and local preferences excluded from the export.
+   const requested=lookup?prior:meta;
+   let localStatus='unknown';
+   try{
+    const before=generation();
+    if(!lookup&&before===sentGen&&!guard())localStatus='same';
+    else{
+     const doc={...get(),exportedAt:requested.exportedAt};
+     const hash=await sha(new TextEncoder().encode(JSON.stringify(doc,null,2)));
+     if(before!==generation()||hash!==requested.sha256)localStatus='changed';
+     else if(!guard())localStatus='same'
+    }
+   }catch{}
+
    const ticket=lookup?prior.ticket:n;
    if(pending()?.ticket!==ticket)return finish('別の送信があります。最新の保存結果を確認してください。');
    const saved=lookup?{...prior}:meta;delete saved.ticket;
@@ -74,7 +103,8 @@ function mount({get,guard,key,generation}){
     if(saved.sha256!==receipt.sha256)tip+='（原本は保存済み）';
     saved.sha256=receipt.sha256;saved.exportedAt=receipt.exportedAt
    }
-   try{localStorage.setItem(key+':lastSync',JSON.stringify({...saved,at:Date.now()}));localStorage.removeItem(pendingKey)}catch{tip+='（日時の端末保存に失敗）'}
+   if(localStatus!=='same')tip='送信分の原本照合・分析は完了しました。\n'+(localStatus==='changed'?warning:uncertain);
+   try{localStorage.setItem(lastKey,JSON.stringify({...saved,localStatus,at:Date.now()}));localStorage.removeItem(pendingKey)}catch{tip+='（日時の端末保存に失敗）'}
    finish(tip)
   }
   function finish(tip){
@@ -142,8 +172,8 @@ function mount({get,guard,key,generation}){
    const d=get();
    if(d.storageKey!==key||!d.sessions.length)return finish('終了した台がありません');
    ids=[...records(d.sessions,d.cur).ids];
-   const gen=generation();
-   changed=()=>guard()||generation()!==gen||localStorage.getItem(optKey)!=='on';
+   sentGen=generation();
+   changed=()=>guard()||generation()!==sentGen||localStorage.getItem(optKey)!=='on';
    buf=new TextEncoder().encode(JSON.stringify(d,null,2)).buffer;
    if(buf.byteLength>=12000000)return finish('原本が12MB以上です。手動のJSON書き出しを使ってください');
    meta={sha256:await sha(buf),bytes:buf.byteLength,counts:counts(d),exportedAt:d.exportedAt};

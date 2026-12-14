@@ -77,7 +77,7 @@ const resumed=await popup;
 await resumed.locator('#aGo').click();await resumed.locator('#aSend').waitFor();
 assert.equal(calls,oldCalls);
 const closed=resumed.waitForEvent('close');
-await resumed.locator('#aSend').click();await closed;await wait(receiver,/分析完了/);
+await resumed.locator('#aSend').click();await closed;await wait(receiver,/分析完了/);await wait(receiver,/送信後の変更/);
 assert.equal(calls,oldCalls);assert.equal(await checkKey(),before);
 console.log('detached login, reopened sender closed after receipt, no duplicate');
 await receiver.close();
@@ -86,6 +86,7 @@ const lookup=async()=>{
  await wait(p,/前回の送信分/);await result.close();assert.equal(calls,oldCalls)
 };
 await lookup();
+assert.doesNotMatch(await sel('Msg').innerText(),/未送信の変更/);
 const last=()=>p.evaluate(()=>localStorage.getItem('slot-tools-rec:lastSync'));
 const saved=await last();
 w=await start('partial');await wait(p,/分析未完了/);assert.equal(await last(),saved);await w.close();
@@ -108,6 +109,30 @@ await sel('Cancel').click();await wait(w,/キャンセルしました/);
 assert.equal(calls,oldCalls);assert.equal(await last(),beforeCancel);
 assert.equal(await w.evaluate(()=>JSON.parse(localStorage.getItem('r107-fixture')).doc.cur.id),'active');
 await w.close();console.log('cancel missing in sender before transfer');
+// Keep the submitted snapshot fixed while the user enters a new record.
+await p.clock.setFixedTime(new Date("2026-12-14T00:03:00Z"));
+gate=new Promise(r=>release=r);w=await start('hold');
+await wait(p,/消えた記録が1件/);await sel('Send').click();await wait(w,/原本の保存中/);
+await p.click('#nEntryAdd');
+await p.locator('xpath=//*[text()="機種名"]/following-sibling::input[1]').filter({visible:true}).first().fill('架空同期中');
+await p.getByText('登録する',{exact:true}).click();
+const entries=async()=>JSON.parse(await checkKey()).entries;
+assert.equal((await entries()).at(-1).machine,'架空同期中');
+release();await wait(w,/分析完了/);await wait(p,/未送信の変更/);
+assert.doesNotMatch(await sel('Msg').innerText(),/同期成功/);
+assert.equal(await w.evaluate(()=>JSON.parse(localStorage.getItem('r107-fixture')).doc.entries.length),0);
+await w.close();await p.reload();await openNote();await wait(p,/未送信の変更/);
+assert.equal((await entries()).at(-1).machine,'架空同期中');
+w=await start('success');await wait(p,/同期成功/);
+assert.equal(await w.evaluate(()=>JSON.parse(localStorage.getItem('r107-fixture')).doc.entries.at(-1).machine),'架空同期中');
+await w.close();console.log('mid-sync entry retained, warning survives reload and clears on resync');
+// An edit with the same record count must also be caught on later receipt lookup.
+gate=new Promise(r=>release=r);w=await start('late');await wait(w,/分析待ち/);
+await p.reload();release();await wait(w,/分析完了/);await w.close();
+const callsBeforeLookup=calls;
+await p.evaluate(()=>{const key='slot-tools-rec',d=JSON.parse(localStorage.getItem(key));d.entries[0].memo='訂正';localStorage.setItem(key,JSON.stringify(d))});
+await p.reload();await openNote();const query=c.waitForEvent('page');await sel('Check').click();w=await query;
+await wait(p,/未送信の変更/);assert.equal(calls,callsBeforeLookup);await w.close();console.log('same-count edit detected on lookup');
 assert.deepEqual(errors,[]);console.log('keys intact',calls)
 }catch(e){console.log(errors,(await p.locator('body').innerText()).slice(0,400));throw e}
 }finally{await browser.close()}
