@@ -9,11 +9,20 @@ function block(s){
  return s.start?'起動中です':s.broken?'破損したデータがあります':s.stale||s.gen!==s.disk?'別タブの更新を確認してください':s.missing?'機種情報が不足しています':!s.ok?'端末への保存に失敗しています':s.flush||s.put||s.del?'書き込み中です。少し待って再試行してください':'';
 }
 function counts(d){return [d.sessions.length,+!!d.cur,[...d.sessions,...(d.cur?[d.cur]:[])].reduce((n,s)=>n+s.events.length,0),d.ledger.events.length,d.stores.length]}
-function compare(d,prev){
+function records(sessions,cur){
+ const rows=cur==null?sessions:[...sessions,cur];
+ const ids=new Set();
+ for(const row of rows){
+  if(typeof row?.id!=='string'||!row.id.trim()||ids.has(row.id))throw Error('記録IDが不正または重複しています');
+  ids.add(row.id)
+ }
+ return {rows,ids}
+}
+function compare(d,prev,prevCur){
+ // Keep the volume guard on finished sessions. Identity spans both states.
  if(!d.sessions.length||d.sessions.length*2<prev.length)throw Error('0件、または前回の半分未満です');
- const ids=new Set(d.sessions.map(s=>s.id));
- if(d.sessions.some(x=>typeof x.id!=='string'||!x.id)||ids.size!==d.sessions.length)throw Error('IDが重複しています');
- return prev.filter(s=>!ids.has(s.id));
+ const {ids}=records(d.sessions,d.cur);
+ return records(prev,prevCur).rows.filter(s=>!ids.has(s.id));
 }
 function match(e,origin,source,type,n,r){
  const m=e.data;

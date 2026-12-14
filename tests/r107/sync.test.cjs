@@ -40,6 +40,19 @@ test('二重押しと偽の完了・受信合図の再利用を拒否',async()=>
  const stage=stage=>msg('stage',{...ns,stage});stage('analysis-done');assert.equal(writes.length,0);
  stage('original-verified');assert.equal(writes.length,0);stage('analysis-done');assert.equal(writes.length,1)
 });
+test('稼働中の継続と終了は欠落扱いしない',()=>{
+ const prev=S.sessions.slice(0,4),cur=S.sessions[4];
+ assert.deepEqual(compare({sessions:prev,cur},prev,cur),[]);
+ assert.deepEqual(compare({sessions:[...prev,cur],cur:null},prev,cur),[]);
+ assert.deepEqual(compare({sessions:prev,cur:S.sessions[5]},prev,cur),[cur]);
+});
+test('前回・今回とも終了台と稼働中をまたぐ重複と不正IDを拒否',()=>{
+ const prev=S.sessions.slice(0,4);
+ for(const cur of [prev[0],{}, {id:' '}, {id:2}]){
+  assert.throws(()=>compare({sessions:prev,cur},prev));
+  assert.throws(()=>compare({sessions:prev},prev,cur));
+ }
+});
 test('非公開受信画面の組み込み・原本の照合後だけ分析へ進む',async()=>{
  const integrate=require('./bridge.cjs');
  assert.throws(()=>integrate('unknown version'));
@@ -79,15 +92,27 @@ test('非公開受信画面の組み込み・原本の照合後だけ分析へ�
  if(m.type==='accept')queueMicrotask(()=>handler({source:w,origin:REC,data:{...m,type:'data',buf}}));
  if(m.stage==='analysis-done'||m.stage==='failed')finish(m.stage)}};
  const buf=new TextEncoder().encode(JSON.stringify(d)).buffer;
- const env={list,save:async f=>{saved++;bytes=await f.arrayBuffer()},analyze:async notes=>{assert(notes);analyzed++;return true},
+ const prompts=[];let approve=false;
+ const env={confirm:msg=>{prompts.push(msg);return approve},list,save:async f=>{saved++;bytes=await f.arrayBuffer()},analyze:async notes=>{assert(notes);analyzed++;return true},
  fetch:async url=>({ok:true,json:async()=>({files:await list()}),arrayBuffer:async()=>bytes}),
  File,location:{origin:RCV,pathname:'/receive'},window:{opener:w},addEventListener:(k,f)=>handler=f,removeEventListener(){},setTimeout,clearTimeout,queueMicrotask,crypto,TextDecoder,ArrayBuffer};
  vm.runInNewContext(integrate(shell),env);
- for(let i=0;i<2;i++){
+ async function run(){
   const done=new Promise(r=>finish=r);
   state=env.start();await Promise.resolve();
   await handler({source:w,origin:REC,data:{type:'offer',v:1,nonce:nonce(),bytes:buf.byteLength,counts:counts(d),sha256:await sha(buf),exportedAt:d.exportedAt,memo:true}});
-  assert.equal(await done,'analysis-done');assert.match(state.textContent,/分析完了/);
+  return await done
  }
- assert.equal(saved,1);assert.equal(analyzed,2)
+ for(let i=0;i<2;i++){
+  assert.equal(await run(),'analysis-done');assert.match(state.textContent,/分析完了/);
+ }
+ assert.equal(saved,1);assert.equal(analyzed,2);assert.equal(prompts.length,0);
+ const cur={id:'live',machine:'架空台',startAt:'2026-12-14T00:00:00Z',events:[]};
+ bytes=Buffer.from(JSON.stringify({...d,cur}));
+ assert.equal(await run(),'failed');
+ assert.equal(prompts.length,1);assert.match(prompts[0],/1件.*2026.12.14.*架空台/s);
+ assert.equal(saved,1);assert.equal(analyzed,2);
+ approve=true;
+ assert.equal(await run(),'analysis-done');
+ assert.equal(prompts.length,2);assert.equal(saved,2);assert.equal(analyzed,3)
 });

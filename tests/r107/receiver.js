@@ -45,7 +45,7 @@ async function onData(e){
   const d=JSON.parse(new TextDecoder().decode(buf));
   if(d.exportedAt!==offer.exportedAt||d.storageKey!=='slot-tools-rec'||JSON.stringify(counts(d))!==JSON.stringify(offer.counts))throw Error();
   const prev=await storage.previous();
-  const missing=compare(d,prev.rows);
+  const missing=compare(d,prev.rows,prev.doc?.cur);
   if(missing.length&&!confirm('前回から消えた記録 '+missing.length+'件\n'+missing.map(x=>new Date(x.startAt).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo'})+' '+x.machine).join('\n')+'\n続けますか？'))throw Error();
   // A new export timestamp alone must not evict the older recovery copy.
   const repeat=prev.hash===offer.sha256||!!(prev.doc&&
