@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D6erhMwMtMDMEOzoPe+gW4PTUMYvWiJdmXr4bcwnS1k=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://www.googleapis.com/upload/drive/v3/files https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g832sHKOWARW1bl54v52AXLBOXLsBC+qxNxXvjYA3KI=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://www.googleapis.com/upload/drive/v3/files https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>同期の接続試験｜架空データ限定</title>
 <style>
 *{box-sizing:border-box}
@@ -121,8 +121,15 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
       return res
      };
      paint(2,'試験用の保存先を準備しています。');
+     // Reserve one Drive ID before creating the upload session. Transport
+     // retries of the same request must target the same logical file.
+     const reserved=await read(drive+'/generateIds?count=1&space=drive&type=files');
+     if(!valid(n))return;
+     if(!Array.isArray(reserved?.ids)||reserved.ids.length!==1||!idOk(reserved.ids[0]))return stop('S17','保存用の番号が取得できません。送信していません。');
+     const target=reserved.ids[0];
+     log('試験ファイルの保存用番号を確保');
      const init=await send(upload+'?uploadType=resumable&fields='+encodeURIComponent(fields),'POST',
-      JSON.stringify({name:filename,mimeType:'application/json',appProperties:{[property]:digest}}),'application/json; charset=UTF-8');
+      JSON.stringify({id:target,name:filename,mimeType:'application/json',appProperties:{[property]:digest}}),'application/json; charset=UTF-8');
      if(!valid(n))return;
      const dest=new URL(init.headers.get('Location'));
      if(dest.origin+dest.pathname!==upload||dest.username||dest.password||!dest.searchParams.get('upload_id'))return stop('S09','保存先を確認できません。データは送っていません。');
@@ -135,7 +142,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
      const res=await send(dest.href,'PUT',bytes,'application/json');
      file=await res.json();
      if(!valid(n))return;
-     if(!matches(file))return stop('S12','保存の応答が未確認です。結果を確認してください。');
+     if(!matches(file)||file.id!==target)return stop('S12','保存の応答が未確認です。結果を確認してください。');
      created=true
     }
     checkOnly=true;step='S13';
@@ -324,7 +331,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   try{checkOnly=localStorage.getItem(saveKey)!==null}catch{status.textContent='S04　端末の保存機能が使えません。';return}
   status.textContent=checkOnly?'前回の結果を確認できます。再送はしません。':'準備後に「架空データを保存」を押してください。';
   if(loss){
-   document.querySelector('header').firstChild.textContent='R107-B13';
+   document.querySelector('header').firstChild.textContent='R107-B13.1';
    document.title='通信断の試験｜架空データ限定';
    document.querySelector('h1').textContent='保存直後の通信断試験';
    document.querySelector('main p').textContent='架空535台・15,299件を前回とは別のファイルに保存し、応答を破棄して通信断を再現します。機内モードは不要です。';
