@@ -1,11 +1,12 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const {match,block,compare,nonce,counts,sha,demo,REC,RCV,mount}=require('../../tools/rec/sync-test.js');
-const src=fs.readFileSync('tools/rec/sync-test.html','utf8'),source=fs.readFileSync('tools/rec/index.html','utf8');
+const {match,block,compare,nonce,counts,sha,REC,RCV,mount}=require('../../tools/rec/sync.js');
+const demo=require('./demo.cjs');
+const src=fs.readFileSync('tools/rec/index.html','utf8');
 const build=src.match(/function buildExport.*$/m)[0];
 const S={sessions:demo(),cur:null,settings:{tagList:['架空'],areaOrder:['店']},stores:[],entries:[],ledger:{events:[]}};
-const ctx={S,KEY:'slot-tools-rec-sync-test',nowISO:()=>new Date(0).toISOString()};
+const ctx={S,KEY:'slot-tools-rec',nowISO:()=>new Date(0).toISOString()};
 test('既存の一括保存と同じ文字列',async()=>{
- const expr=source.split('el("nDl").addEventListener("click",()=>dlJson(')[1].split(',"jissen-"')[0];
+ const expr='{sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,...(Object.hasOwn(S.settings,"areaOrder")?{areaOrder:S.settings.areaOrder}:{}),exportedAt:nowISO()}';
  assert.match(src,/dlJson\(buildExport\(\),/);
  const a=vm.runInNewContext(build+';buildExport(S)',ctx),b=vm.runInNewContext('('+expr+')',ctx);
  assert.equal(JSON.stringify(a,null,2),JSON.stringify(b,null,2));
@@ -29,13 +30,56 @@ test('台の欠落・半分未満・空・重複',()=>{
 test('二重押しと偽の完了・受信合図の再利用を拒否',async()=>{
  const elements={},writes=[],sent=[];let handler,opens=0,checks=0;
  const w={postMessage:m=>sent.push(m)};
- const env={location:{origin:REC},document:{getElementById:k=>elements[k]??={}},localStorage:{getItem:()=>1,setItem:(...a)=>writes.push(a)},window:{open:()=>{opens++;return w}},addEventListener:(t,f)=>handler=f,removeEventListener:()=>{},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},crypto,TextEncoder};
- vm.runInNewContext(fs.readFileSync('tools/rec/sync-test.js','utf8')+';this.api=SyncA',env);
- env.api.mount({key:ctx.KEY,get:()=>{checks++;return {...S,storageKey:ctx.KEY}},guard:()=>''});
+ const env={location:{origin:REC},document:{getElementById:k=>elements[k]??={}},localStorage:{getItem:()=>'on',setItem:(...a)=>writes.push(a)},window:{open:()=>{opens++;return w}},addEventListener:(t,f)=>handler=f,removeEventListener:()=>{},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},crypto,TextEncoder};
+ vm.runInNewContext(fs.readFileSync('tools/rec/sync.js','utf8')+';this.api=RecSync',env);
+ env.api.mount({generation:()=>1,key:ctx.KEY,get:()=>{checks++;return {...S,storageKey:ctx.KEY}},guard:()=>''});
  await Promise.all([elements.aGo.onclick(),elements.aGo.onclick()]);assert.equal(checks,1);
  elements.aSend.onclick();elements.aSend.onclick();assert.equal(opens,1);
  const msg=(type,extra={})=>handler({origin:RCV,source:w,data:{v:1,type,...extra}});
  msg('ready');const ns={nonce:sent[0].nonce,rnonce:nonce()};msg('accept',ns);msg('accept',ns);assert.equal(sent.length,2);
  const stage=stage=>msg('stage',{...ns,stage});stage('analysis-done');assert.equal(writes.length,0);
  stage('original-verified');assert.equal(writes.length,0);stage('analysis-done');assert.equal(writes.length,1)
+});
+test('非公開受信画面の組み込み・原本の照合後だけ分析へ進む',async()=>{
+ const integrate=require('./bridge.cjs');
+ assert.throws(()=>integrate('unknown version'));
+ const shell=`
+ function attach110(cid,owner){
+ const drive='fixture:',link={},memo={},file={},send={},state={},el=()=>({}),props=x=>x.appProperties;
+ let token='fixture',id='test',data;
+ function lock(v){link.disabled=v}
+ async function check(){}
+ function transform110(doc,notes){return {time:doc.exportedAt,notes}}
+ async function backup107(){
+ const f=file.files[0],time=Date.parse(data.time);
+ let all=await list();
+ await save(f)
+ }
+ send.onclick=async()=>{
+ try{await backup107()}catch{return}
+ if(!await analyze(data.notes))return;
+ if(data.notes){el('preview').textContent='同期済み';}else{el('preview').textContent='同期済み';}
+ };
+ state.textContent='本人のみ・接続済み。';
+ return state
+ }
+ this.start=attach110;`;
+ const d={sessions:demo().slice(0,4),storageKey:ctx.KEY,ledger:{events:[]},stores:[],entries:[],exportedAt:ctx.nowISO()};
+ let bytes=Buffer.from(JSON.stringify({...d,old:true})),saved=0,analyzed=0,handler,state,finish;
+ const list=async()=>[{shared:false,ownedByMe:true,id:'a',appProperties:{ready:'1',when:'1',sha:await sha(bytes)}}];
+ const w={postMessage(m){if(m.type==='ready')return;
+ if(m.type==='accept')queueMicrotask(()=>handler({source:w,origin:REC,data:{...m,type:'data',buf}}));
+ if(m.stage==='analysis-done'||m.stage==='failed')finish(m.stage)}};
+ const buf=new TextEncoder().encode(JSON.stringify(d)).buffer;
+ const env={list,save:async f=>{saved++;bytes=await f.arrayBuffer()},analyze:async notes=>{assert(notes);analyzed++;return true},
+ fetch:async url=>({ok:true,json:async()=>({files:await list()}),arrayBuffer:async()=>bytes}),
+ File,location:{origin:RCV,pathname:'/receive'},window:{opener:w},addEventListener:(k,f)=>handler=f,removeEventListener(){},setTimeout,clearTimeout,queueMicrotask,crypto,TextDecoder,ArrayBuffer};
+ vm.runInNewContext(integrate(shell),env);
+ for(let i=0;i<2;i++){
+  const done=new Promise(r=>finish=r);
+  state=env.start();await Promise.resolve();
+  await handler({source:w,origin:REC,data:{type:'offer',v:1,nonce:nonce(),bytes:buf.byteLength,counts:counts(d),sha256:await sha(buf),exportedAt:d.exportedAt,memo:true}});
+  assert.equal(await done,'analysis-done');assert.match(state.textContent,/分析完了/);
+ }
+ assert.equal(saved,1);assert.equal(analyzed,2)
 });
