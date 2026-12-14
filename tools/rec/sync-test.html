@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h9wWBkpVbv+i8/agg92y/f3a2eJVuFf4XtBFC2EcYfs=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bdrwPB/M+kvUgf9E2ggG0r7oN5w4FiIZQpSxlxXdRFA=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>同期の接続試験｜架空データ限定</title>
 <style>
 *{box-sizing:border-box}
@@ -33,7 +33,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
 </head>
 <body>
 <main>
-<header>R107-B11.2<span>架空データ限定</span></header>
+<header>R107-B11.3<span>架空データ限定</span></header>
 <h1>同期の接続試験</h1>
 <p>この画面から、前回の試験用シートと原本を読み取れるか確認します。実戦記録は読みません。</p>
 <section>
@@ -85,9 +85,23 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
    return raw?r.arrayBuffer():r.json()
   }
   async function select(q,fields){
-   const res=await read(drive+'?'+new URLSearchParams({q:"trashed=false and 'me' in owners and "+q,spaces:'drive',pageSize:'10',fields:'nextPageToken,incompleteSearch,files(id,ownedByMe,shared,trashed,'+fields+')'}));
-   if(!Array.isArray(res.files)||res.nextPageToken||res.incompleteSearch)fail('候補不明');
-   return res.files
+   const params=new URLSearchParams({q:"trashed=false and 'me' in owners and "+q,spaces:'drive',corpora:'user',pageSize:'100',fields:'nextPageToken,incompleteSearch,files(id,ownedByMe,shared,trashed,'+fields+')'});
+   const seen=new Set(),files=[];
+   for(let page=1;page<=20;page++){
+    const res=await read(drive+'?'+params);
+    if(!valid(n))fail('中断');
+    if(res?.incompleteSearch===true)fail('partial');
+    if(!Array.isArray(res?.files))fail('missing');
+    files.push(...res.files);
+    const next=res.nextPageToken;
+    if(next===undefined||next===''){
+     if(page>1)log('検索完了　'+page+'ページ ／ '+files.length+'件');
+     return files
+    }
+    if(typeof next!=='string'||seen.has(next))fail('repeat');
+    seen.add(next);params.set('pageToken',next);
+   }
+   fail('limit')
   }
   const sheets=await select("mimeType='application/vnd.google-apps.spreadsheet' and name='R107-B 架空534台 保存試験'",'mimeType');
   if(sheets.length!==1||!privateFile(sheets[0]))fail('対象なし');
@@ -103,7 +117,11 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   try{
    files=await select("appProperties has { key='demoBackup107B' and value='"+id+"' }",'appProperties,size');
   }catch(e){
-   return stop('D01',e.message==='候補不明'?'原本の検索結果が不完全です':'原本の検索が中断しました'+httpStatus(e))
+   if(e.message==='partial')return stop('D01-A','Google が検索未完了と返しました');
+   if(e.message==='missing')return stop('D01-B','応答に原本の一覧がありません');
+   if(e.message==='repeat')return stop('D01-C','次のページの指定が不正または重複しています');
+   if(e.message==='limit')return stop('D01-D','検索が20ページを超えたため停止しました');
+   return stop('D01-E','原本の検索が中断しました'+httpStatus(e))
   }
   if(!valid(n))return;
   const owned=files.filter(privateFile);
