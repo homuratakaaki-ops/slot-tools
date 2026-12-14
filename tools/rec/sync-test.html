@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-157Vg1jktQvUAuFZtKWKGOIfTFcccDn3KY+kdR1tIh4=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://www.googleapis.com/upload/drive/v3/files https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/wEqvFoVmQRFeC0ojEtJ9iBEIql8wqS8YwxGLcZrWyE=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://www.googleapis.com/upload/drive/v3/files https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>同期の接続試験｜架空データ限定</title>
 <style>
 *{box-sizing:border-box}
@@ -62,17 +62,18 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
  const log=msg=>{history.push(new Date().toTimeString().slice(0,8)+'　'+msg);el('log').textContent=history.slice(-10).join('\n')};
  const set=(i,s,t)=>{marks[i].textContent=t;marks[i].dataset.s=s};
  const g2=new URLSearchParams(location.search).get('mode')==='g2';
- const reopen=new URLSearchParams(location.search).get('mode')==='tab';
+ const expiry=new URLSearchParams(location.search).get('mode')==='expiry';
+ const reopen=expiry||new URLSearchParams(location.search).get('mode')==='tab';
  const mid=reopen||new URLSearchParams(location.search).get('mode')==='mid';
  let session=null; // Only the tab drill persists an encrypted checkpoint.
  const loss=new URLSearchParams(location.search).get('mode')==='loss';
  const dropped=new TypeError('試験用の応答中断');
- const property=reopen?'r107B15':mid?'r107B14':loss?'r107B13':'r107B12';
+ const property=expiry?'r107B16':reopen?'r107B15':mid?'r107B14':loss?'r107B13':'r107B12';
  const saving=mid||loss||new URLSearchParams(location.search).get('mode')==='save';
- const saveKey=reopen?'r107-b15-save-test':mid?'r107-b14-save-test':loss?'r107-b13-save-test':'r107-b12-save-test';
- const filename=reopen?'R107-B15 架空535台 タブ復旧試験.json':mid?'R107-B14 架空535台 途中再開試験.json':loss?'R107-B13 架空535台 通信断試験.json':'R107-B12 架空535台 直接保存試験.json';
+ const saveKey=expiry?'r107-b16-save-test':reopen?'r107-b15-save-test':mid?'r107-b14-save-test':loss?'r107-b13-save-test':'r107-b12-save-test';
+ const filename=expiry?'R107-B16 架空535台 期限試験.json':reopen?'R107-B15 架空535台 タブ復旧試験.json':mid?'R107-B14 架空535台 途中再開試験.json':loss?'R107-B13 架空535台 通信断試験.json':'R107-B12 架空535台 直接保存試験.json';
  let freshTab=false,pausedHere=false;
- const label=()=>reopen&&freshTab?'復旧して続きを送信':mid&&session?'続きを送信':mid&&!checkOnly?'途中まで送信':saving?(checkOnly?'結果を確認':loss?'保存して通信断を再現':'架空データを保存'):'Google に接続して確認';
+ const label=()=>expiry&&checkOnly?'期限を確認':reopen&&freshTab?'復旧して続きを送信':mid&&session?'続きを送信':mid&&!checkOnly?'途中まで送信':saving?(checkOnly?'結果を確認':loss?'保存して通信断を再現':'架空データを保存'):'Google に接続して確認';
  let checkOnly=false;
  function fixture(){
   const time='2026-12-01T01:00:00.000Z';
@@ -106,6 +107,20 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   if(!idOk(obj.id)||u.origin+u.pathname!==upload||u.username||u.password||u.hash||!u.searchParams.get('upload_id'))fail('宛先不一致');
   return obj
  }
+ function waitForExpiry(n,until){
+  end(n,'途中まで送信しました。残り時間がゼロになったら「期限を確認」を押してください。');
+  pausedHere=true;go.disabled=true;
+  function tick(){
+   const left=Math.ceil((until-Date.now())/1000);
+   if(left>0){
+    go.textContent='期限まであと '+left+' 秒';
+    setTimeout(tick,500);return
+   }
+   pausedHere=false;go.disabled=false;go.textContent='期限を確認';
+   status.textContent='1分経過しました。「期限を確認」で同じ試験用アカウントに接続してください。'
+  }
+  tick()
+ }
  async function saveTest(n,token,read,select,signal,sheet,index){
   const stop=(code,msg)=>end(n,code+'　'+msg);
   if(!navigator.locks)return stop('S01','同時保存を防げないため停止しました。');
@@ -134,6 +149,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
     let file=files[0],created=false;
     if(reopen){
      session=null;
+     if(expiry&&!file&&state==='expired:'+digest)return stop('T03','期限切れを確認済みです。再送なし。完成した試験ファイルは0件です。');
      if(stored){
       try{
        if(state.length>16384||state.split(':').length!==4)fail('形式');
@@ -141,9 +157,18 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
       }catch{return stop('T02','再開情報を確認できません。新規送信は行いません。')}
       if(!valid(n))return;
       log('再認証後に再開情報を復元');
-      if(!file&&Date.now()>session.until){
+      if(expiry&&!file&&Date.now()<session.until){
+       const until=session.until;session=null;checkOnly=true;
+       return waitForExpiry(n,until)
+      }
+      if(!file&&(expiry?Date.now()>=session.until:Date.now()>session.until)){
        if(localStorage.getItem(saveKey)===state)localStorage.setItem(saveKey,'expired:'+digest);
        session=null;freshTab=false;
+       if(expiry){
+        if(localStorage.getItem(saveKey)!=='expired:'+digest)return stop('T04','再開情報の消去を確認できません。');
+        log('再開情報を消去。完了ファイル0件。追加送信なし');
+        return stop('T03','期限切れを確認しました。再送なし。完成した試験ファイルは0件です。')
+       }
        return stop('T03','再開期限が切れました。保存結果の確認のみ可能です。')
       }
      }
@@ -159,6 +184,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
      if(r.status!==308&&r.status!==200&&r.status!==201)fail('HTTP '+r.status);
      return r
     };
+    if(expiry&&!file&&session)return stop('T04','期限を確認できないため送信を停止しました。');
     if(!file&&mid&&session){
      step='M02';
      paint(2,'Google に受信済みの範囲を確認しています。');
@@ -208,8 +234,9 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
      if(dest.origin+dest.pathname!==upload||dest.username||dest.password||!dest.searchParams.get('upload_id'))return stop('S09','保存先を確認できません。データは送っていません。');
      step='S10';
      if(localStorage.getItem(saveKey)!==null)fail('競合');
+     const until=Date.now()+(expiry?60000:3600000);
      if(reopen){
-      marker=await checkpoint(sheet,index,digest,null,{url:dest.href,id:target,until:Date.now()+3600000});
+      marker=await checkpoint(sheet,index,digest,null,{url:dest.href,id:target,until});
       if(!valid(n)||localStorage.getItem(saveKey)!==null)fail('競合')
      }
      localStorage.setItem(saveKey,marker);
@@ -221,6 +248,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
       const reply=await part(0,2097152);
       if(reply.status!==308)return stop('M08','予期しない応答です。保存結果を確認してください。');
       log('途中応答 308 ／ 完了前に停止');
+      if(expiry){session=null;return waitForExpiry(n,until)}
       if(reopen){
        session=null;pausedHere=true;
        stop('T01','途中まで送信しました。このタブを閉じて、同じブラウザで同じリンクを開き直してください。');
@@ -268,7 +296,8 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
  function end(n,msg,ok=false){
   if(!valid(n))return;
   busy=false;clearTimeout(timer);controller?.abort();controller=null;
-  if(ok){pass(2);mark(0)}else set(stage,'fail','未確認');
+  if(expiry&&msg.startsWith('T03')){set(2,'ok','期限切れ')}
+  else if(ok){pass(2);mark(0)}else set(stage,'fail','未確認');
   status.textContent=msg;log(msg);go.textContent=loaded?(saving?label():'もう一度確認する'):'接続を準備する';go.disabled=false;
  }
  function finishG2(n,msg,label){
@@ -422,7 +451,14 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   marks[2].previousSibling.textContent='保存・照合';
   try{checkOnly=localStorage.getItem(saveKey)!==null}catch{status.textContent='S04　端末の保存機能が使えません。';return}
   status.textContent=checkOnly?'前回の結果を確認できます。再送はしません。':'準備後に「架空データを保存」を押してください。';
-  if(reopen){
+  if(expiry){
+   document.querySelector('header').firstChild.textContent='R107-B16';
+   document.title='再開期限の試験｜架空データ限定';
+   document.querySelector('h1').textContent='1分で期限切れを確認';
+   document.querySelector('main p').textContent='架空データを途中まで送り、1分後に再送せず停止するかを確認します。タブは開いたままで大丈夫です。';
+   if(!checkOnly)status.textContent='準備後に「途中まで送信」を押してください。';
+   else status.textContent='同じ試験用アカウントで期限を確認します。再送はしません。'
+  }else if(reopen){
    freshTab=localStorage.getItem(saveKey)?.startsWith('v1:')===true;
    document.querySelector('header').firstChild.textContent='R107-B15';
    document.title='タブ復旧試験｜架空データ限定';
@@ -443,6 +479,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
    document.querySelector('main p').textContent='架空535台・15,299件を前回とは別のファイルに保存し、応答を破棄して通信断を再現します。機内モードは不要です。';
    if(!checkOnly)status.textContent='準備後に「保存して通信断を再現」を押してください。'
   }
+  if(expiry)marks[2].previousSibling.textContent='期限の確認';
   if(checkOnly)go.textContent=freshTab?'復旧を準備する':'確認を準備する'
  }else if(g2){
   document.title='中断・復帰試験｜架空データ限定';
