@@ -52,6 +52,7 @@ function mount({get,guard,key,generation}){
    const ok=(type,...args)=>match(e,RCV,w,type,...args);
    try{
     if(step==='ready'&&ok('ready')){
+     if(changed())return finish('状態が変わりました。再試行してください');
      step='accept';post('offer',{...meta,memo:$('Memo').checked})
     }else if(step==='accept'&&ok('accept',n)&&hex(e.data.rnonce)){
      if(changed())return finish('端末の状態が変わりました。再試行してください');
@@ -63,6 +64,10 @@ function mount({get,guard,key,generation}){
      if(s==='original-verified'){verified=true;show('原本照合済み・分析待ち')}
      if(s==='analysis-done'&&verified){
       let tip='同期成功　原本照合済み・分析完了';
+      const receipt=e.data.receipt;
+      if(receipt&&/^[a-f0-9]{64}$/.test(receipt.sha256)&&Number.isFinite(Date.parse(receipt.exportedAt))){
+       meta.sha256=receipt.sha256;meta.exportedAt=receipt.exportedAt;tip+='（原本は保存済み）'
+      }
       try{localStorage.setItem(key+':lastSync',JSON.stringify({...meta,at:Date.now()}))}catch{tip+='（日時の端末保存に失敗）'}
       finish(tip)
      }
@@ -98,7 +103,9 @@ function mount({get,guard,key,generation}){
     try{
      if(changed())return finish('状態が変わりました。再試行してください');
      step='ready';addEventListener('message',recv);
-     w=window.open(RCV+'/receive','slot-sync');
+     const resume=location.hash==='#sync-resume'&&window.opener&&!window.opener.closed;
+     w=resume?window.opener:window.open(RCV+'/receive','slot-sync');
+     if(resume)post('resume');
      if(!w)return finish('ポップアップが拒否されました。手動のJSON書き出しを使ってください');
      t=setTimeout(()=>{
       if(step!=='ready')return finish('受信ページの準備ができませんでした');
@@ -106,7 +113,7 @@ function mount({get,guard,key,generation}){
       $('Actions').hidden=false;$('Send').textContent='接続を再確認して送信';
       wait(60000,'時間切れです。最初からやり直してください')
      },30000);
-     poll=setInterval(()=>{if(w.closed)finish(step==='sent'?'受信画面が閉じました。結果未確認':'ログイン後はもう一度押してください')},500)
+     poll=setInterval(()=>{if(w.closed)finish(step==='sent'?'受信画面が閉じました。結果未確認':'受信画面で「記録ツールを開き直す」を押してください。画面を閉じた場合はもう一度押してください')},500)
     }catch{finish('受信画面を開けませんでした')}
    };
   }catch{finish('データの確認に失敗しました')}

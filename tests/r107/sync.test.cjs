@@ -46,8 +46,8 @@ test('非公開受信画面の組み込み・原本の照合後だけ分析へ�
  const shell=`
  function attach110(cid,owner){
  const drive='fixture:',link={},memo={},file={},send={},state={},el=()=>({}),props=x=>x.appProperties;
- let token='fixture',id='test',data;
- function lock(v){link.disabled=v}
+ let token='fixture',id='test',data,busy=false;
+ function lock(v){busy=v;link.disabled=v}
  async function check(){}
  function transform110(doc,notes){return {time:doc.exportedAt,notes}}
  async function backup107(){
@@ -55,11 +55,11 @@ test('非公開受信画面の組み込み・原本の照合後だけ分析へ�
  let all=await list();
  await save(f)
  }
- send.onclick=async()=>{
+ send.onclick=async()=>{if(busy)return;lock(true);try{
  try{await backup107()}catch{return}
  if(!await analyze(data.notes))return;
  if(data.notes){el('preview').textContent='同期済み';}else{el('preview').textContent='同期済み';}
- };
+ }finally{lock(false)}};
  state.textContent='本人のみ・接続済み。';
  return state
  }

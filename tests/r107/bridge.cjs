@@ -31,9 +31,10 @@ function integrate(html){
     if(hash!==latest.appProperties.sha)throw Error();
     const old=JSON.parse(new TextDecoder().decode(bytes));
     if(old.storageKey!=='slot-tools-rec'||!Array.isArray(old.sessions)||!old.sessions.length)throw Error();
-    return {rows:old.sessions,hash}
+    return {rows:old.sessions,hash,doc:old}
    },
    commit:async({buf,doc,notes,previous,repeat,confirmBackup})=>{
+    direct107.done=false;
     direct107.file=new File([buf],'sync.json',{type:'application/json'});
     direct107.previous=previous;
     direct107.confirmBackup=confirmBackup;
@@ -53,7 +54,7 @@ function integrate(html){
  if(html.split(ok).length!==3)throw Error('status layout');
  html=html.replaceAll(ok,ok+'if(direct107)direct107.done=true;');
  one("state.textContent='本人のみ・接続済み。'","state.textContent='本人のみ・接続済み。';queueMicrotask(connect107)");
- one('function lock(v){','function lock(v){if(direct107)v=true;');
+ one('function lock(v){','function lock(v){if(direct107){busy=v;link.disabled=file.disabled=memo.disabled=send.disabled=true;return}');
  return html
 }
 module.exports=integrate;

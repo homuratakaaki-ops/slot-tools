@@ -37,6 +37,7 @@ const openNote=async()=>{
  if(!await sel('Opt').isVisible())await p.locator('#n93export summary').click();
 };
 const wait=(page,t)=>page.getByText(t).first().waitFor();
+const changeData=async()=>{await p.evaluate(()=>{const key='slot-tools-rec',d=JSON.parse(localStorage.getItem(key));d.entries=[{id:'demo',date:'2026-12-14',memo:'changed'}];localStorage.setItem(key,JSON.stringify(d))});await p.reload();await openNote();before=await checkKey()};
 const start=async m=>{
  mode=m;await sel('Go').click();await sel('Send').waitFor();
  let w=c.waitForEvent('page');await sel('Send').click();return await w
@@ -50,10 +51,12 @@ await p.evaluate(()=>{window.originalOpen=window.open;window.open=()=>null});
 await sel('Go').click();await sel('Send').click();await wait(p,/ポップアップが拒否/);await p.evaluate(()=>window.open=window.originalOpen);console.log('blocked');
 w=await start('success');await wait(w,/保存済み/);await wait(p,/同期成功/);assert.equal(calls,1);await w.close();console.log('dedup');
 await p.clock.setFixedTime(new Date('2026-12-14T00:01:00Z'));
+w=await start('success');await wait(w,/保存済み/);await wait(p,/同期成功/);assert.equal(calls,1);await w.close();console.log('dedup across timestamps');
+await changeData();
 w=await start('close');await w.close();await wait(p,/もう一度押して/);console.log('close');
 w=await start('offline');await wait(w,/原本未確認/);await wait(p,/原本未確認/);await w.close();console.log('offline');
 w=await start('partial');await wait(p,/分析未完了/);await w.close();console.log('partial');
-await p.clock.setFixedTime(new Date('2026-12-14T00:02:00Z'));gate=new Promise(r=>release=r);w=await start('hold');await wait(w,/原本の保存中/);assert.equal(await checkKey(),before);await p.reload();await openNote();before=await checkKey();release();await wait(w,/分析完了/);await w.close();console.log('reload');
+await p.clock.setFixedTime(new Date('2026-12-14T00:02:00Z'));await p.evaluate(()=>{const k='slot-tools-rec',d=JSON.parse(localStorage.getItem(k));d.entries=[];localStorage.setItem(k,JSON.stringify(d))});await p.reload();await openNote();before=await checkKey();gate=new Promise(r=>release=r);w=await start('hold');await wait(w,/原本の保存中/);assert.equal(await checkKey(),before);await p.reload();await openNote();before=await checkKey();release();await wait(w,/分析完了/);await w.close();console.log('reload');
 w=await start('login');await w.getByRole('button').click();await wait(w,/もう一度押して/);await wait(p,/もう一度押して/);await w.close();
 w=await start('success');await wait(w,/分析完了/);await wait(p,/同期成功/);console.log('login retry');
 await w.close();
@@ -66,7 +69,26 @@ w=await opening;await wait(w,/受信待ち/);
 assert.equal(calls,oldCalls);
 await sel('Send').click();await wait(w,/分析完了/);await wait(p,/同期成功/);
 console.log('slow login, explicit retry');await w.close();
-assert.deepEqual(await checkKey(false),before);assert.deepEqual(errors,[]);console.log('keys intact',calls)
+assert.deepEqual(await checkKey(false),before);mode='success';
+const receiver=await c.newPage();await receiver.goto(RCV+'/receive');
+const popup=c.waitForEvent('page');await receiver.getByRole('button',{name:'記録ツールを開き直す'}).click();
+const resumed=await popup;
+await resumed.locator('#aGo').click();await resumed.locator('#aSend').waitFor();
+assert.equal(calls,oldCalls);
+await resumed.locator('#aSend').click();await wait(receiver,/分析完了/);await wait(resumed,/同期成功/);
+assert.equal(calls,oldCalls);assert.equal(await checkKey(),before);
+console.log('detached login, reopened sender, no duplicate');
+const resend=async expected=>{
+ await resumed.locator('#aGo').click();await resumed.locator('#aSend').click();await wait(resumed,expected);
+ assert.equal(calls,oldCalls)
+};
+const last=()=>resumed.evaluate(()=>localStorage.getItem('slot-tools-rec:lastSync'));
+const saved=await last();
+mode='partial';await resend(/分析未完了/);assert.equal(await last(),saved);
+mode='success';await resend(/同期成功/);
+assert.equal(JSON.parse(await last()).sha256,JSON.parse(saved).sha256);
+console.log('repeat after partial failure, no duplicate');
+assert.deepEqual(errors,[]);console.log('keys intact',calls)
 }catch(e){console.log(errors,(await p.locator('body').innerText()).slice(0,400));throw e}
 }finally{await browser.close()}
 })()
