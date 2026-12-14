@@ -41,9 +41,9 @@ function mount({get,guard,key,generation}){
   if(location.origin!==REC)return show('記録ツールの正規ページから開いてください');
   busy=$('Memo').disabled=btn.disabled=opt.disabled=true;
   let changed,w,t,poll,step='start',r,meta,buf,verified=false;
-  const n=nonce();
+  let n=nonce();
   function finish(tip){
-   $('Actions').hidden=true;step='end';clearTimeout(t);clearInterval(poll);removeEventListener('message',recv);
+   $('Send').textContent='確認して送信';$('Actions').hidden=true;step='end';clearTimeout(t);clearInterval(poll);removeEventListener('message',recv);
    busy=$('Memo').disabled=btn.disabled=opt.disabled=false;show(tip)
   }
   function wait(ms,tip){clearTimeout(t);t=setTimeout(()=>finish(tip),ms)}
@@ -82,8 +82,17 @@ function mount({get,guard,key,generation}){
    if(changed())return finish('状態が変わりました。再試行してください');
    show('終了 '+a+'台・稼働中 '+b+'台・出来事 '+c+'件・入出金 '+l+'件・店舗 '+k+'件\n'+(buf.byteLength/1e6).toFixed(2)+' MB ／ '+new Date(meta.exportedAt).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+' 日本時間 ／ '+meta.sha256.slice(0,8));
    $('Actions').hidden=false;
-   $('Cancel').onclick=()=>{if(step==='start')finish('キャンセルしました')};
+   $('Cancel').onclick=()=>{if(step==='start'||step==='retry')finish('キャンセルしました')};
    $('Send').onclick=()=>{
+    if(step==='retry'){
+     $('Actions').hidden=true;
+     try{
+      if(!w||w.closed||changed())return finish('送信を中止しました。最初からやり直してください');
+      step='ready';n=nonce();post('retry');
+      wait(30000,'接続できませんでした。手動のJSON書き出しを使ってください');
+     }catch{finish('送信を中止しました')}
+     return
+    }
     if(step!=='start')return;
     $('Actions').hidden=true;
     try{
@@ -91,7 +100,12 @@ function mount({get,guard,key,generation}){
      step='ready';addEventListener('message',recv);
      w=window.open(RCV+'/receive','slot-sync');
      if(!w)return finish('ポップアップが拒否されました。手動のJSON書き出しを使ってください');
-     wait(30000,'受信ページの準備ができませんでした。ログイン後はもう一度押してください');
+     t=setTimeout(()=>{
+      if(step!=='ready')return finish('受信ページの準備ができませんでした');
+      step='retry';show('未送信です。受信タブでGoogle接続が終わったら、タブを閉じずにここに戻ってください。');
+      $('Actions').hidden=false;$('Send').textContent='接続を再確認して送信';
+      wait(60000,'時間切れです。最初からやり直してください')
+     },30000);
      poll=setInterval(()=>{if(w.closed)finish(step==='sent'?'受信画面が閉じました。結果未確認':'ログイン後はもう一度押してください')},500)
     }catch{finish('受信画面を開けませんでした')}
    };

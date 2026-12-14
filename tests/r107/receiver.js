@@ -7,6 +7,9 @@ function stage(stage){try{peer.postMessage({type:'stage',stage,v:1,nonce:offer.n
 function end(t){phase='end';clearTimeout(timeout);removeEventListener('message',onData);show(t)}
 async function onData(e){
  const m=e.data;
+ if(phase==='offer'&&match(e,REC,peer,'retry')){
+  peer.postMessage({type:'ready',v:1},REC);return
+ }
  if(phase==='offer'&&match(e,REC,peer,'offer')&&hex(m.nonce)&&Number.isSafeInteger(m.bytes)&&m.bytes>0&&m.bytes<12000000&&/^[0-9a-f]{64}$/.test(m.sha256)){
   offer=m;r=nonce();phase='data';peer.postMessage({type:'accept',v:1,nonce:m.nonce,rnonce:r},REC);return
  }
@@ -23,10 +26,12 @@ async function onData(e){
   if(missing.length&&!confirm('前回から消えた記録 '+missing.length+'件\n'+missing.map(x=>new Date(x.startAt).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo'})+' '+x.machine).join('\n')+'\n続けますか？'))throw Error();
   const repeat=prev.hash===offer.sha256;
   show('原本の保存中');
-  if(!repeat)await storage.save(buf,offer.sha256,d,prev.hash);
-  if((await storage.previous()).hash!==offer.sha256)throw Error();
-  verified=true;stage('original-verified');show('原本照合済み・分析待ち');
-  await storage.analyze(d,offer.memo===true);
+  const confirmBackup=async()=>{
+   if((await storage.previous()).hash!==offer.sha256)throw Error();
+   verified=true;stage('original-verified');show('原本照合済み・分析待ち');
+  };
+  await storage.commit({buf,doc:d,notes:offer.memo===true,previous:prev.hash,repeat,confirmBackup});
+  if(!verified)throw Error();
   stage('analysis-done');end((repeat?'保存済み・':'')+'原本照合済み・分析完了\n'+offer.counts[0]+'台 ／ '+offer.counts[2]+'件');
  }catch{stage('failed');end(verified?'原本照合済み・分析未完了':'同期中断・原本未確認')}
 }

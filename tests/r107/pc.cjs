@@ -17,6 +17,7 @@ await c.route('**/*',async route=>{
  if(u.origin===RCV){
   if(path==='/receive'){
    if(mode==='login')return route.fulfill({headers:{'Cross-Origin-Opener-Policy':'same-origin','Content-Type':'text/html; charset=utf-8'},body:'<button onclick="document.body.textContent=\'記録ツールに戻ってもう一度押してください\'">模擬ログイン</button>'});
+   if(mode==='slow')await gate;
    if(mode==='close')return html('準備中');
    return route.fulfill({path:'tests/r107/receive.html'})
   }
@@ -55,6 +56,16 @@ w=await start('partial');await wait(p,/分析未完了/);await w.close();console
 await p.clock.setFixedTime(new Date('2026-12-14T00:02:00Z'));gate=new Promise(r=>release=r);w=await start('hold');await wait(w,/原本の保存中/);assert.equal(await checkKey(),before);await p.reload();await openNote();before=await checkKey();release();await wait(w,/分析完了/);await w.close();console.log('reload');
 w=await start('login');await w.getByRole('button').click();await wait(w,/もう一度押して/);await wait(p,/もう一度押して/);await w.close();
 w=await start('success');await wait(w,/分析完了/);await wait(p,/同期成功/);console.log('login retry');
+await w.close();
+await p.evaluate(()=>{const timer=window.setTimeout;window.setTimeout=(fn,ms,...rest)=>timer(fn,ms===30000?250:ms,...rest)});
+gate=new Promise(r=>release=r);
+const oldCalls=calls;
+const opening=start('slow');
+await wait(p,/未送信です/);release();
+w=await opening;await wait(w,/受信待ち/);
+assert.equal(calls,oldCalls);
+await sel('Send').click();await wait(w,/分析完了/);await wait(p,/同期成功/);
+console.log('slow login, explicit retry');await w.close();
 assert.deepEqual(await checkKey(false),before);assert.deepEqual(errors,[]);console.log('keys intact',calls)
 }catch(e){console.log(errors,(await p.locator('body').innerText()).slice(0,400));throw e}
 }finally{await browser.close()}

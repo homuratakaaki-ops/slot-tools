@@ -14,6 +14,7 @@ function integrate(html){
   if(location.pathname!=='/receive'||!id||!token||direct107)return;
   link.disabled=file.disabled=memo.disabled=send.disabled=true;
   direct107={done:false};
+  state.textContent='本人確認済み。送信待ちです。元の画面で再確認が出たら押してください。';
   receive107({
    previous:async()=>{
     await check(id);
@@ -32,15 +33,12 @@ function integrate(html){
     if(old.storageKey!=='slot-tools-rec'||!Array.isArray(old.sessions)||!old.sessions.length)throw Error();
     return {rows:old.sessions,hash}
    },
-   save:async(buf,hash,doc,previous)=>{
+   commit:async({buf,doc,notes,previous,repeat,confirmBackup})=>{
     direct107.file=new File([buf],'sync.json',{type:'application/json'});
     direct107.previous=previous;
-    data=transform110(doc,false);
-    await backup107() /* direct */
-   },
-   analyze:async(doc,notes)=>{
+    direct107.confirmBackup=confirmBackup;
+    direct107.repeat=repeat;
     data=transform110(doc,notes);
-    direct107.verified=true;
     await send.onclick();
     if(!direct107.done)throw Error()
    }
@@ -50,7 +48,7 @@ function integrate(html){
  one('const f=file.files[0],time=Date.parse(data.time)',"const f=direct107?.file||file.files[0],time=Date.parse(data.time)");
  one('let all=await list();',`let all=await list();
  if(direct107&&props(all.find(x=>props(x).ready==='1')).sha!==direct107.previous)throw Error();`);
- one('try{await backup107()}catch','try{if(!direct107?.verified)await backup107()}catch');
+ one('try{await backup107()}catch','try{if(!direct107?.repeat)await backup107();if(direct107)await direct107.confirmBackup()}catch');
  const ok="el('preview').textContent='同期済み';";
  if(html.split(ok).length!==3)throw Error('status layout');
  html=html.replaceAll(ok,ok+'if(direct107)direct107.done=true;');

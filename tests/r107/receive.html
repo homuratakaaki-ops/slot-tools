@@ -5,10 +5,13 @@
 <script src="/protocol.js"></script><script src="/receiver.js"></script><script>
 receive107({
  previous:async()=>JSON.parse(localStorage.getItem('r107-fixture')||'{"rows":[]}'),
- async save(buf,hash,d){
+ async commit({buf,doc:d,repeat,confirmBackup}){
+  if(!repeat){
+  const hash=await RecSync.sha(buf);
   if(!(await fetch('/fixture-check')).ok)throw Error();
   localStorage.setItem('r107-fixture',JSON.stringify({hash,rows:d.sessions.map(({id,startAt,machine})=>({id,startAt,machine}))}))
- },
- async analyze(){if(!(await fetch('/analysis-check')).ok)throw Error()}
+  }
+  await confirmBackup();
+  if(!(await fetch('/analysis-check')).ok)throw Error()}
 },t=>document.getElementById('status').textContent=t);
 </script></html>

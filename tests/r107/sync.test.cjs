@@ -64,6 +64,14 @@ test('非公開受信画面の組み込み・原本の照合後だけ分析へ�
  return state
  }
  this.start=attach110;`;
+ const buildWorker=require('./build-worker.cjs');
+ const gate="if(req.method==='GET'&&u.pathname==='/'){return 'login'}if(u.pathname!=='/verify')return 'reject';return screen";
+ const worker='function route(req,u){'+gate+'}const stub=0,screen='+JSON.stringify(shell)+';';
+ const built=buildWorker(worker);
+ assert.throws(()=>buildWorker(built));
+ for(const [path,method,result] of [['/receive','GET','login'],['/','GET','login'],['/receive','POST','reject'],['/receive/x','GET','reject']]){
+  assert.equal(vm.runInNewContext(built+';route(req,u)',{req:{method},u:{pathname:path}}),result);
+ }
  const d={sessions:demo().slice(0,4),storageKey:ctx.KEY,ledger:{events:[]},stores:[],entries:[],exportedAt:ctx.nowISO()};
  let bytes=Buffer.from(JSON.stringify({...d,old:true})),saved=0,analyzed=0,handler,state,finish;
  const list=async()=>[{shared:false,ownedByMe:true,id:'a',appProperties:{ready:'1',when:'1',sha:await sha(bytes)}}];
