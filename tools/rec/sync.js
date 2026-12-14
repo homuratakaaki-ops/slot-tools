@@ -45,48 +45,103 @@ function mount({get,guard,key,generation}){
    if(opt.checked) $('Persist').textContent=ok?'長期保存が許可されました':'長期保存の許可なしでも同期できます';
   }catch{$('Persist').textContent='保存許可の確認不可。同期は続けられます'}
  };
- btn.onclick=async()=>{
+ const check=$('Check'),pendingKey=key+':syncPending';
+ if(!check)return;
+ const pending=()=>{try{return JSON.parse(localStorage.getItem(pendingKey)||'null')}catch{return null}};
+ function refresh(){
+  const p=pending();check.hidden=!p;
+  if(p&&!busy)show('前回の保存結果は未確認です。再送せず「保存結果を確認」を押してください。')
+ }
+ refresh();
+ if(typeof window.addEventListener==='function')window.addEventListener('storage',e=>{if(e.key===pendingKey)refresh()});
+ btn.onclick=()=>run(false);
+ check.onclick=()=>run(true);
+ async function run(lookup){
   if(busy||!opt.checked)return;
   if(location.origin!==REC)return show('記録ツールの正規ページから開いてください');
-  busy=$('Memo').disabled=btn.disabled=opt.disabled=true;
+  const prior=pending();
+  if(lookup&&!prior)return refresh();
+  const resume=location.hash==='#sync-resume'&&window.opener&&!window.opener.closed;
+  busy=check.disabled=$('Memo').disabled=btn.disabled=opt.disabled=true;
   let changed,w,t,poll,step='start',r,meta,buf,verified=false;
-  let n=nonce();
+  let n=nonce(),ids,approved=false;
+  function complete(receipt){
+   const ticket=lookup?prior.ticket:n;
+   if(pending()?.ticket!==ticket)return finish('別の送信があります。最新の保存結果を確認してください。');
+   const saved=lookup?{...prior}:meta;delete saved.ticket;
+   let tip=lookup?'前回の送信分：原本照合済み・分析完了':'同期成功　原本照合済み・分析完了';
+   if(receipt&&/^[a-f0-9]{64}$/.test(receipt.sha256)&&Number.isFinite(Date.parse(receipt.exportedAt))){
+    if(saved.sha256!==receipt.sha256)tip+='（原本は保存済み）';
+    saved.sha256=receipt.sha256;saved.exportedAt=receipt.exportedAt
+   }
+   try{localStorage.setItem(key+':lastSync',JSON.stringify({...saved,at:Date.now()}));localStorage.removeItem(pendingKey)}catch{tip+='（日時の端末保存に失敗）'}
+   finish(tip)
+  }
   function finish(tip){
    $('Send').textContent='確認して送信';$('Actions').hidden=true;step='end';clearTimeout(t);clearInterval(poll);removeEventListener('message',recv);
-   busy=$('Memo').disabled=btn.disabled=opt.disabled=false;show(tip)
+   busy=check.disabled=$('Memo').disabled=btn.disabled=opt.disabled=false;
+   check.hidden=!pending();buf=ids=null;show(tip)
   }
   function wait(ms,tip){clearTimeout(t);t=setTimeout(()=>finish(tip),ms)}
   function post(type,extra={},transfer=[]){w.postMessage({type,v:1,nonce:n,...extra},RCV,transfer)}
   function recv(e){
    const ok=(type,...args)=>match(e,RCV,w,type,...args);
    try{
-    if(step==='ready'&&ok('ready')){
+    if(step==='ready'&&ok('ready')&&(!e.data.nonce||e.data.nonce===n)){
+     clearTimeout(t);
+     if(lookup){
+      step='lookup';post('lookup',{ticket:prior.ticket,sha256:prior.sha256});show('保存結果を確認中。再送はしません。');
+      return wait(120000,'まだ結果を確認できません。保存結果を再確認してください。')
+     }
      if(changed())return finish('状態が変わりました。再試行してください');
-     step='accept';post('offer',{...meta,memo:$('Memo').checked})
-    }else if(step==='accept'&&ok('accept',n)&&hex(e.data.rnonce)){
+     step='accept';post('offer',{...meta,ids,memo:$('Memo').checked});
+     show('前回の記録を確認中。まだ保存していません。');
+     wait(120000,'前回の記録を確認できません。未送信です。')
+    }else if(step==='lookup'&&ok('result',n)&&e.data.ticket===prior.ticket&&e.data.sha256===prior.sha256){
+     if(e.data.receipt?.complete)return complete(e.data.receipt);
+     finish(e.data.receipt?'原本照合済み・分析結果は未確認':'前回の結果はまだ未確認です。時間をおいて再確認できます。')
+    }else if(step==='accept'&&ok('reject',n)){
+     finish('前回の原本を確認できません。未送信です。')
+    }else if(step==='accept'&&ok('accept',n)&&hex(e.data.rnonce)&&Array.isArray(e.data.missing)){
      if(changed())return finish('端末の状態が変わりました。再試行してください');
-     step='sent';r=e.data.rnonce;post('data',{rnonce:r,buf},[buf]);
-     show('データ送信済み。原本の照合待ち');wait(120000,'受信画面で結果を確認してください')
-    }else if(step==='sent'&&ok('stage',n,r)){
+     r=e.data.rnonce;
+     if(e.data.missing.length){
+      clearTimeout(t);step='missing';
+      show('前回から消えた記録が'+e.data.missing.length+'件あります。自分で削除した場合だけ続けてください。');
+      $('Actions').hidden=false;$('Send').textContent='削除を確認して送信';
+      post('foreground',{rnonce:r});return
+     }
+     transmit()
+    }else if(step==='sent'&&ok('stage',n,r)&&e.data.sha256===meta.sha256){
      const s=e.data.stage;
+     if(s==='received'&&resume&&e.data.temporary&&pending()?.ticket===n){
+      show('受取済み。保存画面に戻ってください。');
+      try{w.focus();if(!changed())window.close()}catch{}
+     }
+     if(s==='unknown'&&verified)return finish('原本照合済み・分析結果は未確認です。保存結果を確認してください。');
      if(s==='failed')return finish(verified?'原本照合済み・分析未完了':'同期中断・原本未確認');
      if(s==='original-verified'){verified=true;show('原本照合済み・分析待ち')}
-     if(s==='analysis-done'&&verified){
-      let tip='同期成功　原本照合済み・分析完了';
-      const receipt=e.data.receipt;
-      if(receipt&&/^[a-f0-9]{64}$/.test(receipt.sha256)&&Number.isFinite(Date.parse(receipt.exportedAt))){
-       meta.sha256=receipt.sha256;meta.exportedAt=receipt.exportedAt;tip+='（原本は保存済み）'
-      }
-      try{localStorage.setItem(key+':lastSync',JSON.stringify({...meta,at:Date.now()}))}catch{tip+='（日時の端末保存に失敗）'}
-      finish(tip)
-     }
+     if(s==='analysis-done'&&verified)complete(e.data.receipt)
     }
    }catch{finish('通信を中断しました。再試行してください')}
   }
+  function transmit(){
+   if(changed()||!w||w.closed)return finish('未送信です。状態が変わりました。');
+   const current=pending();
+   if(current?.ticket!==prior?.ticket)return finish('別の送信があります。保存結果を確認してください。');
+   try{localStorage.setItem(pendingKey,JSON.stringify({...meta,ticket:n}))}
+   catch{return finish('確認用の番号を保存できないため未送信です。')}
+   step='sent';post('data',{rnonce:r,approved,buf},[buf]);
+   show('データ送信済み。保存画面を開いたままにしてください。');
+   wait(120000,'保存結果は未確認です。再送せず「保存結果を確認」を押してください。')
+  }
   try{
+   changed=()=>localStorage.getItem(optKey)!=='on';
+   if(!lookup){
    const why=guard();if(why)return finish(why);
    const d=get();
    if(d.storageKey!==key||!d.sessions.length)return finish('終了した台がありません');
+   ids=[...records(d.sessions,d.cur).ids];
    const gen=generation();
    changed=()=>guard()||generation()!==gen||localStorage.getItem(optKey)!=='on';
    buf=new TextEncoder().encode(JSON.stringify(d,null,2)).buffer;
@@ -96,14 +151,24 @@ function mount({get,guard,key,generation}){
    if(changed())return finish('状態が変わりました。再試行してください');
    show('終了 '+a+'台・稼働中 '+b+'台・出来事 '+c+'件・入出金 '+l+'件・店舗 '+k+'件\n'+(buf.byteLength/1e6).toFixed(2)+' MB ／ '+new Date(meta.exportedAt).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+' 日本時間 ／ '+meta.sha256.slice(0,8));
    $('Actions').hidden=false;
-   $('Cancel').onclick=()=>{if(step==='start'||step==='retry')finish('キャンセルしました')};
+   if(prior)show(msg.textContent+'\n前回の結果は未確認です。新しく送ると確認対象が切り替わります。');
+   }
+   $('Cancel').onclick=()=>{
+    if(['start','retry','missing'].includes(step)){
+     try{if(w)post('cancel')}catch{}
+     finish('キャンセルしました。保存していません。')
+    }
+   };
    $('Send').onclick=()=>{
+    if(step==='missing'){
+     approved=true;$('Actions').hidden=true;try{transmit()}catch{finish('送信中断・結果未確認')}return
+    }
     if(step==='retry'){
      $('Actions').hidden=true;
      try{
       if(!w||w.closed||changed())return finish('送信を中止しました。最初からやり直してください');
       step='ready';n=nonce();post('retry');
-      wait(30000,'接続できませんでした。手動のJSON書き出しを使ってください');
+      wait(30000,'接続できません。受信画面を開き直してください。今回のデータは未送信です。');
      }catch{finish('送信を中止しました')}
      return
     }
@@ -112,19 +177,19 @@ function mount({get,guard,key,generation}){
     try{
      if(changed())return finish('状態が変わりました。再試行してください');
      step='ready';addEventListener('message',recv);
-     const resume=location.hash==='#sync-resume'&&window.opener&&!window.opener.closed;
-     w=resume?window.opener:window.open(RCV+'/receive','slot-sync');
+     w=resume?window.opener:window.open(RCV+'/receive','_blank');
      if(resume)post('resume');
      if(!w)return finish('ポップアップが拒否されました。手動のJSON書き出しを使ってください');
      t=setTimeout(()=>{
       if(step!=='ready')return finish('受信ページの準備ができませんでした');
       step='retry';show('未送信です。受信タブでGoogle接続が終わったら、タブを閉じずにここに戻ってください。');
-      $('Actions').hidden=false;$('Send').textContent='接続を再確認して送信';
-      wait(60000,'時間切れです。最初からやり直してください')
+      $('Actions').hidden=false;$('Send').textContent=lookup?'保存結果を再確認':'接続を再確認して送信';
+      clearTimeout(t)
      },30000);
      poll=setInterval(()=>{if(w.closed)finish(step==='sent'?'受信画面が閉じました。結果未確認':'受信画面で「記録ツールを開き直す」を押してください。画面を閉じた場合はもう一度押してください')},500)
     }catch{finish('受信画面を開けませんでした')}
    };
+   if(lookup)$('Send').onclick();
   }catch{finish('データの確認に失敗しました')}
  }
 }

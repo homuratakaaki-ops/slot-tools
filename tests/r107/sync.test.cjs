@@ -30,15 +30,15 @@ test('台の欠落・半分未満・空・重複',()=>{
 test('二重押しと偽の完了・受信合図の再利用を拒否',async()=>{
  const elements={},writes=[],sent=[];let handler,opens=0,checks=0;
  const w={postMessage:m=>sent.push(m)};
- const env={location:{origin:REC},document:{getElementById:k=>elements[k]??={}},localStorage:{getItem:()=>'on',setItem:(...a)=>writes.push(a)},window:{open:()=>{opens++;return w}},addEventListener:(t,f)=>handler=f,removeEventListener:()=>{},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},crypto,TextEncoder};
+ const env={location:{origin:REC},document:{getElementById:k=>elements[k]??={}},localStorage:{getItem:k=>k.endsWith('OptIn')?'on':writes.find(v=>v[0]===k)?.[1],setItem:(...a)=>writes.push(a),removeItem(){}},window:{open:()=>{opens++;return w}},addEventListener:(t,f)=>handler=f,removeEventListener:()=>{},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},crypto,TextEncoder};
  vm.runInNewContext(fs.readFileSync('tools/rec/sync.js','utf8')+';this.api=RecSync',env);
  env.api.mount({generation:()=>1,key:ctx.KEY,get:()=>{checks++;return {...S,storageKey:ctx.KEY}},guard:()=>''});
  await Promise.all([elements.aGo.onclick(),elements.aGo.onclick()]);assert.equal(checks,1);
  elements.aSend.onclick();elements.aSend.onclick();assert.equal(opens,1);
  const msg=(type,extra={})=>handler({origin:RCV,source:w,data:{v:1,type,...extra}});
- msg('ready');const ns={nonce:sent[0].nonce,rnonce:nonce()};msg('accept',ns);msg('accept',ns);assert.equal(sent.length,2);
- const stage=stage=>msg('stage',{...ns,stage});stage('analysis-done');assert.equal(writes.length,0);
- stage('original-verified');assert.equal(writes.length,0);stage('analysis-done');assert.equal(writes.length,1)
+ msg('ready');const ns={nonce:sent[0].nonce,rnonce:nonce(),missing:[],sha256:sent[0].sha256};msg('accept',ns);msg('accept',ns);assert.equal(sent.length,2);
+ const stage=stage=>msg('stage',{...ns,stage});stage('analysis-done');assert.equal(writes.length,1);
+ stage('original-verified');assert.equal(writes.length,1);stage('analysis-done');assert.equal(writes.length,2)
 });
 test('稼働中の継続と終了は欠落扱いしない',()=>{
  const prev=S.sessions.slice(0,4),cur=S.sessions[4];
@@ -59,7 +59,7 @@ test('非公開受信画面の組み込み・原本の照合後だけ分析へ�
  const shell=`
  function attach110(cid,owner){
  const drive='fixture:',link={},memo={},file={},send={},state={},el=()=>({}),props=x=>x.appProperties;
- let token='fixture',id='test',data,busy=false;
+ const out={},hash='b'.repeat(64);let token='fixture',id='test',data,busy=false;
  function lock(v){busy=v;link.disabled=v}
  async function check(){}
  function transform110(doc,notes){return {time:doc.exportedAt,notes}}
@@ -87,30 +87,47 @@ test('非公開受信画面の組み込み・原本の照合後だけ分析へ�
  }
  const d={sessions:demo().slice(0,4),storageKey:ctx.KEY,ledger:{events:[]},stores:[],entries:[],exportedAt:ctx.nowISO()};
  let bytes=Buffer.from(JSON.stringify({...d,old:true})),saved=0,analyzed=0,handler,state,finish;
- const list=async()=>[{shared:false,ownedByMe:true,id:'a',appProperties:{ready:'1',when:'1',sha:await sha(bytes)}}];
+ let receipt={},index='b'.repeat(64);
+ const list=async()=>[{shared:false,ownedByMe:true,id:'a',appProperties:{...receipt,ready:'1',when:'1',sha:await sha(bytes)}}];
  const w={postMessage(m){if(m.type==='ready')return;
- if(m.type==='accept')queueMicrotask(()=>handler({source:w,origin:REC,data:{...m,type:'data',buf}}));
+ if(m.type==='accept'){
+  if(m.missing.length){prompts.push(m.missing);if(!approve){handler({source:w,origin:REC,data:{...m,type:'cancel'}});finish('cancel');return}}
+  queueMicrotask(()=>handler({source:w,origin:REC,data:{...m,type:'data',buf,approved:approve}}))
+ }
+ if(m.type==='result')finish(m.receipt);
  if(m.stage==='analysis-done'||m.stage==='failed')finish(m.stage)}};
  const buf=new TextEncoder().encode(JSON.stringify(d)).buffer;
  const prompts=[];let approve=false;
  const env={confirm:msg=>{prompts.push(msg);return approve},list,save:async f=>{saved++;bytes=await f.arrayBuffer()},analyze:async notes=>{assert(notes);analyzed++;return true},
- fetch:async url=>({ok:true,json:async()=>({files:await list()}),arrayBuffer:async()=>bytes}),
+ fetch:async (url,opts)=>{if(opts.method==='PATCH')receipt=JSON.parse(opts.body).appProperties;
+  return {ok:true,json:async()=>({values:[[index]],appProperties:receipt,files:await list()}),arrayBuffer:async()=>bytes}},
+
  File,location:{origin:RCV,pathname:'/receive'},window:{opener:w},addEventListener:(k,f)=>handler=f,removeEventListener(){},setTimeout,clearTimeout,queueMicrotask,crypto,TextDecoder,ArrayBuffer};
  vm.runInNewContext(integrate(shell),env);
  async function run(){
   const done=new Promise(r=>finish=r);
   state=env.start();await Promise.resolve();
-  await handler({source:w,origin:REC,data:{type:'offer',v:1,nonce:nonce(),bytes:buf.byteLength,counts:counts(d),sha256:await sha(buf),exportedAt:d.exportedAt,memo:true}});
+  await handler({source:w,origin:REC,data:{type:'offer',v:1,nonce:nonce(),bytes:buf.byteLength,counts:counts(d),ids:d.sessions.map(x=>x.id),sha256:await sha(buf),exportedAt:d.exportedAt,memo:true}});
   return await done
  }
  for(let i=0;i<2;i++){
   assert.equal(await run(),'analysis-done');assert.match(state.textContent,/分析完了/);
  }
  assert.equal(saved,1);assert.equal(analyzed,2);assert.equal(prompts.length,0);
+ async function lookup(ticket=receipt.syncTicket){
+  const done=new Promise(r=>finish=r);
+  env.start();await Promise.resolve();
+  await handler({source:w,origin:REC,data:{type:'lookup',v:1,nonce:nonce(),ticket,sha256:receipt.syncRequest}});
+  return await done
+ }
+ assert.equal((await lookup()).complete,true);
+ assert.equal((await lookup(nonce())).complete,false);
+ index='a'.repeat(64);assert.equal((await lookup()).complete,false);
+ index='b'.repeat(64);
  const cur={id:'live',machine:'架空台',startAt:'2026-12-14T00:00:00Z',events:[]};
  bytes=Buffer.from(JSON.stringify({...d,cur}));
- assert.equal(await run(),'failed');
- assert.equal(prompts.length,1);assert.match(prompts[0],/1件.*2026.12.14.*架空台/s);
+ assert.equal(await run(),'cancel');
+ assert.equal(prompts.length,1);assert.equal(prompts[0][0],'live');
  assert.equal(saved,1);assert.equal(analyzed,2);
  approve=true;
  assert.equal(await run(),'analysis-done');

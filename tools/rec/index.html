@@ -614,6 +614,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
         <p>本人用のGoogleドライブに全記録（店舗・台番・貯玉・メモ・簡易日誌を含む）を保存します。貸し単価・タグ自動付与・最後に使った店舗と種類・周期ラベル表示はバックアップに入りません。</p>
         <label><input type="checkbox" id="aMemo"> 分析シートにもメモを含める</label>
         <button class="wide" id="aGo">バックアップして同期</button>
+        <button class="wide dim" id="aCheck" hidden>保存結果を確認（再送なし）</button>
         <div id="aMsg" role="status" style="white-space:pre-line"></div>
         <div id="aActions" hidden>
           <button class="wide" id="aSend">確認して送信</button>
@@ -640,7 +641,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 <script src="../../js/defs/banchobd.js?v=20261208b"></script>
 <script src="../../js/tg-hanbetsu-view.js?v=20261203"></script>
 <script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>
-<script src="sync.js?v=20261214c"></script>
+<script src="sync.js?v=20261214d"></script>
 <script>
 (function(){
 "use strict";
@@ -4761,7 +4762,7 @@ if(loadBroken){
   if(S.cur){fixSession(S.cur);save({boot:true});showMain()}else{save({boot:true});showSetup()}
   if(location.hash==="#sync-resume"&&window.opener&&el("aOpt").checked){
     showNote();el("n93export").open=true;el("aBox").scrollIntoView();
-    el("aMsg").textContent="接続を再開します。メモの設定を確認し、バックアップして同期を押してください。";
+    if(!el("aMsg").textContent)el("aMsg").textContent="接続を再開します。メモの設定を確認し、バックアップして同期を押してください。";
   }else if(history.state?.recReader){
     history.replaceState(null,"");history.scrollRestoration="auto";
     showNote();

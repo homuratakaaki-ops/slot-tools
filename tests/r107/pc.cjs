@@ -24,6 +24,7 @@ await c.route('**/*',async route=>{
   if(path==='/receiver.js')return route.fulfill({path:'tests/r107/receiver.js'});
   if(path==='/protocol.js')return route.fulfill({path:'tools/rec/sync.js'});
   if(path==='/fixture-check'){calls++;if(mode==='hold')await gate;if(mode==='offline')return route.abort('internetdisconnected');return route.fulfill({body:'ok'})}
+  if(path==='/analysis-check'&&mode==='late')await gate;
   if(path==='/analysis-check')return route.fulfill({status:mode==='partial'?503:200,body:'test'})
  }
  return route.abort()
@@ -75,19 +76,38 @@ const popup=c.waitForEvent('page');await receiver.getByRole('button',{name:'記�
 const resumed=await popup;
 await resumed.locator('#aGo').click();await resumed.locator('#aSend').waitFor();
 assert.equal(calls,oldCalls);
-await resumed.locator('#aSend').click();await wait(receiver,/分析完了/);await wait(resumed,/同期成功/);
+const closed=resumed.waitForEvent('close');
+await resumed.locator('#aSend').click();await closed;await wait(receiver,/分析完了/);
 assert.equal(calls,oldCalls);assert.equal(await checkKey(),before);
-console.log('detached login, reopened sender, no duplicate');
-const resend=async expected=>{
- await resumed.locator('#aGo').click();await resumed.locator('#aSend').click();await wait(resumed,expected);
- assert.equal(calls,oldCalls)
+console.log('detached login, reopened sender closed after receipt, no duplicate');
+await receiver.close();
+const lookup=async()=>{
+ const popup=c.waitForEvent('page');await sel('Check').click();const result=await popup;
+ await wait(p,/前回の送信分/);await result.close();assert.equal(calls,oldCalls)
 };
-const last=()=>resumed.evaluate(()=>localStorage.getItem('slot-tools-rec:lastSync'));
+await lookup();
+const last=()=>p.evaluate(()=>localStorage.getItem('slot-tools-rec:lastSync'));
 const saved=await last();
-mode='partial';await resend(/分析未完了/);assert.equal(await last(),saved);
-mode='success';await resend(/同期成功/);
+w=await start('partial');await wait(p,/分析未完了/);assert.equal(await last(),saved);await w.close();
+w=await start('success');await wait(p,/同期成功/);
 assert.equal(JSON.parse(await last()).sha256,JSON.parse(saved).sha256);
 console.log('repeat after partial failure, no duplicate');
+await w.close();
+// Compress only the deadlines under test. Drop the first ready notification.
+await c.addInitScript(()=>{const timer=window.setTimeout;window.setTimeout=(fn,ms,...a)=>timer(fn,ms===60000?300:ms,...a)});
+await p.evaluate(()=>{window.addEventListener('message',function drop(e){if(e.data?.type==='ready'){e.stopImmediatePropagation();window.removeEventListener('message',drop,true)}},true)});
+w=await start('success');await wait(p,/未送信です/);await new Promise(r=>setTimeout(r,420));
+await sel('Send').click();await wait(p,/同期成功/);await w.close();console.log('late retry');
+await p.evaluate(()=>{const timer=window.setTimeout;window.setTimeout=(fn,ms,...a)=>timer(fn,ms===120000?1500:ms,...a)});
+gate=new Promise(r=>release=r);w=await start('late');await wait(w,/分析待ち/);await wait(p,/保存結果は未確認/);
+release();await wait(w,/分析完了/);await lookup();console.log('late result without resend');
+const beforeCancel=await last();
+await w.evaluate(()=>{const k='r107-fixture',x=JSON.parse(localStorage.getItem(k));x.doc.cur={id:'active',events:[]};localStorage.setItem(k,JSON.stringify(x))});
+await w.close();w=await start('success');await wait(p,/消えた記録が1件/);
+await sel('Cancel').click();await wait(w,/キャンセルしました/);
+assert.equal(calls,oldCalls);assert.equal(await last(),beforeCancel);
+assert.equal(await w.evaluate(()=>JSON.parse(localStorage.getItem('r107-fixture')).doc.cur.id),'active');
+await w.close();console.log('cancel missing in sender before transfer');
 assert.deepEqual(errors,[]);console.log('keys intact',calls)
 }catch(e){console.log(errors,(await p.locator('body').innerText()).slice(0,400));throw e}
 }finally{await browser.close()}
