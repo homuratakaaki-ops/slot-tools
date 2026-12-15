@@ -92,7 +92,7 @@ try{
   const measureStock=()=>ev(`return {width:innerWidth,scroll:document.documentElement.scrollWidth,stock:document.querySelector('#mStockBalance').textContent,replay:document.querySelector('#mRep').textContent,cells:[...document.querySelectorAll('#scMain .mpill')].map(p=>{const v=p.querySelector('b'),r=p.getBoundingClientRect(),c=getComputedStyle(v);return {id:v.id,label:p.firstElementChild.textContent,height:r.height,top:r.top,left:r.left,scroll:v.scrollWidth,client:v.clientWidth,nowrap:c.whiteSpace,font:parseFloat(c.fontSize)}})};`);
   const checkStock=async(stock,width)=>{
     const dims=await measureStock();assert.equal(dims.width,width);assert.equal(dims.stock,stock.toLocaleString('en-US')+'枚');assert.ok(dims.scroll<=width);
-    assert.deepEqual(dims.cells.map(c=>[c.id,c.label]),[['mCash','投資'],['mBal','残高'],['mDiff','差枚'],['mRep','再プレイ'],['mStockBalance','貯メダル'],['mCredit','クレジット']]);
+    assert.deepEqual(dims.cells.map(c=>[c.id,c.label]),[['mCash','投資'],['mBal','残高'],['mDiff','差枚'],['mRep','再プレイ計'],['mStockBalance','貯メダル'],['mCredit','クレジット']]);
     assert.ok(dims.cells.every(c=>c.height>=44&&c.scroll<=c.client&&c.nowrap==='nowrap'&&c.font>=10&&c.font<=16),JSON.stringify(dims));
     assert.equal(new Set(dims.cells.map(c=>c.top)).size,2);assert.equal(new Set(dims.cells.map(c=>c.left)).size,3);
     console.log('FIT '+JSON.stringify(dims));return dims;
@@ -136,7 +136,7 @@ try{
   assert.equal(await ev(`return getComputedStyle(document.querySelector('#mStockBalance')).color;`),'rgb(224, 87, 74)');
   const stable=await ev(`window.bodyRef=document.querySelector('#shBody').firstChild;document.querySelector('#shBody').scrollTop=9999;return document.querySelector('#shBody').scrollTop;`);
   await button('#shBody','1回の枚数を直す',true);await number(75);
-  assert.equal((await state()).button,'再 −75');
+  assert.equal((await state()).button,'再 −75枚');
   assert.equal(await ev('return bodyRef===document.querySelector("#shBody").firstChild;'),true);
   assert.equal(await ev('return document.querySelector("#shBody").scrollTop;'),stable);
   assert.equal(await ev(`return JSON.parse(localStorage.getItem('${KEY}')).cur.money.replayUnit;`),75);
@@ -145,10 +145,10 @@ try{
   await click('#bUndo');await click('#bUndo');st=await state();assert.equal(st.pill,'0枚');assert.equal(st.money.stockStart,0);assert.equal(st.money.replayUnit,75);assert.equal(st.events.length,0);
   await click('#bReplay');assert.equal((await state()).pill,'-75枚');
   await click('#bStock');await button('#shBody','残高を消す');assert.equal((await state()).replay,'75枚');await close();
-  await setup(undefined,50);assert.equal((await state()).button,'再 −50');await click('#bReplay');assert.equal((await state()).replay,'50枚');await click('#bStock');
-  await button('#shBody','1回の枚数を直す',true);await number(60);assert.equal((await state()).button,'再 −60');
-  await button('#shBody','レートに戻す（50）');assert.equal((await state()).button,'再 −50');
-  await button('#shBody','1回の枚数を直す',true);await number(0);assert.equal((await state()).button,'再 −50');
+  await setup(undefined,50);assert.equal((await state()).button,'再 −50枚');await click('#bReplay');assert.equal((await state()).replay,'50枚');await click('#bStock');
+  await button('#shBody','1回の枚数を直す',true);await number(60);assert.equal((await state()).button,'再 −60枚');
+  await button('#shBody','レートに戻す（50）');assert.equal((await state()).button,'再 −50枚');
+  await button('#shBody','1回の枚数を直す',true);await number(0);assert.equal((await state()).button,'再 −50枚');
   await close();await setup(undefined,46,5612,92);assert.equal((await state()).pill,'5,520枚');
   // Import validation includes missing, null, finite numbers and invalid types.
   assert.deepEqual(await ev(`const out=[];for(const key of ['stockStart','replayUnit'])for(const value of [undefined,null,0,46,-1,'46',{},NaN,Infinity]){const c=JSON.parse(JSON.stringify(__rec.S.cur));if(value===undefined)delete c.money[key];else c.money[key]=value;out.push(__rec.validSession(c));}return out;`),[true,true,true,true,true,false,false,false,false,true,true,true,true,true,false,false,false,false]);
