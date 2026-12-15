@@ -1691,9 +1691,12 @@ rec89 をコピーして作った別箱。KEY="slot-tools-rec-kanokari"。本線
 - 旧形式JSON（定義 v0.20 相当・セリフに色なし／ステージ「ヒミツ恋ゴコロ」／`gaugeUnknown` なし／`thru` なしの `stockResult` を含む18行）の取り込みで、**設定示唆のまとめとエンベロープが HEAD版と1バイトも違わない**。旧セリフの成立役・センチメートルも残る。
 - からくり2・ハイビ・generic の回帰：グリッド描画・前兆シート（種類のシートが出ない）・`checkAutoStage`（ハイビの32G自動終了は実G基準のまま）で例外0。
 
+## tools/rec 実戦記録のGoogle同期（R107・進行中）
+
+- [~] tools/rec 実戦記録のGoogle同期（初期本番版：Android単独書込み・PC/AI閲覧のみ）。仕様 docs/specs/rec-sync-spec-v01.md、許可表 docs/specs/rec-sync-fields-v02.md
+
 ---
 
-- [ ] tools/rec 実戦記録のGoogle同期（初期本番版：Android単独書込み・PC/AI閲覧のみ）。仕様 docs/specs/rec-sync-spec-v01.md
 # 1.7 モード推測ツール（mode-estimator.html）
 
 ## 実装済み

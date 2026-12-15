@@ -101,7 +101,7 @@
 | `rec-sync-skeleton-v01.md` | tools/rec 実戦記録のGoogle同期の骨格書 v1.0 と骨格書裁可（R107-B288・B289）の写し |
 | `rec-sync-spec-v01.md` | tools/rec 実戦記録のGoogle同期（初期本番版）の仕様書 v0.2。**この同期の正本** |
 | `rec-sync-instructions-v01.md` | tools/rec 実戦記録のGoogle同期の個別実装指示書 v0.2（工程ごとの停止・照合を含む） |
-| `rec-sync-fields-v01.md` | tools/rec 実戦記録のGoogle同期の全項目棚卸し・許可表（工程1のスクリプトで生成） |
+| `rec-sync-fields-v02.md` | tools/rec 実戦記録のGoogle同期の全項目棚卸し・許可表 v02（工程1修正、B292/B293 裁定反映） |
 
 ## 注記
 
