@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZoUlEc8k+ne80kazG4L6b5hEsAcLRfJGLdYpXOo0aUg=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://www.googleapis.com/upload/drive/v3/files https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NQCktFj7nhIOn2awLt+mowtMOirNXoCNaXXOLPzl9tA=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://www.googleapis.com/upload/drive/v3/files https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>同期の接続試験｜架空データ限定</title>
 <style>
 *{box-sizing:border-box}
@@ -62,6 +62,8 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
  const log=msg=>{history.push(new Date().toTimeString().slice(0,8)+'　'+msg);el('log').textContent=history.slice(-10).join('\n')};
  const set=(i,s,t)=>{marks[i].textContent=t;marks[i].dataset.s=s};
  const g2=new URLSearchParams(location.search).get('mode')==='g2';
+ const undo=new URLSearchParams(location.search).get('mode')==='undo';
+ let removed=null;
  const revise=new URLSearchParams(location.search).get('mode')==='revise';
  const revisedText='架空・修正済みメモ';
  const revisedHash='db0a835956dba82cc9099295a537367ca8a0144d22eef7c8297e49a2c2d01377';
@@ -84,7 +86,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
  const saveKey=revise?'r107-b20-save-test':follow?nextKey:edit?'r107-b18-save-test':(expiry||retry)?'r107-b16-save-test':reopen?'r107-b15-save-test':mid?'r107-b14-save-test':loss?'r107-b13-save-test':'r107-b12-save-test';
  const filename=revise?'R107-B20 架空535台 メモ修正試験.json':follow?'R107-B19 架空535台 追記同期試験.json':edit?'R107-B18 架空535台 送信中の変更試験.json':(expiry||retry)?'R107-B16 架空535台 期限試験.json':reopen?'R107-B15 架空535台 タブ復旧試験.json':mid?'R107-B14 架空535台 途中再開試験.json':loss?'R107-B13 架空535台 通信断試験.json':'R107-B12 架空535台 直接保存試験.json';
  let freshTab=false,pausedHere=false;
- const label=()=>revise?(checkOnly?'結果を確認':'メモを修正して保存'):follow?(checkOnly?'結果を確認':'追記を含めて保存'):retry?(offerRetry?'最初から保存し直す':'保存結果を確認'):expiry&&checkOnly?'期限を確認':reopen&&freshTab?'復旧して続きを送信':mid&&session?'続きを送信':mid&&!checkOnly?'途中まで送信':saving?(checkOnly?'結果を確認':loss?'保存して通信断を再現':'架空データを保存'):'Google に接続して確認';
+ const label=()=>undo?(removed?'削除を取り消す':'コピーで1件削除'):revise?(checkOnly?'結果を確認':'メモを修正して保存'):follow?(checkOnly?'結果を確認':'追記を含めて保存'):retry?(offerRetry?'最初から保存し直す':'保存結果を確認'):expiry&&checkOnly?'期限を確認':reopen&&freshTab?'復旧して続きを送信':mid&&session?'続きを送信':mid&&!checkOnly?'途中まで送信':saving?(checkOnly?'結果を確認':loss?'保存して通信断を再現':'架空データを保存'):'Google に接続して確認';
  let checkOnly=false;
  function fixtureDoc(){
   const time='2026-12-01T01:00:00.000Z';
@@ -423,7 +425,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
  }
  const pendingKey='r107-g2-pending-test';
  let pending=null;
- const mark=n=>{if(g2||saving)return;try{sessionStorage.setItem(key,String(n))}catch{}};
+ const mark=n=>{if(undo||g2||saving)return;try{sessionStorage.setItem(key,String(n))}catch{}};
  const paint=(i,msg)=>{stage=i;mark(i+1);set(i,'work','確認中');status.textContent=msg;log(msg)};
  const pass=i=>set(i,'ok','確認済み');
  const fail=msg=>{throw new Error(msg)};
@@ -434,9 +436,10 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
  function end(n,msg,ok=false){
   if(!valid(n))return;
   busy=false;clearTimeout(timer);controller?.abort();controller=null;
-  if(expiry&&msg.startsWith('T03')){set(2,'ok','期限切れ')}
+  if(undo&&removed){set(2,'work','取消待ち')}
+  else if(expiry&&msg.startsWith('T03')){set(2,'ok','期限切れ')}
   else if(ok){pass(2);mark(0)}else set(stage,'fail','未確認');
-  status.textContent=msg;log(msg);go.textContent=loaded?(saving?label():'もう一度確認する'):'接続を準備する';go.disabled=false;
+  status.textContent=msg;log(msg);go.textContent=loaded?((undo||saving)?label():'もう一度確認する'):'接続を準備する';go.disabled=false;
  }
  function finishG2(n,msg,label){
   end(n,msg);
@@ -478,6 +481,28 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   const v=idx.values,hash=v?.[4]?.[0];
   if(String(v?.[0]?.[0])!=='535'||String(v?.[1]?.[0])!=='15299'||!/^[a-f0-9]{64}$/.test(hash))fail('索引不一致');
   if(!valid(n))return;
+  if(undo){
+   pass(1);paint(2,'B20の原本を読み取り、内容を確認しています。');
+   const files=await select("appProperties has { key='r107B20' and value='"+revisedHash+"' }",'name,size,appProperties,mimeType');
+   const f=files[0];
+   if(files.length!==1||!privateFile(f)||f.name!=='R107-B20 架空535台 メモ修正試験.json'||
+      f.mimeType!=='application/json'||Number(f.size)!==7775557||f.appProperties?.r107B20!==revisedHash)
+    return end(n,'U01　B20の非公開原本を1件に特定できません。');
+   const bytes=await read(drive+'/'+f.id+'?alt=media',true);
+   if(bytes.byteLength!==7775557||await sha(bytes)!==revisedHash)
+    return end(n,'U02　B20の原本が一致しません。');
+   if(!valid(n))return;
+   const doc=JSON.parse(new TextDecoder().decode(bytes));
+   const row=doc.sessions.find(s=>s.id==='demo-534');
+   const index=row?.events.findIndex(e=>e.text===revisedText);
+   if(!row||index<0||eventCount(doc)!==15300)return end(n,'U03　修正済みメモを特定できません。');
+   log('B20の15,300件を確認。ブラウザ内のコピーで操作');
+   const [memo]=row.events.splice(index,1);
+   if(eventCount(doc)!==15299||doc.sessions.some(s=>s.events.some(e=>e.text===revisedText)))
+    return end(n,'U04　削除後の件数を確認できません。');
+   removed={doc,row,index,memo};
+   return end(n,'コピーからメモ1件を削除しました。現在15,299件です。「削除を取り消す」を押してください。')
+  }
   if(saving){
    pass(1);paint(2,'本人の試験用シートを確認しました。保存済みの原本を検索します。');
    return saveTest(n,token,read,select,signal,id,hash,requested)
@@ -556,11 +581,28 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   script.src='https://accounts.google.com/gsi/client';script.async=true;
   timer=setTimeout(()=>end(n,'読み込みが中断しました。'),30000);document.head.append(script)
  }
+ const eventCount=doc=>doc.sessions.reduce((sum,s)=>sum+s.events.length,0);
+ async function restoreMemo(n){
+  const {doc,row,index,memo}=removed;
+  removed=null;
+  try{
+   paint(2,'削除したメモを元の位置に戻しています。');
+   row.events.splice(index,0,memo);
+   const bytes=serialize(doc);
+   if(eventCount(doc)!==15300||bytes.length!==7775557||await sha(bytes)!==revisedHash)
+    return end(n,'U05　取り消した結果が原本と一致しません。');
+   if(!valid(n))return;
+   log('15,299件から15,300件に復帰。B20とサイズ・SHA-256一致');
+   end(n,'取消成功。15,300件に戻り、内容も順番も原本と一致しました。Google ドライブへの書き込みはありません。',true);
+   go.disabled=true;go.textContent='試験完了'
+  }catch{end(n,'U06　取り消しの確認を中断しました。原本は変更していません。')}
+ }
  go.onclick=()=>{
   if(busy||pausedHere)return;
   const requested=retry&&loaded&&offerRetry;
   offerRetry=false;
   const n=++run;busy=true;go.disabled=true;
+  if(undo&&removed)return restoreMemo(n);
   if(!loaded){status.textContent='Google を準備しています。';prepare(n);return}
   controller=new AbortController();
   marks.forEach((_,i)=>set(i,'','待機'));paint(0,'Google の確認を待っています。');
@@ -583,7 +625,14 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   }catch{end(n,'Google 認証を開始できません。')}
  };
  if(location.origin!=='https://slot-tools.jp'||window.top!==window){status.textContent='試験用の正規ページを開いてください。';return}
- if(saving){
+ if(undo){
+  document.querySelector('header').firstChild.textContent='R107-B21';
+  document.title='削除の取り消し試験｜架空データ限定';
+  document.querySelector('h1').textContent='削除の取り消し試験';
+  document.querySelector('main p').textContent='前回の架空メモをこの画面のコピーから1件削除します。取り消すと、内容と順番が元に戻るか確認します。';
+  marks[2].previousSibling.textContent='取り消しの照合';
+  status.textContent='接続を準備したら「コピーで1件削除」を押してください。試験中はこの画面を閉じないでください。';
+ }else if(saving){
   document.title='直接保存試験｜架空データ限定';
   document.querySelector('h1').textContent='Google 直接保存試験';
   document.querySelector('main p').textContent='架空535台・15,299件（7.78 MB）を Google ドライブに1件だけ保存し、読み戻します。実戦記録は読みません。';
