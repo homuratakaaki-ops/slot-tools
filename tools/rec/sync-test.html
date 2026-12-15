@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/FYVJqSbPBevqw63j2QyKrSbimiUN1xnxAKoME37fu0=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://www.googleapis.com/upload/drive/v3/files https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9Fx7lq5ORRKjvFmam2v0aj9sJi94QI/uUu1dL3YRkGA=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://www.googleapis.com/upload/drive/v3/files https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://sheets.googleapis.com/v4/spreadsheets/; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>同期の接続試験｜架空データ限定</title>
 <style>
 *{box-sizing:border-box}
@@ -62,6 +62,9 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
  const log=msg=>{history.push(new Date().toTimeString().slice(0,8)+'　'+msg);el('log').textContent=history.slice(-10).join('\n')};
  const set=(i,s,t)=>{marks[i].textContent=t;marks[i].dataset.s=s};
  const g2=new URLSearchParams(location.search).get('mode')==='g2';
+ const follow=new URLSearchParams(location.search).get('mode')==='follow';
+ const nextKey='r107-b19-save-test';
+ const nextHash='c39a0cc7f078863152070175770f6099673dee5e71c5b1e16e608835c0bd7696';
  const edit=new URLSearchParams(location.search).get('mode')==='edit';
  const draftKey='r107-b18-unsynced-event';
  const extra={type:'memo',at:'2026-12-01T09:11:00.000Z',text:'架空・送信中の追記'};
@@ -73,12 +76,12 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
  let session=null; // Only the tab drill persists an encrypted checkpoint.
  const loss=new URLSearchParams(location.search).get('mode')==='loss';
  const dropped=new TypeError('試験用の応答中断');
- const property=edit?'r107B18':(expiry||retry)?'r107B16':reopen?'r107B15':mid?'r107B14':loss?'r107B13':'r107B12';
- const saving=edit||retry||mid||loss||new URLSearchParams(location.search).get('mode')==='save';
- const saveKey=edit?'r107-b18-save-test':(expiry||retry)?'r107-b16-save-test':reopen?'r107-b15-save-test':mid?'r107-b14-save-test':loss?'r107-b13-save-test':'r107-b12-save-test';
- const filename=edit?'R107-B18 架空535台 送信中の変更試験.json':(expiry||retry)?'R107-B16 架空535台 期限試験.json':reopen?'R107-B15 架空535台 タブ復旧試験.json':mid?'R107-B14 架空535台 途中再開試験.json':loss?'R107-B13 架空535台 通信断試験.json':'R107-B12 架空535台 直接保存試験.json';
+ const property=follow?'r107B19':edit?'r107B18':(expiry||retry)?'r107B16':reopen?'r107B15':mid?'r107B14':loss?'r107B13':'r107B12';
+ const saving=follow||edit||retry||mid||loss||new URLSearchParams(location.search).get('mode')==='save';
+ const saveKey=follow?nextKey:edit?'r107-b18-save-test':(expiry||retry)?'r107-b16-save-test':reopen?'r107-b15-save-test':mid?'r107-b14-save-test':loss?'r107-b13-save-test':'r107-b12-save-test';
+ const filename=follow?'R107-B19 架空535台 追記同期試験.json':edit?'R107-B18 架空535台 送信中の変更試験.json':(expiry||retry)?'R107-B16 架空535台 期限試験.json':reopen?'R107-B15 架空535台 タブ復旧試験.json':mid?'R107-B14 架空535台 途中再開試験.json':loss?'R107-B13 架空535台 通信断試験.json':'R107-B12 架空535台 直接保存試験.json';
  let freshTab=false,pausedHere=false;
- const label=()=>retry?(offerRetry?'最初から保存し直す':'保存結果を確認'):expiry&&checkOnly?'期限を確認':reopen&&freshTab?'復旧して続きを送信':mid&&session?'続きを送信':mid&&!checkOnly?'途中まで送信':saving?(checkOnly?'結果を確認':loss?'保存して通信断を再現':'架空データを保存'):'Google に接続して確認';
+ const label=()=>follow?(checkOnly?'結果を確認':'追記を含めて保存'):retry?(offerRetry?'最初から保存し直す':'保存結果を確認'):expiry&&checkOnly?'期限を確認':reopen&&freshTab?'復旧して続きを送信':mid&&session?'続きを送信':mid&&!checkOnly?'途中まで送信':saving?(checkOnly?'結果を確認':loss?'保存して通信断を再現':'架空データを保存'):'Google に接続して確認';
  let checkOnly=false;
  function fixtureDoc(){
   const time='2026-12-01T01:00:00.000Z';
@@ -140,14 +143,37 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
  async function saveTest(n,token,read,select,signal,sheet,index,requested){
   const stop=(code,msg)=>end(n,code+'　'+msg);
   if(!navigator.locks)return stop('S01','同時保存を防げないため停止しました。');
-  await navigator.locks.request(saveKey,{ifAvailable:true},async lock=>{
+  await navigator.locks.request(follow?'r107-b18-save-test':saveKey,{ifAvailable:true},async lock=>{
    if(!valid(n))return;
    if(!lock)return stop('S02','別のタブで試験中です。');
    let step='S03';
    try{
-    const live=fixtureDoc(),bytes=serialize(live),digest=await sha(bytes);
+    let live=fixtureDoc(),bytes=serialize(live),digest=await sha(bytes);
     if(!valid(n))return;
     if(digest!==(loss?'cfa1a096c23abbfa26f216bc6ab4502c7d9b0dd38e87c802f0ac1a6e964befc1':'5152f14c589c5a1e3ee1c3353a892ba2b976bd10f1c2bc2551e28cdab98469f6'))return stop('S03','試験データが一致しません。');
+    const baseDigest=digest;
+    const unchanged=()=>localStorage.getItem('r107-b18-save-test')==='done:'+baseDigest&&
+     localStorage.getItem(draftKey)===JSON.stringify(extra);
+    if(follow){
+     step='F01';
+     if(!unchanged())return stop(step,'前回の追記を確認できません。B18と同じブラウザで開いてください。');
+     paint(2,'前回の原本と端末の追記を確認しています。');
+     const prior=await select("appProperties has { key='r107B18' and value='"+baseDigest+"' }",'name,size,appProperties,mimeType');
+     const f=prior[0];
+     if(prior.length!==1||!privateFile(f)||f.name!=='R107-B18 架空535台 送信中の変更試験.json'||
+        f.mimeType!=='application/json'||Number(f.size)!==bytes.length||f.appProperties?.r107B18!==baseDigest)
+      return stop('F02','前回の原本を1件に特定できません。送信を停止しました。');
+     const base=await read(drive+'/'+f.id+'?alt=media',true);
+     if(base.byteLength!==bytes.length||await sha(base)!==baseDigest||!unchanged())
+      return stop('F03','前回の原本または追記が一致しません。送信を停止しました。');
+     if(!valid(n))return;
+     live=JSON.parse(new TextDecoder().decode(base));
+     live.sessions[534].events.push(JSON.parse(localStorage.getItem(draftKey)));
+     bytes=serialize(live);digest=await sha(bytes);
+     if(!valid(n))return;
+     if(digest!==nextHash)return stop('F04','追記後の内容が一致しません。送信を停止しました。');
+     log('前回の15,299件と端末の追記1件を確認')
+    }
     const state=localStorage.getItem(saveKey);
     let marker='pending:'+digest;
     const stored=reopen&&state?.startsWith('v1:');
@@ -156,7 +182,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
     if(!stored&&state!==null&&!['pending:'+digest,'done:'+digest,...((reopen||retry)?['expired:'+digest]:[])].includes(state))return stop('S04','試験用の目印が異なります。');
     const canRetry=retry&&requested&&state==='expired:'+digest;
     const inspect=checkOnly||state!==null;
-    log('架空535台・15,299件 ／ '+(bytes.length/1e6).toFixed(2)+' MB');
+    log('架空535台・'+(follow?'15,300':'15,299')+'件 ／ '+(bytes.length/1e6).toFixed(2)+' MB');
     step='S05';
     const fields='id,ownedByMe,shared,trashed,name,size,appProperties,mimeType';
     const list=()=>select("appProperties has { key='"+property+"' and value='"+digest+"' }",'name,size,appProperties,mimeType');
@@ -165,6 +191,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
     if(!valid(n))return;
     if(files.length>1||files.length===1&&!matches(files[0]))return stop('S06','試験ファイルが重複しているか条件が異なります。保存を停止しました。');
     let file=files[0],created=false;
+    if(follow&&!unchanged())return stop('F05','追記が変わったため停止しました。');
     if(edit&&!file&&state===null&&localStorage.getItem(draftKey)!==null)
      return stop('E01','未同期の追記が残っています。新しい送信を停止しました。');
     if(retry&&!file){
@@ -262,7 +289,7 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
      const dest=new URL(init.headers.get('Location'));
      if(dest.origin+dest.pathname!==upload||dest.username||dest.password||!dest.searchParams.get('upload_id'))return stop('S09','保存先を確認できません。データは送っていません。');
      step='S10';
-     if(localStorage.getItem(saveKey)!==(canRetry?state:null))fail('競合');
+     if((follow&&!unchanged())||localStorage.getItem(saveKey)!==(canRetry?state:null))fail('競合');
      const until=Date.now()+(expiry?60000:3600000);
      if(reopen){
       marker=await checkpoint(sheet,index,digest,null,{url:dest.href,id:target,until});
@@ -329,9 +356,20 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
      if(!valid(n))return;
      if(!pending)return stop('E05','原本は一致しましたが、端末の追記を確認できません。再送はしません。');
     }
+    if(follow){
+     const doc=JSON.parse(new TextDecoder().decode(raw));
+     const events=doc.sessions.flatMap(s=>s.events);
+     if(events.length!==15300||events.filter(e=>e.text===extra.text).length!==1||
+        !unchanged()||localStorage.getItem(saveKey)!==(created?marker:state))
+      return stop('F06','原本と端末の追記を照合できません。再送せず停止しました。')
+    }
     localStorage.setItem(saveKey,'done:'+digest);
+    if(follow&&localStorage.getItem(saveKey)!=='done:'+digest)return stop('F07','端末の同期状態を確認できません。');
     if(mid)session=null;freshTab=false;
     log('保存先1件・サイズとSHA-256一致');
+    if(follow)return end(n,(created?'同期成功。':'再確認成功。再送なし。')+'新しい原本は1ファイル、端末と同じ15,300件です。追記1件・未同期0件。',true);
+    if(edit&&localStorage.getItem(nextKey)==='done:'+nextHash)
+     return end(n,'前回の原本15,299件が一致しました。追記1件はB19で同期済みです。',true);
     if(edit)return end(n,(created?'試験成功。':'再確認成功。再送なし。')+'保存した原本は15,299件（1ファイル）。端末は15,300件で、追記1件は未同期です。',true);
     end(n,(created&&retry?'再保存成功。':created&&mid?'再開成功。':created?'保存成功。':'再確認成功。再送なし。')+'架空535台・15,299件の原本が一致しました。試験ファイルは1件です。',true)
    }catch(e){
@@ -511,7 +549,14 @@ footer{border-top:1px solid #28393f;margin-top:16px;padding-top:14px;color:#a9bc
   marks[2].previousSibling.textContent='保存・照合';
   try{checkOnly=localStorage.getItem(saveKey)!==null}catch{status.textContent='S04　端末の保存機能が使えません。';return}
   status.textContent=checkOnly?'前回の結果を確認できます。再送はしません。':'準備後に「架空データを保存」を押してください。';
-  if(edit){
+  if(follow){
+   document.querySelector('header').firstChild.textContent='R107-B19';
+   document.title='追記の同期試験｜架空データ限定';
+   document.querySelector('h1').textContent='追記の同期試験';
+   document.querySelector('main p').textContent='前回の15,299件にスマホの追記1件を加え、別の試験ファイルに保存します。保存済みなら再送せず照合します。';
+   marks[2].previousSibling.textContent='追記の照合';
+   if(!checkOnly)status.textContent='B18と同じブラウザで、準備後に「追記を含めて保存」を押してください。';
+  }else if(edit){
    document.querySelector('header').firstChild.textContent='R107-B18';
    document.title='送信中の変更試験｜架空データ限定';
    document.querySelector('h1').textContent='送信中の変更試験';
