@@ -1693,6 +1693,7 @@ rec89 をコピーして作った別箱。KEY="slot-tools-rec-kanokari"。本線
 
 ---
 
+- [ ] tools/rec 実戦記録のGoogle同期（初期本番版：Android単独書込み・PC/AI閲覧のみ）。仕様 docs/specs/rec-sync-spec-v01.md
 # 1.7 モード推測ツール（mode-estimator.html）
 
 ## 実装済み
