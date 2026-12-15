@@ -99,8 +99,8 @@
 | `rec-stock-exchange-spec-v02.md` | tools/rec 貯メダルの交換の仕様書 v0.2（3-1 照合とネネ検収を反映：§2-5 未合算の日すべてに自動預入・§3-5 交換も残高の起点・§8 検収の例 11〜16）。**正本**（v0.1 は `rec-stock-exchange-spec-v01.md`） |
 | `rec-stock-exchange-instructions-v01.md` | tools/rec 貯メダルの交換の実装指示書 v0.1（featureブランチ→テスト版→本体の順に、それぞれ夢爽の承認で反映） |
 | `rec-sync-skeleton-v01.md` | tools/rec 実戦記録のGoogle同期の骨格書 v1.0 と骨格書裁可（R107-B288・B289）の写し |
-| `rec-sync-spec-v01.md` | tools/rec 実戦記録のGoogle同期（初期本番版）の仕様書 v0.2。**この同期の正本** |
-| `rec-sync-instructions-v01.md` | tools/rec 実戦記録のGoogle同期の個別実装指示書 v0.2（工程ごとの停止・照合を含む） |
+| `rec-sync-spec-v01.md` | tools/rec 実戦記録のGoogle同期（初期本番版）の仕様書 v0.3。**この同期の正本** |
+| `rec-sync-instructions-v01.md` | tools/rec 実戦記録のGoogle同期の個別実装指示書 v0.3（工程ごとの停止・照合を含む） |
 | `rec-sync-fields-v02.md` | tools/rec 実戦記録のGoogle同期の全項目棚卸し・許可表 v02（工程1修正、B292/B293 裁定反映） |
 
 ## 注記
