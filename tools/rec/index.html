@@ -527,7 +527,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R113-D</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R107-B5</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -607,6 +607,21 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
     <div style="display:flex;gap:6px;margin-top:12px"><button class="wide" id="nExpText" style="margin:0">テキスト</button><button class="wide" id="nExpJson" style="margin:0">JSON</button><button class="wide" id="nDl" style="margin:0">一括保存</button></div>
     <div style="display:flex;gap:6px;margin-top:6px"><button class="wide" id="nExpNote" style="margin:0">振り返りノート用</button><button class="wide" id="nDlNote" style="margin:0">全台を保存</button></div>
     <button class="wide dim" id="nImpOpen">JSONを取り込む</button>
+    <div id="aBox" hidden style="margin-top:16px">
+      <label><input type="checkbox" id="aOpt"> この端末で直接同期を使う</label>
+      <div id="aPersist"></div>
+      <div id="aPanel" hidden>
+        <p>本人用のGoogleドライブに全記録（店舗・台番・貯玉・メモ・簡易日誌を含む）を保存します。貸し単価・タグ自動付与・最後に使った店舗と種類・周期ラベル表示はバックアップに入りません。</p>
+        <label><input type="checkbox" id="aMemo"> 分析シートにもメモを含める</label>
+        <button class="wide" id="aGo">バックアップして同期</button>
+        <button class="wide dim" id="aCheck" hidden>保存結果を確認（再送なし）</button>
+        <div id="aMsg" role="status" style="white-space:pre-line"></div>
+        <div id="aActions" hidden>
+          <button class="wide" id="aSend">確認して送信</button>
+          <button class="wide" id="aCancel">キャンセル</button>
+        </div>
+      </div>
+    </div>
     </details><div id="nList"></div>
   </section>
   <section id="scStock" class="hide"></section>
@@ -626,6 +641,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 <script src="../../js/defs/banchobd.js?v=20261208b"></script>
 <script src="../../js/tg-hanbetsu-view.js?v=20261203"></script>
 <script src="../../checker-data/tokyo_ghoul.js?v=20261202"></script>
+<script src="sync.js?v=20261214e"></script>
 <script>
 (function(){
 "use strict";
@@ -4394,8 +4410,10 @@ el("nExpText").addEventListener("click",()=>{
   });
   outSheet("テキスト",L.join("\n").trim()||"（記録なし）");
 });
-el("nExpJson").addEventListener("click",()=>outSheet("JSON",JSON.stringify({sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,...(Object.hasOwn(S.settings,"areaOrder")?{areaOrder:S.settings.areaOrder}:{}),exportedAt:nowISO()},null,2)));
-el("nDl").addEventListener("click",()=>dlJson({sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,...(Object.hasOwn(S.settings,"areaOrder")?{areaOrder:S.settings.areaOrder}:{}),exportedAt:nowISO()},"jissen-"+ymd(nowISO()).replace(/\//g,"")+".json"));
+function buildExport(){return {sessions:S.sessions,cur:S.cur||null,entries:S.entries,stores:S.stores,ledger:S.ledger,storageKey:KEY,tagList:S.settings.tagList,...(Object.hasOwn(S.settings,"areaOrder")?{areaOrder:S.settings.areaOrder}:{}),exportedAt:nowISO()}}
+if(typeof RecSync!=="undefined")RecSync.mount({get:()=>buildExport(),key:KEY,generation:()=>saveGen,guard:()=>RecSync.block({start:storageStarting,broken:loadBroken,stale:staleShown,gen:saveGen,disk:JSON.parse(localStorage.getItem(KEY)||"null")?.gen,missing:definitionBlocked,ok:saveOK,flush:flushBusy,put:outbox.put.length,del:outbox.del.length})});
+el("nExpJson").addEventListener("click",()=>outSheet("JSON",JSON.stringify(buildExport(),null,2)));
+el("nDl").addEventListener("click",()=>dlJson(buildExport(),"jissen-"+ymd(nowISO()).replace(/\//g,"")+".json"));
 function uuidV4(){if(crypto&&crypto.randomUUID)return crypto.randomUUID();return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0,v=c==="x"?r:(r&0x3|0x8);return v.toString(16)})}
 function isoOffset(d){const p=n=>String(n).padStart(2,"0");const o=-d.getTimezoneOffset(),sg=o>=0?"+":"-",a=Math.abs(o);return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())+sg+p(Math.trunc(a/60))+":"+p(a%60)}
 function toEnvelope(s){
@@ -4742,7 +4760,10 @@ if(loadBroken){
   S.sessions.forEach(s=>{if(s&&s.endAt)stripSnaps(s)});
   acctAutoDeposit();
   if(S.cur){fixSession(S.cur);save({boot:true});showMain()}else{save({boot:true});showSetup()}
-  if(history.state?.recReader){
+  if(location.hash==="#sync-resume"&&window.opener&&el("aOpt").checked){
+    showNote();el("n93export").open=true;el("aBox").scrollIntoView();
+    if(!el("aMsg").textContent)el("aMsg").textContent="接続を再開します。メモの設定を確認し、バックアップして同期を押してください。";
+  }else if(history.state?.recReader){
     history.replaceState(null,"");history.scrollRestoration="auto";
     showNote();
   }

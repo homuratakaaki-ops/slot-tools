@@ -1,0 +1,25 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>受信試験</title><style>body{background:#10191e;color:#fff;font:17px/1.7 system-ui;margin:10vh auto;padding:20px;max-width:430px}output{color:#8ce6cd;white-space:pre-line}button{padding:16px;background:#ffd375;border-radius:12px;font:inherit}</style>
+<small>R107-B8 ／ 架空データ限定</small><h1>受信試験</h1><output id="status">受信待ち</output><p>Googleへの送信はありません。</p>
+<script src="/protocol.js"></script><script src="/receiver.js"></script><script>
+receive107({
+ previous:async()=>JSON.parse(localStorage.getItem('r107-fixture')||'{"rows":[]}'),
+ async lookup(ticket,requested){
+  const row=JSON.parse(localStorage.getItem('r107-receipt')||'null');
+  const prev=await this.previous();
+  if(row?.ticket===ticket&&row.requested===requested&&prev.hash===row.sha256)return row
+ },
+ async commit({buf,doc:d,repeat,confirmBackup,ticket,requested,receipt}){
+  if(!repeat){
+  const hash=await RecSync.sha(buf);
+  if(!(await fetch('/fixture-check')).ok)throw Error();
+  localStorage.setItem('r107-fixture',JSON.stringify({hash,doc:d,rows:d.sessions.map(({id,startAt,machine})=>({id,startAt,machine}))}))
+  }
+  await confirmBackup();
+  const save=complete=>localStorage.setItem('r107-receipt',JSON.stringify({ticket,requested,...receipt,complete}));
+  save(false);
+  if(!(await fetch('/analysis-check')).ok)throw Error();
+  save(true)}
+},t=>document.getElementById('status').textContent=t);
+</script></html>
