@@ -279,3 +279,42 @@ test('S3 actual transport boundary with synthetic OAuth/fetch: unconfigured bloc
   e.ctx.location.search='?x=1';assert.equal(t.validOrigin(),false);await assert.rejects(t.prepare(),/正規/);
   console.log('ACTUAL_TRANSPORT_SYNTHETIC_ONLY','PASS','EXTERNAL_REQUESTS_BLOCKED',0);
 });
+
+for(const mode of ['new','reserved','missing-after-start','wrong-content','wrong-id'])test('S3-R recovery '+mode,async()=>{
+  const {mock,h,page}=await setup();
+  try{
+    await seed(page);
+    const ids=()=>mock.log.filter(e=>e.path.includes('generateIds')).length;
+    const before=ids();
+    if(mode!=='new'){
+      mock.fail('rawCreate',mode.startsWith('wrong')?'after':'before');
+      assert.match(await run(page),/停止/);
+      const job=(await page.evaluate(()=>RecSyncClient.jobs()))[0];
+      assert.ok(job.rawId);
+      if(mode==='missing-after-start')await page.evaluate(async()=>{
+        const [j]=await RecSyncClient.jobs();delete j.rawId;await RecSyncClient.putJob(j);
+      });
+      if(mode==='wrong-content')mock.files.get(job.rawId).raw+='x';
+      if(mode==='wrong-id')mock.files.get(job.rawId).id='different';
+      await page.reload();await page.waitForFunction(()=>document.querySelector('#preflight').textContent.includes('バイト'));
+    }
+    const outcome=await run(page);
+    if(['new','reserved'].includes(mode)){
+      assert.match(outcome,/第1世代/);assert.equal(mock.latest()[7],(await page.evaluate(()=>RecSyncClient.jobs()))[0].rawId);
+    }else{assert.match(outcome,/停止/);assert.equal(mock.latest(),undefined);}
+    assert.equal(ids()-before,1);await verifyNoExternal(h);
+  }finally{await h.close();}
+});
+test('S3 marker write failure retains registration and prevents repeated registration',async()=>{
+  const mock=new MockGoogle(),h=await browserHarness({mock,android:true});
+  try{
+    const page=await openPage(h);
+    await page.evaluate(()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){
+      if(k==='slot-tools-rec-sync:registered')throw Error('quota');return set.call(this,k,v);
+    };});
+    assert.ok(await registerUI(page));assert.equal(await page.locator('#connect').isDisabled(),true);
+    assert.match(await page.locator('#detail').innerText(),/再登録せず/);
+    await page.reload();await page.getByText(/目印がありません/).waitFor();assert.equal(mock.books.size,1);
+    await verifyNoExternal(h);
+  }finally{await h.close();}
+});

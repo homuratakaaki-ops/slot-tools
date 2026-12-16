@@ -18,17 +18,18 @@ fixture.sessions.forEach(s=>{s.money.spends.forEach(x=>x.at=date);s.money.replay
 async function ready(h,registered=true){
   const page=await h.context.newPage();await page.goto(h.origin+'/tools/rec/index.html');await page.waitForFunction(()=>window.__gate.ready);
   await importFixture(page,fixture);
-  await page.locator('#hdMenu').click();await page.waitForFunction(()=>window.RecSyncClient);
+  if(registered)await page.evaluate(()=>localStorage.setItem('slot-tools-rec-sync:registered','11111111-1111-4111-8111-111111111111'));
+  await page.locator('#hdMenu').click();if(registered)await page.waitForFunction(()=>window.RecSyncClient);
   if(registered){await page.evaluate(()=>RecSyncClient.putMeta('registration',{datasetId:'11111111-1111-4111-8111-111111111111',writerId:'22222222-2222-4222-8222-222222222222',ownerHash:'a'.repeat(64),folderId:'folder',sheetId:'sheet',registeredAt:new Date().toISOString(),env:'prod'}));await page.locator('#hdMenu').click();await page.locator('#hdMenu').click();await page.locator('#recSyncStart').waitFor();}
   return page;
 }
 async function jobCount(page){return page.evaluate(async()=> (await RecSyncClient.jobs()).length);}
-async function stop(page){await page.locator('#recSyncStart').click();await page.waitForFunction(()=>{const t=document.querySelector('#recSyncStatus').textContent;return __gate.stale||t&&t!=='保存状態を確認しています';});assert.equal(await jobCount(page),0);}
+async function stop(page){await page.locator('#recSyncStart').click();await page.waitForFunction(()=>{const t=document.querySelector('#recSyncStatus')?.textContent;return __gate.stale||t&&t!=='保存状態を確認しています';});assert.equal(await jobCount(page),0);}
 
 test('S4 diff: single isolated addition and UI version only; original index bytes preserved',()=>{
   const current=fs.readFileSync(path.join(root,'tools/rec/index.html'),'utf8');
   const original=execFileSync('git',['show','bcf92a93de610738d75091701b9c87e7777d814a:tools/rec/index.html'],{cwd:root,encoding:'utf8'});
-  const stripped=current.replace(/\n\n\/\* R107-B295: isolated sync entry[\s\S]*?\/\* End R107-B295 sync entry\. \*\//,'').replace('UI R114-A','UI R113-D');
+  const stripped=current.replace(/\n\n\/\* R107-B295: isolated sync entry[\s\S]*?\/\* End R107-B295 sync entry\. \*\//,'').replace('UI R114-B','UI R113-D');
   assert.equal(stripped,original);
   assert.ok(!current.includes('sync-transport.js'));assert.ok(!current.includes('accounts.google.com'));
 });
@@ -144,5 +145,67 @@ test('S4 real input/Undo/export and immutable copy after input; lock retained th
     assert.equal(await page.evaluate(async()=> (await RecSyncClient.jobs())[0].raw),saved.raw);
     await page.evaluate(()=>__releaseReadback());await page.waitForURL('**/sync.html');
     assert.deepEqual(h.blocked,[]);assert.deepEqual(h.errors,[]);console.log('S4_INPUT_UNDO_EXPORT_FIXED_COPY_READBACK_LOCK','PASS','EXTERNAL_REQUESTS_BLOCKED',h.blocked.length);
+  }finally{await h.close();}
+});
+
+test('S4 no marker: same menu as base, no sync request, DB, error or saved data change',async()=>{
+  const original=execFileSync('git',['show','bcf92a93de610738d75091701b9c87e7777d814a:tools/rec/index.html'],{cwd:root,encoding:'utf8'});
+  const h=await browserHarness({instrument});
+  try{
+    const page=await h.context.newPage(),seen=[];
+    await page.route(/sync-.*\.js/,route=>{seen.push(route.request().url());return route.abort();});
+    await page.addInitScript(()=>{
+      const open=indexedDB.open.bind(indexedDB);
+      window.attempts=0;
+      indexedDB.open=(name,...rest)=>{
+        if(name==='slot-tools-rec-sync'){window.attempts++;throw Error('blocked');}
+        return open(name,...rest);
+      };
+    });
+    for(const width of [360,390]){
+      await page.setViewportSize({width,height:844});
+      const layouts=[];
+      for(const base of [true,false]){
+        const url=h.origin+'/tools/rec/index.html';
+        if(base)await page.route(url,r=>r.fulfill({contentType:'text/html',body:original}),{times:1});
+        await page.goto(url);await page.waitForFunction(()=>!document.body.inert);
+        const before=await storageSnapshot(page);
+        await page.locator('#hdMenu').click();
+        layouts.push(await page.locator('.nav-card,#navMenu button').evaluateAll(nodes=>nodes.map(n=>[n.innerText,n.getBoundingClientRect().toJSON()])));
+        assert.equal(await page.locator('#recSyncStatus,#recSyncStart').count(),0);
+        assert.equal(await page.evaluate(()=>window.attempts),0);
+        assert.equal(await page.evaluate(async()=> (await indexedDB.databases()).some(d=>d.name==='slot-tools-rec-sync')),false);
+        assert.equal(await storageSnapshot(page),before);
+      }
+      assert.deepEqual(layouts[1],layouts[0]);
+    }
+    assert.deepEqual(seen,[]);assert.deepEqual(h.errors,[]);
+  }finally{await h.close();}
+});
+
+test('S4 missing, empty, damaged, mismatched or unavailable registration and menu races',async()=>{
+  const h=await browserHarness({instrument});
+  try{
+    const page=await h.context.newPage();
+    await page.goto(h.origin+'/tools/rec/index.html');await page.waitForFunction(()=>__gate.ready);
+    await page.evaluate(()=>localStorage.setItem('slot-tools-rec-sync:registered','11111111-1111-4111-8111-111111111111'));
+    for(const mode of ['load','missing','empty','damaged','mismatch']){
+      if(mode==='load')await page.route('**/sync-client.js',r=>r.abort(),{times:1});
+      if(mode==='empty')await page.evaluate(async()=>{(await RecSyncClient.open()).close();});
+      if(mode==='damaged')await page.evaluate(()=>RecSyncClient.putMeta('registration',{datasetId:localStorage.getItem('slot-tools-rec-sync:registered')}));
+      if(mode==='mismatch')await page.evaluate(()=>RecSyncClient.putMeta('registration',{datasetId:crypto.randomUUID(),writerId:crypto.randomUUID(),folderId:'folder',sheetId:'sheet',ownerHash:'b'.repeat(64),env:'prod'}));
+      await page.locator('#hdMenu').click();
+      await page.getByText('同期の登録情報を読み込めません',{exact:true}).waitFor();
+      assert.equal(await page.locator('#recSyncStart').count(),0);
+      if(mode==='missing')assert.equal(await page.evaluate(async()=> (await indexedDB.databases()).some(d=>d.name==='slot-tools-rec-sync')),false);
+      await page.locator('#navClose').click();assert.equal(await page.locator('#recSyncStatus').count(),0);
+    }
+    await page.evaluate(()=>{
+      const click=id=>document.getElementById(id).click();
+      click('hdMenu');click('navClose');localStorage.removeItem('slot-tools-rec-sync:registered');click('hdMenu');
+    });
+    await page.evaluate(()=>RecSyncClient.getMeta('registration'));
+    assert.equal(await page.locator('#recSyncStart,#recSyncStatus').count(),0);
+    assert.deepEqual(h.errors,[]);
   }finally{await h.close();}
 });

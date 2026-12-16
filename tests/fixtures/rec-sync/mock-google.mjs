@@ -10,6 +10,7 @@ export class MockGoogle{
       validOrigin:()=>location.origin===${JSON.stringify(origin)}&&location.pathname==='/tools/rec/sync.html'&&!location.search&&!location.hash&&window.top===window,
       prepare:async()=>{},authenticate:async()=>{},identify:async()=>{identified=true;return RecSyncClient.sha('synthetic-owner');},
       ownerOnly:f=>identified&&f?.ownedByMe===true&&f.shared===false&&f.trashed===false&&!f.driveId&&f.owners?.length===1&&f.owners[0].me===true&&f.owners[0].permissionId==='synthetic-owner'&&f.permissions?.length===1&&f.permissions[0].id==='synthetic-owner'&&f.permissions[0].role==='owner'&&f.permissions[0].type==='user'&&f.permissions[0].deleted!==true,
+      uploadRaw:async(metadata,bytes)=>window.RecSyncTransport.request('upload','/files?uploadType=resumable','POST',{metadata,raw:new TextDecoder().decode(bytes)}),
       request:async(...args)=>{const r=await window.__mockRequest(...args);if(r.error)throw Object.assign(Error(r.error),{status:r.status});return r.value;},
       pause:async ms=>{const r=await window.__mockRequest('pause',String(ms));if(r.error)throw Error(r.error);},clear:()=>{}
     });})();`;}
@@ -56,7 +57,7 @@ export class MockGoogle{
       if(f.mimeType==='application/vnd.google-apps.spreadsheet')this.books.set(id,{spreadsheetId:id,sheets:[this.newSheet(0,'Sheet1',1000,26)]});return f;
     }
     if(service==='upload'&&method==='POST'){
-      const boundary=headers['Content-Type'].split('boundary=')[1],parts=body.split('--'+boundary),metadata=JSON.parse(parts[1].split('\r\n\r\n')[1].trim()),raw=parts[2].split('\r\n\r\n').slice(1).join('\r\n\r\n').replace(/\r\n$/,'');
+      const {metadata,raw}=body;
       if(this.files.has(metadata.id))throw failure('duplicate file',409);
       const f=this.owned({...metadata,size:String(Buffer.byteLength(raw)),raw});this.files.set(f.id,f);return f;
     }

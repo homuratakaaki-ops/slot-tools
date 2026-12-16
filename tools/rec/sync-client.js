@@ -8,6 +8,28 @@ function canonical(value){
   return '{'+Object.keys(value).sort().filter(k=>value[k]!==undefined).map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}';
 }
 async function sha(text){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(b=>b.toString(16).padStart(2,'0')).join('');}
+function readRegistration(id){
+  return new Promise((resolve,reject)=>{
+    const q=indexedDB.open(DB);
+    const fail=()=>reject(Error('同期の登録情報を読み込めません'));
+    q.onupgradeneeded=()=>q.transaction.abort();
+    q.onerror=q.onblocked=fail;
+    q.onsuccess=()=>{
+      const db=q.result;
+      try{
+        assert(db.version===1&&db.objectStoreNames.contains('jobs'),'DB');
+        const tx=db.transaction('meta','readonly'),req=tx.objectStore('meta').get('registration');
+        tx.onabort=fail;
+        tx.oncomplete=()=>{
+          try{
+            const r=req.result;registered(r);
+            assert(r.datasetId===id,'登録');fileId(r.folderId);fileId(r.sheetId);resolve(r);
+          }catch{fail();}
+        };
+      }catch{fail();}finally{db.close();}
+    };
+  });
+}
 function open(){return new Promise((resolve,reject)=>{
   const q=indexedDB.open(DB,1);
   q.onupgradeneeded=()=>{const db=q.result;db.createObjectStore('meta',{keyPath:'key'});db.createObjectStore('jobs',{keyPath:'jobId'});};
@@ -183,20 +205,25 @@ async function synchronize(t,job,options={}){
     const check=preflight(job,book,last);job.capacity=check.projected;
     if(check.decrease.length&&!options.confirmDecrease){const error=Error(check.decrease.join('／')+'。このまま同期しますか');error.confirmDecrease=true;throw error;}
     checkpoint();
-    if(!job.gen)job.gen=job.parentGen+1;
+    if(job.gen===undefined)job.gen=job.parentGen+1;
+    assert(job.gen===job.parentGen+1,'世代番号が一致しません');
     assert(job.gen<=999999,'世代番号の上限です');
-    if(!job.rawId){await checkWriter(t,r,job);const ids=await t.request('drive','/files/generateIds?count=1&space=drive');job.rawId=ids.ids?.[0];fileId(job.rawId);await putJob(job);}
+    if(job.rawId===undefined){
+      assert(job.stage==='固定済み'&&!job.record&&!job.candidateAt&&!job.attemptId&&!job.candidates&&!job.uploadStarted,'原本の送信状態が不明です');
+      await checkWriter(t,r,job);const ids=await t.request('drive','/files/generateIds?count=1&space=drive');job.rawId=ids.ids?.[0];fileId(job.rawId);await putJob(job);}
     await persist('原本保存中');
     let rawFile=await maybeFile(t,job.rawId);
     if(!rawFile){
       await checkWriter(t,r,job);checkpoint();
       const metadata={id:job.rawId,name:'rec-raw-g'+generation(job.gen)+'.json',mimeType:'application/json',parents:[r.folderId],appProperties:{...fileProps(r,'raw'),stRecGen:String(job.gen),stRecSha:job.rawSha256}};
-      const boundary='rec-sync-'+job.jobId;
-      const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+job.raw+'\r\n--'+boundary+'--';
-      await t.request('upload','/files?uploadType=multipart&fields='+enc(META_FIELDS),'POST',body,{'Content-Type':'multipart/related; boundary='+boundary});
+      job.uploadStarted=true;await putJob(job);
+      await t.uploadRaw(metadata,new TextEncoder().encode(job.raw),async()=>{
+        checkpoint();await checkWriter(t,r,job);checkpoint();
+        return !!await maybeFile(t,job.rawId);
+      },checkpoint);
       rawFile=await fileGet(t,job.rawId);
     }
-    fileOK(rawFile,r,'raw',t);assert(rawFile.name==='rec-raw-g'+generation(job.gen)+'.json'&&rawFile.appProperties.stRecGen===String(job.gen)&&rawFile.appProperties.stRecSha===job.rawSha256&&Number(rawFile.size)===job.rawBytes,'原本の識別子・寸法が一致しません');
+    fileOK(rawFile,r,'raw',t);assert(rawFile.id===job.rawId&&rawFile.name==='rec-raw-g'+generation(job.gen)+'.json'&&rawFile.appProperties.stRecGen===String(job.gen)&&rawFile.appProperties.stRecSha===job.rawSha256&&Number(rawFile.size)===job.rawBytes,'原本の識別子・寸法が一致しません');
     assert(await sha(await t.request('drive','/files/'+fileId(job.rawId)+'?alt=media'))===job.rawSha256,'原本の読み戻しが一致しません');
     await persist('原本確認済み');
     if(!job.candidates){
@@ -294,9 +321,14 @@ async function register(t,options={}){
   assert(findSheet(book,2)&&findSheet(book,3)&&canonical(rowsOf(findSheet(book,2))[0].slice(0,5))===canonical(registrationRow(r)),'登録情報の読み戻しが一致しません');
   const readme=book.sheets.find(s=>s.properties.title==='README');assert(readme&&canonical(rowsOf(readme))===canonical(README.map(s=>[s])),'READMEの読み戻しが一致しません');
   const saved={datasetId:r.datasetId,writerId:r.writerId,ownerHash:r.ownerHash,folderId:r.folderId,sheetId:r.sheetId,registeredAt:new Date().toISOString(),env:'prod'};
-  await putMeta('registration',saved);assert(canonical(await getMeta('registration'))===canonical({...saved,key:'registration'}),'登録の保存が一致しません');return saved;
+  await putMeta('registration',saved);assert(canonical(await getMeta('registration'))===canonical({...saved,key:'registration'}),'登録の保存が一致しません');
+  try{
+    const k='slot-tools-rec-sync:registered';localStorage.setItem(k,saved.datasetId);
+    if(localStorage.getItem(k)!==saved.datasetId)throw Error();
+  }catch{throw Object.assign(Error('登録済みです。目印を保存できません。再登録せず、この端末の保存設定を確認してください'),{markerFailed:true});}
+  return saved;
 }
-root.RecSyncClient=Object.freeze({DB,LOCK,canonical,sha,open,transaction,getMeta,putMeta,jobs,putJob,getJob,unfinished,locked,byId,equalRecords,matches,makeJob,TABS,rowsOf,verifyRecord,verifiedLatest,preflight,actualRows,chunks,synchronize,register});
+root.RecSyncClient=Object.freeze({DB,LOCK,readRegistration,canonical,sha,open,transaction,getMeta,putMeta,jobs,putJob,getJob,unfinished,locked,byId,equalRecords,matches,makeJob,TABS,rowsOf,verifyRecord,verifiedLatest,preflight,actualRows,chunks,synchronize,register});
 
 async function initUI(){
   const app=document.getElementById('syncApp');if(!app)return;
@@ -313,6 +345,10 @@ async function initUI(){
     $('registerBox').hidden=!!registration;
     if(current){$('preflight').textContent='原本 '+current.rawBytes.toLocaleString('ja-JP')+' バイト／分析表 '+TABS.reduce((n,k)=>n+current.rows[k].length*current.rows[k][0].length,0).toLocaleString('ja-JP')+' セル';status(current.stage,current);$('next').textContent='送る前の確認後、Googleに接続して続きから進めます';}
     else{const done=all.filter(j=>j.stage==='完了').sort((a,b)=>(a.record?.[1]||0)-(b.record?.[1]||0)||String(a.createdAt).localeCompare(String(b.createdAt))).at(-1);if(done)finished(done);else status(registration?'同期する記録はありません。実戦記録から同期を押してください':'この端末は登録されていません');}
+    if(registration&&!current){
+      let ok=false;try{ok=localStorage.getItem('slot-tools-rec-sync:registered')===registration.datasetId;}catch{}
+      if(!ok)status('登録済みですが同期の目印がありません。再登録せず、この端末の保存設定を確認してください');
+    }
     $('connect').disabled=!!registration&&!current;$('connect').textContent=prepared?'本人確認して'+(registration?'続きから':'登録'):'Googleに接続';
   }
   $('stop').onclick=()=>{stop=true;$('next').textContent='現在の照合が終わったところで停止します';};
@@ -333,7 +369,7 @@ async function initUI(){
         if(!registration){await register(t,{consent:$('consent').checked,recreate,report:status});registeredNow=true;$('registerBox').hidden=true;status('登録しました');$('next').textContent='実戦記録の移動メニューから同期を始めてください';}
         else{current=pending[0];await synchronize(t,current,{confirmDecrease,stopped:()=>stop,report:status});finished(current);}
       });
-    }catch(e){status('停止'+(current?'：'+current.stage:''),current);$('detail').textContent=(e.message||'処理を続けられません')+'。前回の確定を保持しています。';$('next').textContent='原因を確認して「続きから」を押してください';$('confirmDecrease').hidden=!e.confirmDecrease;$('recreate').hidden=!e.recreate;}
+    }catch(e){if(e.markerFailed){registeredNow=true;$('registerBox').hidden=true;}status('停止'+(current?'：'+current.stage:''),current);$('detail').textContent=(e.message||'処理を続けられません')+'。前回の確定を保持しています。';$('next').textContent=e.markerFailed?'登録情報は端末に保存されています。':'原因を確認して「続きから」を押してください';$('confirmDecrease').hidden=!e.confirmDecrease;$('recreate').hidden=!e.recreate;}
     finally{busy=false;$('stop').disabled=true;$('connect').disabled=registeredNow||current?.stage==='完了';$('connect').textContent=prepared?'本人確認して続きから':'Googleに接続';}
   };
   try{await refresh();}catch(e){status('停止');$('detail').textContent=e.message;$('connect').disabled=true;}

@@ -527,7 +527,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R114-A</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R114-B</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -4760,7 +4760,20 @@ window.addEventListener("storage",e=>{if(definitionBlocked||e.key!==KEY||!e.newV
   const loadSync=()=>dependencies||(dependencies=Promise.all(['../../js/rec-sync-projection.js','sync-client.js'].map(src=>new Promise((resolve,reject)=>{
     const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>reject(Error('同期機能を読み込めません'));document.head.append(script);
   }))).catch(e=>{dependencies=null;throw e;}));
-  const status=document.createElement('p');status.id='recSyncStatus';status.setAttribute('role','status');status.style.cssText='margin:8px 12px;font-size:13px;overflow-wrap:anywhere';el('navRows').after(status);
+  let turn=0;
+  function marker(){try{return localStorage.getItem('slot-tools-rec-sync:registered');}catch{return null;}}
+  const active=n=>turn===n&&!el('navMenu').classList.contains('hide');
+  function message(n,text){
+    if(!active(n)||!text)return;
+    let status=el('recSyncStatus');
+    if(!status){
+      status=document.createElement('p');status.id='recSyncStatus';status.setAttribute('role','status');
+      status.style.cssText='margin:8px 12px;font-size:13px;overflow-wrap:anywhere';el('navRows').after(status);
+    }
+    status.textContent=text;
+  }
+  function reset(){turn++;el('recSyncStatus')?.remove();el('recSyncStart')?.remove();}
+  new MutationObserver(()=>{if(el('navMenu').classList.contains('hide'))reset();}).observe(el('navMenu'),{attributes:true,attributeFilter:['class']});
   function gate(){
     if(idbMode!==true)throw Error('保存先の準備が終わっていません');
     if(loadBroken!=null||staleShown!==false||storageStarting!==false||definitionBlocked!==false)throw Error('記録を安全に読み出せません。保存状態を確認してください');
@@ -4769,12 +4782,13 @@ window.addEventListener("storage",e=>{if(definitionBlocked||e.key!==KEY||!e.newV
     if(!d||d.gen!==saveGen||!Array.isArray(d.outbox?.put)||!Array.isArray(d.outbox?.del)||d.outbox.put.length||d.outbox.del.length)throw Error('保存内容が更新されています。もう一度押してください');
     return raw;
   }
-  async function begin(){
-    status.textContent='保存状態を確認しています';
+  async function begin(id,n){
+    if(!active(n)||marker()!==id)return;
+    message(n,'保存状態を確認しています');
     try{
       await loadSync();
       await RecSyncClient.locked(async()=>{
-        if(!await RecSyncClient.getMeta('registration'))throw Error('この端末は登録されていません');
+        if(marker()!==id||!await RecSyncClient.readRegistration(id))throw Error('この端末は登録されていません');
         if((await RecSyncClient.jobs()).some(RecSyncClient.unfinished))throw Error('前回の同期が途中です。同期ページで続きから再開してください');
         const lsBefore=gate(),generation=saveGen;
         // Capture and projection are synchronous; agg still sees the same S.entries.
@@ -4786,16 +4800,19 @@ window.addEventListener("storage",e=>{if(definitionBlocked||e.key!==KEY||!e.newV
         await RecSyncClient.makeJob(copy,projected);
       });
       location.assign('sync.html');
-    }catch(e){status.textContent=e.message||'同期の準備に失敗しました';}
+    }catch(e){message(n,e.message||'同期の準備に失敗しました');}
   }
   el('hdMenu').addEventListener('click',async()=>{
-    if(el('navMenu').classList.contains('hide'))return;
-    status.textContent='';
+    reset();
+    const n=turn,id=marker();
+    if(!active(n)||!id)return;
     try{
-      await loadSync();const registration=await RecSyncClient.getMeta('registration');
-      if(!registration||el('navMenu').classList.contains('hide')||el('recSyncStart'))return;
-      const button=document.createElement('button');button.id='recSyncStart';button.className='nav-row';button.textContent='Googleへ同期（本人用）';button.addEventListener('click',begin);el('navRows').append(button);
-    }catch(e){status.textContent='同期の登録情報を読み込めません';}
+      await loadSync();
+      if(!active(n)||marker()!==id)return;
+      await RecSyncClient.readRegistration(id);
+      if(!active(n)||marker()!==id)return;
+      const button=document.createElement('button');button.id='recSyncStart';button.className='nav-row';button.textContent='Googleへ同期（本人用）';button.addEventListener('click',()=>begin(id,n));el('navRows').append(button);
+    }catch(e){if(marker()===id)message(n,'同期の登録情報を読み込めません');}
   });
 }
 /* End R107-B295 sync entry. */
