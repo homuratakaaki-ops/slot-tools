@@ -34,9 +34,26 @@ for(const size of [1,1048575,1048576,1048577,3833135,10000000,15000000,20000000]
   await h.run(bytes);assert.equal(n,size);assert.ok(saved.equals(bytes));
 });
 function scripted(...steps){return harness(()=>{const s=steps.shift();if(!s)throw Error('lost');return s;});}
-test('S3-R partial, lost response, status query, no Range',async()=>{
-  const h=scripted(start(),ack('bytes=0-1'),null,ack(),ack(),done());
-  await h.run();assert.deepEqual(h.calls.slice(1).map(c=>c.headers['Content-Range']),['bytes 0-4/5','bytes 2-4/5','bytes */5','bytes */5','bytes 0-4/5']);
+test('S3-R lost response resumes at confirmed offset',async()=>{
+  const h=scripted(start(),ack('bytes=0-1'),null,ack('bytes=0-1'),done());
+  await h.run();assert.deepEqual(h.calls.slice(1).map(c=>c.headers['Content-Range']),['bytes 0-4/5','bytes 2-4/5','bytes */5','bytes 2-4/5']);
+});
+for(const partial of [false,true])test('S3-R no readable Range never resets offset, partial='+partial,async()=>{
+  const h=scripted(start(),...(partial?[ack('bytes=0-1')]:[]),ack(),ack(),ack('bytes=0-2'),done());
+  let checks=0;
+  await assert.rejects(h.run(undefined,async()=>{checks++;return false;}),/送信状態/);
+  assert.equal(checks,1);assert.equal(h.calls.at(-1).body,null);
+  await h.run();
+  assert.deepEqual(h.calls.slice(1).map(c=>c.headers['Content-Range']),['bytes 0-4/5',...(partial?['bytes 2-4/5']:[]),'bytes */5','bytes */5','bytes 3-4/5']);
+});
+test('S3-R unknown position checks reserved file before handoff to readback',async()=>{
+  const h=scripted(start(),ack(),ack());let checks=0;
+  await h.run(undefined,async()=>{checks++;return true;});
+  assert.equal(checks,1);assert.equal(h.calls.length,3);assert.equal(h.calls[2].body,null);
+});
+test('S3-R a missing header cannot erase confirmed progress',async()=>{
+  const h=scripted(start(),ack('bytes=0-2'),ack(),ack('bytes=0-1'));
+  await assert.rejects(h.run(),/送信状態/);assert.equal(h.calls.length,4);
 });
 for(const r of ['bytes=1-2','bytes=0-5','bytes=0-4','bytes=0--1','invalid'])test('S3-R reject '+r,async()=>{
   await assert.rejects(scripted(start(),ack(r)).run());

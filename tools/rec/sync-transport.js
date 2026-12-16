@@ -81,10 +81,15 @@ async function uploadRaw(meta,bytes,exists,checkpoint){
     }
     if(res.status!==308)stop();
     const range=res.headers.get('Range'),match=/^bytes=0-(\d+)$/.exec(range);
-    if(range!==null&&!match)stop();
-    const next=match?Number(match[1])+1:0;
-    if(next>session.high||next>=total||(match&&next<offset))stop();
-    if(!match&&offset){session.offset=0;session.high=0;if(await retry())return;continue;}
+    // A missing Range and a CORS-hidden Range look identical. Never infer zero.
+    if(range===null){
+      if(!probe){probe=true;continue;}
+      if(await exists()){session=null;return;} // caller verifies metadata and full SHA
+      stop();
+    }
+    if(!match)stop();
+    const next=Number(match[1])+1;
+    if(next>session.high||next>=total||next<offset)stop();
     if(next===offset&&!probe){if(await retry())return;continue;}
     session.offset=next;probe=false;
   }
