@@ -32,12 +32,12 @@ for(const id of ids){
   assert.equal(c.uiV2,true);assert.equal(pages().length,4);
   assert.match(h,/content="noindex,nofollow"/);assert.match(g,/content="noindex,nofollow"/);
   assert.doesNotMatch(h+g,/googletagmanager|adsbygoogle|rel="canonical"/);
-  assert.match(h,new RegExp(id+'-test.js\\?v=20261219-test1'));
+  assert.match(h,new RegExp(id+'-test.js\\?v=20261219-test2'));
   assert.match(h,new RegExp(id+'-test-guide.html'));
   assert.match(g,new RegExp(id+'-test-checker.html'));
   assert.doesNotMatch(pages()[0],/1\/\d/);assert.doesNotMatch(c.template({S:c.defaults}),/1\/\d/);
  });
- test(id+' 通常G：不正値拒否、減算時追加禁止、取消、未知キー保持',()=>{
+ if(id!=='basilisk4')test(id+' 通常G：不正値拒否、減算時追加禁止、取消、未知キー保持',()=>{
   const {c,ctx,input,warning,pages}=env(id);
   for(const v of ['0','-1','1.5','abc','','9007199254740992']){
    input.value=v;assert.equal(c.actions.addGameLog(ctx),false);assert.equal(ctx.S.gameLog.length,0);assert.ok(warning.textContent);
@@ -65,7 +65,7 @@ for(const id of ids){
 }
 test('バジリスクⅣ: 開眼・破幻とBT初当り経路を別々に集計、復帰は除外',()=>{
  const {ctx,pages,c}=env('basilisk4');ctx.S.cz.kaigan=2;ctx.S.cz.hagen=1;ctx.S.bt.hagen=1;ctx.S.bt.direct=1;ctx.S.other.return=3;ctx.S.other.postBtCz=4;
- assert.match(pages()[0],/通常CZ 3回<br>新規BT 2回<br>BT復帰 3回/);
+ assert.match(pages()[0],/通常CZ 3回 ／ 実測 —<br>新規BT 2回 ／ 実測 —<br>BT復帰 3回/);
  ctx.S.plate.hanabi=1;assert.match(c.template(ctx),/設定5以上濃厚/);ctx.S.plate.rainbow=1;assert.match(c.template(ctx),/設定6濃厚/);
 });
 test('ブルリフ: 通常CZ＋確認直ATの合算。CZ経由・不明は二重算入しない',()=>{
@@ -75,9 +75,57 @@ test('ブルリフ: 通常CZ＋確認直ATの合算。CZ経由・不明は二重
 });
 test('魔女と野獣: 新規STと上位抽選の失敗・復帰・昇格は分離。アンジェラの場面違い',()=>{
  const {ctx,pages,c}=env('majotoyaju');ctx.S.cz.witch=1;ctx.S.other.witchLose=1;ctx.S.st.normal=1;ctx.S.other.upgrade=2;ctx.S.other.return=3;
- assert.match(pages()[0],/通常CZ 0回<br>上位CZ 1回<br>新規ST 1回/);
+ assert.match(pages()[0],/通常CZ 0回<br>永遠なる魔女 1回<br>新規ST 1回/);
  ctx.S.bonusEnd.angela=1;assert.match(c.template(ctx),/確定演出：設定5以上濃厚/);
  ctx.S.stEnd.angela=1;assert.match(c.template(ctx),/確定演出：設定6濃厚/);
  ctx.S.stEnd.angela=0;ctx.S.bonusFrame.gold=1;assert.match(c.template(ctx),/確定演出：設定5以上濃厚/);
  ctx.S.stFrame.gold=1;assert.match(c.template(ctx),/確定演出：設定6濃厚/);
+});
+
+test('バジリスクⅣ: ユニメモ通常プレイ数の上書き、未入力・0の区別、旧試験ログ保持',()=>{
+ const {c,ctx,input,warning,pages}=env('basilisk4');
+ ctx.S.gameLog=[200,35];ctx.S.cz.kaigan=3;ctx.S.cz.future={keep:1};ctx.S.marker={t:'keep'};
+ c.normalizeState(ctx.S);
+ assert.equal(ctx.S.normalPlays,null);assert.match(pages()[0],/data-glog-sum>未入力/);
+ assert.deepEqual(Array.from(ctx.S.gameLog),[200,35]);assert.equal(ctx.S.cz.kaigan,3);
+ for(const v of ['','-1','1.5','abc','1e3','9007199254740992']){
+   input.value=v;assert.equal(c.actions.setNormalPlays(ctx),false);assert.equal(ctx.S.normalPlays,null);assert.ok(warning.textContent);
+ }
+ input.value='200';ctx.mode=-1;assert.equal(c.actions.setNormalPlays(ctx),false);
+ ctx.mode=1;input.value='0';assert.ok(c.actions.setNormalPlays(ctx));assert.equal(ctx.S.normalPlays,0);assert.match(pages()[0],/data-glog-sum>0G/);
+ input.value='200';assert.ok(c.actions.setNormalPlays(ctx));input.value='235';assert.ok(c.actions.setNormalPlays(ctx));
+ assert.equal(ctx.S.normalPlays,235);assert.match(pages()[0],/data-glog-sum>235G/);
+ assert.equal(c.actions.setNormalPlays(ctx),false);assert.ok(c.actions.clearNormalPlays(ctx));assert.equal(ctx.S.normalPlays,null);
+ assert.equal(c.actions.clearNormalPlays(ctx),false);assert.deepEqual(Array.from(ctx.S.gameLog),[200,35]);
+ assert.equal(ctx.S.cz.future.keep,1);assert.equal(ctx.S.marker.t,'keep');
+ ctx.S.normalPlays='400';c.normalizeState(ctx.S);assert.equal(ctx.S.normalPlays,null);
+});
+test('バジリスクⅣ: 確認分のCZ・BT実測、未入力/0/過大/不明の境界、カード・コピー一致',()=>{
+ const {ctx,pages,c}=env('basilisk4');const summary=()=>pages()[0].match(/data-observation-summary>(.*?)<\/div>/)[1];
+ ctx.S.cz.kaigan=2;ctx.S.cz.hagen=1;ctx.S.bt.direct=1;ctx.S.bt.hagen=1;ctx.S.other.return=7;
+ assert.match(summary(),/通常CZ 3回 ／ 実測 —<br>新規BT 2回 ／ 実測 —/);
+ ctx.S.normalPlays=1000;
+ assert.match(summary(),/通常CZ 3回 ／ 実測 1\/333.3<br>新規BT 2回 ／ 実測 1\/500.0/);
+ assert.match(c.template(ctx),/通常プレイ数 1000G／通常CZ 3回（実測 1\/333.3）／新規BT 2回（実測 1\/500.0）/);
+ assert.deepEqual(Array.from(c.card.bottom(ctx).columns[1].items,r=>r.text),['通常プレイ数 1000G','CZ実測 1/333.3','BT実測 1/500.0']);
+ ctx.S.other.postBtCz=1;assert.match(summary(),/通常CZ 3回 ／ 実測 —<br>新規BT 2回 ／ 実測 1\/500.0/);
+ ctx.S.other.postBtCz=0;ctx.S.other.unclear=1;assert.match(summary(),/通常CZ 3回 ／ 実測 —<br>新規BT 2回 ／ 実測 —/);
+ ctx.S.other.unclear=0;ctx.S.normalPlays=0;assert.doesNotMatch(summary(),/1\/\d/);
+ ctx.S.normalPlays=2;assert.match(summary(),/通常CZ 3回 ／ 実測 —<br>新規BT 2回 ／ 実測 1\/1.0/);
+ ctx.S.normalPlays=1000;ctx.S.cz.kaigan=0;ctx.S.cz.hagen=0;assert.match(summary(),/通常CZ 0回 ／ 実測 —/);
+});
+test('三機種の利用者向け文言、追補・既存保存キーの維持',()=>{
+ for(const id of ids){
+  const {pages}=env(id);const text=pages().slice(0,3).join('')+read(id+'-test-guide.html');
+  assert.doesNotMatch(text,/設定別％|推測に使いません|採用しません|加点や確定・除外|独立した証拠/);
+ }
+ const b=env('bluereflection');
+ for(const page of [b.pages()[1],b.pages()[2],read('bluereflection-test-guide.html')]){
+  assert.match(page,/奇・偶/);assert.match(page,/黒/);assert.match(page,/青/);assert.match(page,/赤/);assert.match(page,/次回CZ期待大/);
+ }
+ const m=env('majotoyaju');
+ assert.equal(m.ctx.S.bonusFrame.none,0);m.ctx.S.bonusFrame.none=1;
+ assert.match(m.c.template(m.ctx),/枠なし ×1/);assert.match(m.pages()[1],/まだ記録なし/);
+ assert.match(m.pages()[2],/AT（ST）初当り/);
+ assert.doesNotMatch(m.pages()[0],/上位CZ/);
 });

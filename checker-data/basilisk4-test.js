@@ -59,8 +59,8 @@
     114.2
   ]
 ];
-  const refNote="CZは開眼＋破幻の掲載合算。設定2は3より、設定4は5より初当りが軽い並びです。実際の集計対象G・引き戻しの算入を確認中のため、観測回数と参照表を直接掛け合わせた設定別％はまだ表示しません。";
-  const extraRef="巻物・強ベルからのCZ当選率、強チェリー・強ベルからのBT直撃率は現時点で設定1のみ確認できています。全設定の値が揃うまでは推測に使いません。CZ失敗ボイスの設定別対応も保留。";
+  const refNote="CZ確率は開眼チャレンジと破幻チャレンジの合算です（DMMぱちタウン）。設定2は3より、設定4は5より初当りが軽い並びです。通常プレイ数と同じ期間に記録した新規CZ・BTの実測値を参照表と見比べられます。";
+  const extraRef="巻物・強ベルからのCZ当選率、強チェリー・強ベルからのBT直撃率は設定1のみ判明。CZ失敗ボイスの設定別対応は調査中です。";
   const groups={
   "cz": {
     "label": "通常時のCZ",
@@ -78,7 +78,7 @@
         0
       ]
     ],
-    "hint": "開眼の10G延長は同じCZとして数えます。BT後に表示されたCZは通常時CZとは別に記録してください。"
+    "hint": "開眼の10G延長は同じCZとして数えます。新規の通常CZか復帰か不明ならBT終了後のCZ（未区分）で記録し、判明後に減算して適切な行に訂正してください。"
   },
   "bt": {
     "label": "BT初当りの経路",
@@ -115,7 +115,7 @@
     "rows": [
       [
         "postBtCz",
-        "BT終了後に出たCZ",
+        "BT終了後のCZ（未区分）",
         "同時当選や引き戻しの可能性を区別",
         0
       ],
@@ -223,19 +223,28 @@
   const creditExtra="";
 
   const keys=Object.keys(groups);
-  const defaults={gameLog:[],...Object.fromEntries(keys.map(k=>[k,Object.fromEntries(groups[k].rows.map(r=>[r[0],0]))])),img:null,iconChoice:null};
+  const defaults={gameLog:[],normalPlays:null,...Object.fromEntries(keys.map(k=>[k,Object.fromEntries(groups[k].rows.map(r=>[r[0],0]))])),img:null,iconChoice:null};
   const integer=v=>Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):0;
   const n=(S,k,id)=>integer(S[k]?.[id]);
-  const log=S=>Array.isArray(S.gameLog)?S.gameLog:[];
-  const games=S=>log(S).reduce((a,b)=>a+b,0);
+  // v0.1 の gameLog は旧試験記録として保持し、ユニメモ累計に移し替えない。
+  const normalPlays=S=>Number.isSafeInteger(S.normalPlays)&&S.normalPlays>=0?S.normalPlays:null;
+  const games=S=>normalPlays(S);
+  const gText=S=>games(S)===null?'未入力':games(S)+'G';
+  const rate=(S,index)=>{
+    const count=totals(S)[index].value,g=games(S);
+    // 期間の不明な記録・新規/復帰不明・通常/BT後のCZ未区分は比較しない。
+    if(g===null||g<=0||!Number.isSafeInteger(count)||count<=0||count>g||n(S,'other','unclear')>0||(index===0&&n(S,'other','postBtCz')>0))return '—';
+    return '1/'+(g/count).toFixed(1);
+  };
+  const rateText=(S,index)=>'実測 '+rate(S,index);
   const readPath=(S,p)=>{const [k,id]=p.split('.');return n(S,k,id);};
   const totals=S=>totalDefs.map(([label,paths])=>({label,value:paths.reduce((sum,p)=>sum+readPath(S,p),0)}));
   const chartValue=(S,path)=>path.startsWith('@')?totals(S)[Number(path.slice(1))].value:path.split('+').reduce((sum,p)=>sum+readPath(S,p),0);
   const strongRank=S=>Math.max(0,...hintKeys.flatMap(k=>groups[k].rows.filter(r=>r[3]>0&&n(S,k,r[0])>0).map(r=>r[3])));
   const best=S=>{const rank=strongRank(S);return rank?'設定'+rank+(rank===6?'':'以上')+'濃厚':'まだ記録なし';};
   const normalizeState=S=>{
-    let sum=0;
-    S.gameLog=log(S).map(integer).filter(v=>{if(v<=0||!Number.isSafeInteger(sum+v))return false;sum+=v;return true;});
+    S.normalPlays=normalPlays(S);
+    if(!Array.isArray(S.gameLog))S.gameLog=[];
     for(const k of keys){
       const given=S[k];
       S[k]=given&&typeof given==='object'&&!Array.isArray(given)?{...given}:{};
@@ -249,56 +258,57 @@
   const section=(ctx,k)=>'<section class="sec dec21"><div class="sec-h">'+html(groups[k].label)+'</div><div class="cgrid">'+groups[k].rows.map(([id,name,note,rank])=>ctx.crow(k+'.'+id,html(name),html(note),rank>0)).join('')+'</div>'+(groups[k].hint?'<div class="hint">'+html(groups[k].hint)+'</div>':'')+'</section>';
   function input(ctx){
     const S=ctx.S;
-    return css+'<section class="sec dec21"><div class="sec-h">記録した通常G<span class="sub" data-glog-sum>'+games(S)+'G ／ '+log(S).length+'件</span></div>'+
-      '<div class="inrow"><label for="gameLogIn">通常時の実G</label><input type="number" min="1" step="1" inputmode="numeric" id="gameLogIn" aria-describedby="gameLogWarning" placeholder="0" '+(ctx.mode<0?'disabled':'')+'><button type="button" class="hd-btn" data-action="addGameLog" '+(ctx.mode<0?'disabled':'')+'>追加</button></div><div id="gameLogWarning" class="dec21-warning" role="alert"></div>'+
-      '<div class="dec21-actions"><button type="button" class="hd-btn" data-action="popGameLog" '+(log(S).length?'':'disabled')+'>最後の1件を取り消す</button></div>'+
-      '<div class="hint">実際に確認できた通常時の区間だけを入力。液晶Gの加算やAT中のG数、重複区間は含めません。減算モード時のG訂正は「最後の1件を取り消す」を使います。</div></section>'+
-      '<section class="sec"><div class="sec-h">観測回数</div><div class="dec21-summary" data-observation-summary>'+totals(S).map(r=>html(r.label)+' '+r.value+'回').join('<br>')+'</div><p class="hint">記録した回数の集計です。公表確率との集計条件が揃っていないため、設定別％は表示しません。</p></section>'+
+    return css+'<section class="sec dec21"><div class="sec-h">通常プレイ数<span class="sub" data-glog-sum>'+gText(S)+'</span></div>'+
+      '<div class="inrow"><label for="gameLogIn">通常プレイ数</label><input type="number" min="0" step="1" inputmode="numeric" id="gameLogIn" aria-describedby="gameLogWarning" placeholder="未入力" value="'+(games(S)===null?'':games(S))+'" '+(ctx.mode<0?'disabled':'')+'><button type="button" class="hd-btn" data-action="setNormalPlays" '+(ctx.mode<0?'disabled':'')+'>更新</button></div><div id="gameLogWarning" class="dec21-warning" role="alert"></div>'+
+      '<div class="dec21-actions"><button type="button" class="hd-btn" data-action="clearNormalPlays" '+(games(S)===null?'disabled':'')+'>未入力に戻す</button></div>'+
+      '<div class="hint">ユニメモの「通常プレイ数」をそのまま入力して更新します。CZ・BTの回数も同じ集計期間で記録してください。総プレイ数ではありません。</div></section>'+
+      '<section class="sec"><div class="sec-h">観測回数と実測確率</div><div class="dec21-summary" data-observation-summary>'+totals(S).map((r,i)=>html(r.label)+' '+r.value+'回'+(i<2?' ／ '+rateText(S,i):'')).join('<br>')+'</div><p class="hint">実測は通常プレイ数÷確認できた当選回数です。未入力・0回・通常プレイ数より回数が多い場合・新規／復帰不明があるときは「—」。BT終了後のCZが未区分の場合はCZ実測も「—」。同じ期間に漏れなく数えた回数で比較してください。</p></section>'+
       inputKeys.map(k=>section(ctx,k)).join('');
   }
   function suggest(ctx){
     const S=ctx.S;
-    return css+'<section class="sec"><div class="sec-h">記録した確定演出</div><div class="dec21-best" data-strongest>'+html(best(S))+'</div><p class="hint">解析媒体の示唆に基づく参考表示です。出現した示唆の中で最も高い下限を表示し、設定別％への加点や確定・除外はしません。同じ場面の画面と枠色などを独立した証拠として数えません。</p></section>'+
+    return css+'<section class="sec"><div class="sec-h">記録した確定演出</div><div class="dec21-best" data-strongest>'+html(best(S))+'</div><p class="hint">出現した示唆のうち、最も高い設定下限（濃厚）を表示します。画面と枠色は出た場面を確認してそれぞれ記録してください。</p></section>'+
       hintKeys.map(k=>section(ctx,k)).join('')+'<p class="hint dec21-links">出典：'+links()+'</p>';
   }
   function refs(){
     return css+'<section class="sec"><div class="sec-h">設定別確率・出玉率</div><table class="dec21-table"><thead><tr>'+headers.map(h=>'<th scope="col">'+html(h)+'</th>').join('')+'</tr></thead><tbody>'+
       reference.map(r=>'<tr><th scope="row">'+r[0]+'</th>'+r.slice(1).map((v,i)=>'<td>'+(i===2?v.toFixed(1)+'%':'1/'+v.toFixed(1))+'</td>').join('')+'</tr>').join('')+
       '</tbody></table><p class="hint">'+html(refNote)+'</p><p class="hint dec21-links">出典：'+links()+'</p></section>'+
-      '<section class="sec"><div class="sec-h">追加解析と保留</div><p class="hint">'+html(extraRef)+'</p></section>';
+      '<section class="sec"><div class="sec-h">追加解析</div><p class="hint">'+html(extraRef)+'</p></section>';
   }
   function template(ctx){
     const S=ctx.S;
-    return '設定判別メモ｜'+title+'\n記録した通常G '+games(S)+'G／'+totals(S).map(({label,value})=>label+' '+value+'回').join('／')+'\n確定演出：'+best(S)+'\n'+
+    return '設定判別メモ｜'+title+'\n通常プレイ数 '+gText(S)+'／'+totals(S).map(({label,value},i)=>label+' '+value+'回'+(i<2?'（'+rateText(S,i)+'）':'')).join('／')+'\n確定演出：'+best(S)+'\n'+
       keys.map(k=>{const records=groups[k].rows.filter(r=>n(S,k,r[0])>0);return records.length?'\n■'+groups[k].label+'\n'+records.map(r=>r[1]+' ×'+n(S,k,r[0])).join('\n')+'\n':'';}).join('')+'\nby slot-tools.jp\n解析出典:ちょんぼりすた'+creditExtra;
   }
   window.CheckerConfigs[configId]={
     uiV2:true,nanaCollab:false,storageKey:storageKey,defaults,mergeKeys:keys,sourceUrl:source,normalizeState,
     actions:{
-      addGameLog(ctx){
+      setNormalPlays(ctx){
         if(ctx.mode<0)return false;
         const field=document.getElementById('gameLogIn'),warning=document.getElementById('gameLogWarning');
-        const v=integer(field?.value);
-        if(!v||!Number.isSafeInteger(games(ctx.S)+v)){
-          if(warning)warning.textContent=v?'通常Gの合計が上限を超えます。':'通常Gは1以上の整数を入力してください。';
+        const raw=String(field?.value??'').trim(),v=Number(raw);
+        if(!/^\d+$/.test(raw)||!Number.isSafeInteger(v)||v<0){
+          if(warning)warning.textContent='通常プレイ数は0以上の整数で入力してください。';
           field?.setAttribute('aria-invalid','true');
           return false;
         }
-        ctx.S.gameLog=log(ctx.S).concat(v);
-        return '通常G '+v+'G を追加';
+        if(v===games(ctx.S))return false;
+        ctx.S.normalPlays=v;
+        return '通常プレイ数 '+v+'G に更新';
       },
-      popGameLog(ctx){const entries=log(ctx.S);if(!entries.length)return false;ctx.S.gameLog=entries.slice(0,-1);return '最後の通常Gを取り消し';}
+      clearNormalPlays(ctx){if(games(ctx.S)===null)return false;ctx.S.normalPlays=null;return '通常プレイ数を未入力に戻しました';}
     },
     pages:(ctx,card)=>[()=>input(ctx),()=>suggest(ctx),refs,card],
     template,compactTemplate:template,
     share:{title:title+' 設定判別メモ',hashtags:tags},
-    card:{title,metaText:(ctx,date)=>date+'  記録した通常G '+games(ctx.S)+'G',titleFitMax:650,footerTags:tags,
+    card:{title,metaText:(ctx,date)=>date+'  通常プレイ数 '+gText(ctx.S),titleFitMax:650,footerTags:tags,
       downloadName:configId+'_check.png',detailDownloadName:configId+'_check_detail.png',
       blocks:({S})=>totals(S).map(({label,value})=>[label==='初当り合算（確認分）'?'合算確認分':label,value+'回']),
       chart:({S})=>({title:'観測回数（重複指標あり）',x:130,step:280,width:95,items:chartDefs.map(([label,p])=>({label,value:chartValue(S,p)}))}),
       bottom:({S})=>({title:'サマリー',startY:760,rowGap:44,fontSize:22,columns:[
         {x:70,items:[{text:best(S),value:strongRank(S),active:strongRank(S)>0,color:'#ffc94d'}]},
-        {x:560,items:[{text:'記録した通常G '+games(S)+'G',value:games(S)}]}
+        {x:560,items:[{text:'通常プレイ数 '+gText(S),value:games(S)??0},{text:'CZ実測 '+rate(S,0),value:rate(S,0)==='—'?0:1},{text:'BT実測 '+rate(S,1),value:rate(S,1)==='—'?0:1}]}
       ]}),
       detail:({S})=>keys.map(k=>({title:groups[k].label,items:groups[k].rows.filter(r=>n(S,k,r[0])>0).map(r=>({label:r[1],value:n(S,k,r[0]),hot:r[3]>0}))}))
     }

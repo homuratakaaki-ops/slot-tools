@@ -89,24 +89,42 @@ try{
    const keys=await run('return [...d.querySelectorAll("[data-c]")].map(e=>e.dataset.c);');
    for(const key of keys){await plus(key);const [group,field]=key.split('.');assert.equal((await state())[group][field],1,key);total++;if(p===0)inputs.push(key);}
   }
-  assert.equal(total,{basilisk4:14,bluereflection:21,majotoyaju:46}[id]);pass(id+' 全'+total+'カウント操作');
+  assert.equal(total,{basilisk4:14,bluereflection:21,majotoyaju:47}[id]);pass(id+' 全'+total+'カウント操作');
   await tab(0);const first=inputs[0];const [g,k]=first.split('.');
   await click('#modeBtn');await plus(first);assert.equal((await state())[g][k],0);
   assert.equal(await run('return d.getElementById("gameLogIn").disabled;'),true);
   await click('#undoBtn');assert.equal((await state())[g][k],1);
   await click('#modeBtn');
-  await run('d.getElementById("gameLogIn").value="200";');await click('[data-action="addGameLog"]');
-  await run('d.getElementById("gameLogIn").value="35";');await click('[data-action="addGameLog"]');
-  assert.deepEqual((await state()).gameLog,[200,35]);
-  await click('[data-action="popGameLog"]');assert.deepEqual((await state()).gameLog,[200]);
-  await click('#undoBtn');assert.deepEqual((await state()).gameLog,[200,35]);
-  await run('d.getElementById("gameLogIn").value="1.5";');await click('[data-action="addGameLog"]');assert.deepEqual((await state()).gameLog,[200,35]);
-  await load(id,390);assert.deepEqual((await state()).gameLog,[200,35]);assert.equal((await state())[g][k],1);
+  if(id==='basilisk4'){
+   assert.equal((await state()).normalPlays,null);
+   const set=async v=>{await run('d.getElementById("gameLogIn").value='+JSON.stringify(String(v))+';');await click('[data-action="setNormalPlays"]');};
+   await set(200);await set(235);assert.equal((await state()).normalPlays,235);assert.deepEqual((await state()).gameLog,[]);
+   await click('#undoBtn');assert.equal((await state()).normalPlays,200);await set(235);
+   await click('[data-action="clearNormalPlays"]');assert.equal((await state()).normalPlays,null);
+   await click('#undoBtn');assert.equal((await state()).normalPlays,235);
+   await set(0);assert.equal((await state()).normalPlays,0);await click('#undoBtn');
+   await set('1.5');assert.equal((await state()).normalPlays,235);
+   assert.match(await run('return d.querySelector("[data-observation-summary]").textContent;'),/通常CZ 2回 ／ 実測 —/);
+   await click('#modeBtn');await plus('other.unclear');await plus('other.postBtCz');await click('#modeBtn');
+   assert.match(await run('return d.querySelector("[data-observation-summary]").textContent;'),/通常CZ 2回 ／ 実測 1\/117.5/);
+   assert.match(await run('return d.querySelector("[data-observation-summary]").textContent;'),/新規BT 4回 ／ 実測 1\/58.8/);
+   await load(id,390);assert.equal((await state()).normalPlays,235);assert.equal(await run('return d.getElementById("gameLogIn").value;'),'235');
+   pass(id+' 通常プレイ数上書き・未入力・0・取消・確率');
+  }else{
+   await run('d.getElementById("gameLogIn").value="200";');await click('[data-action="addGameLog"]');
+   await run('d.getElementById("gameLogIn").value="35";');await click('[data-action="addGameLog"]');
+   assert.deepEqual((await state()).gameLog,[200,35]);
+   await click('[data-action="popGameLog"]');assert.deepEqual((await state()).gameLog,[200]);
+   await click('#undoBtn');assert.deepEqual((await state()).gameLog,[200,35]);
+   await run('d.getElementById("gameLogIn").value="1.5";');await click('[data-action="addGameLog"]');assert.deepEqual((await state()).gameLog,[200,35]);
+   await load(id,390);assert.deepEqual((await state()).gameLog,[200,35]);
+  }
+  assert.equal((await state())[g][k],1);
   await tab(1);assert.match(await run('return d.querySelector("[data-strongest]").textContent;'),/設定6濃厚/);
   pass(id+' 減算・取消・G入力・再読込');
   await tab(3);await pause(120);await canvas('cardCanvas',id+'-card');
   await click('#detailBtn');await pause(120);await canvas('detailCanvas',id+'-detail');
-  assert.match(await run('return d.getElementById("tpl").value;'),/記録した通常G 235G/);
+  assert.match(await run('return d.getElementById("tpl").value;'),id==='basilisk4'?/通常プレイ数 235G.*実測 1\/117.5.*実測 1\/58.8/:/記録した通常G 235G/);
   assert.ok(await run('return !!d.getElementById("cpBtn")&&!!d.getElementById("cpPlainBtn");').catch(()=>false) || await run('return [...d.querySelectorAll("#main button")].some(b=>b.textContent.includes("収支帳"));'));
   pass(id+' 通常・詳細カード／コピー');
   for(const width of [320,360,390,412]){

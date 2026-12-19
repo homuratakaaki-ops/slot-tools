@@ -66,7 +66,7 @@
     8003.8
   ]
 ];
-  const refNote="CZ＋直ATは公表初当りの列。AT列はRe.design掲載値、リプレイ直撃は12/18時点の解析掲載値。通常CZ単独の率に転用しません。対象G・引き戻しの算入が未確認なので、設定別％はまだ表示しません。";
+  const refNote="公表初当りはCZ＋直ATの合算で、通常CZ単独とは異なります。AT列はRe.design掲載値、リプレイ直撃は12/18時点の解析掲載値です。通常Gの範囲と引き戻しの扱いは調査中です。";
   const extraRef="打-WIN LITEの当選契機はリプレイ直撃を確認する材料になります。設定1の通常CZ 1/177.1、変身チャレンジ 1/342 以外の設定別内訳は未確認。液晶Gはワープするので実消化Gとは区別してください。";
   const groups={
   "cz": {
@@ -223,7 +223,7 @@
         5
       ]
     ],
-    "hint": "紫は文言で区別。メニューの前回分を読み返した時は二重記録しないでください。「極」はメッセージに出現しません。"
+    "hint": "紫は文言で区別。メニューの前回分を読み返した時は二重記録しないでください。「極」はメッセージに出現しません。奇・偶を含むメッセージは黒が基本、青はチャンス（弱）!?、赤はチャンス（弱）!?に加え次回CZ期待大。"
   }
 };
   const inputKeys=[
@@ -317,20 +317,20 @@
     return css+'<section class="sec dec21"><div class="sec-h">記録した通常G<span class="sub" data-glog-sum>'+games(S)+'G ／ '+log(S).length+'件</span></div>'+
       '<div class="inrow"><label for="gameLogIn">通常時の実G</label><input type="number" min="1" step="1" inputmode="numeric" id="gameLogIn" aria-describedby="gameLogWarning" placeholder="0" '+(ctx.mode<0?'disabled':'')+'><button type="button" class="hd-btn" data-action="addGameLog" '+(ctx.mode<0?'disabled':'')+'>追加</button></div><div id="gameLogWarning" class="dec21-warning" role="alert"></div>'+
       '<div class="dec21-actions"><button type="button" class="hd-btn" data-action="popGameLog" '+(log(S).length?'':'disabled')+'>最後の1件を取り消す</button></div>'+
-      '<div class="hint">実際に確認できた通常時の区間だけを入力。液晶Gの加算やAT中のG数、重複区間は含めません。減算モード時のG訂正は「最後の1件を取り消す」を使います。</div></section>'+
-      '<section class="sec"><div class="sec-h">観測回数</div><div class="dec21-summary" data-observation-summary>'+totals(S).map(r=>html(r.label)+' '+r.value+'回').join('<br>')+'</div><p class="hint">記録した回数の集計です。公表確率との集計条件が揃っていないため、設定別％は表示しません。</p></section>'+
+      '<div class="hint">実際に確認できた通常時の区間だけを入力。打-WIN LITEの通常G項目は導入後に確認。液晶Gの加算やAT中のG数、重複区間は含めません。減算モード時のG訂正は「最後の1件を取り消す」を使います。</div></section>'+
+      '<section class="sec"><div class="sec-h">観測回数</div><div class="dec21-summary" data-observation-summary>'+totals(S).map(r=>html(r.label)+' '+r.value+'回').join('<br>')+'</div><p class="hint">確認できた当選・復帰の回数です。初当りと継続・復帰を区別して記録してください。</p></section>'+
       inputKeys.map(k=>section(ctx,k)).join('');
   }
   function suggest(ctx){
     const S=ctx.S;
-    return css+'<section class="sec"><div class="sec-h">記録した確定演出</div><div class="dec21-best" data-strongest>'+html(best(S))+'</div><p class="hint">解析媒体の示唆に基づく参考表示です。出現した示唆の中で最も高い下限を表示し、設定別％への加点や確定・除外はしません。同じ場面の画面と枠色などを独立した証拠として数えません。</p></section>'+
+    return css+'<section class="sec"><div class="sec-h">記録した確定演出</div><div class="dec21-best" data-strongest>'+html(best(S))+'</div><p class="hint">出現した示唆のうち、最も高い設定下限（濃厚）を表示します。画面と枠色は出た場面を確認してそれぞれ記録してください。</p></section>'+
       hintKeys.map(k=>section(ctx,k)).join('')+'<p class="hint dec21-links">出典：'+links()+'</p>';
   }
   function refs(){
     return css+'<section class="sec"><div class="sec-h">設定別確率・出玉率</div><table class="dec21-table"><thead><tr>'+headers.map(h=>'<th scope="col">'+html(h)+'</th>').join('')+'</tr></thead><tbody>'+
       reference.map(r=>'<tr><th scope="row">'+r[0]+'</th>'+r.slice(1).map((v,i)=>'<td>'+(i===2?v.toFixed(1)+'%':'1/'+v.toFixed(1))+'</td>').join('')+'</tr>').join('')+
       '</tbody></table><p class="hint">'+html(refNote)+'</p><p class="hint dec21-links">出典：'+links()+'</p></section>'+
-      '<section class="sec"><div class="sec-h">追加解析と保留</div><p class="hint">'+html(extraRef)+'</p></section>';
+      '<section class="sec"><div class="sec-h">追加解析</div><p class="hint">'+html(extraRef)+'</p><p class="hint">フリスペ!の奇・偶を含むメッセージ：黒＝基本、青＝チャンス（弱）!?、赤＝チャンス（弱）!?＋次回CZ期待大。</p></section>';
   }
   function template(ctx){
     const S=ctx.S;
