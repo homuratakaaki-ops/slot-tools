@@ -491,6 +491,26 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 .n93sum em:after{content:' ▾'}
 .sess[open] .n93sum em:after{content:' ▴'}
 .n93sum .extra93{grid-column:1/-1}
+#scNote.nSelecting{padding-bottom:var(--n-select-bar-height,140px)}
+#scNote.nSelecting #n93export,#scNote.nSelecting #nNoteActions{display:none}
+#nSelectControls{display:flex;gap:6px;margin:12px 0 4px}
+#nSelectControls button{flex:1;min-width:0;min-height:48px;font-size:15px;padding:6px;line-height:1.3}
+#nSelectControls button:disabled,#nSelectSave:disabled{opacity:.45;cursor:default}
+.n-select-day{display:flex;justify-content:flex-end;margin:4px 0}
+.n-select-day button{min-height:48px;padding:6px 12px;font-size:15px}
+button.sess.n-select-card{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:5px 10px;align-items:center;line-height:1.35;width:100%;min-height:66px;padding:11px 12px;background:var(--panel);text-align:left;font-size:15px;border-color:var(--line)}
+button.sess.n-select-card:before{content:"";grid-column:1;grid-row:1/3;width:22px;height:22px;border:2px solid var(--label);border-radius:5px;display:grid;place-items:center;color:var(--bg);font-weight:800;font-size:17px}
+button.sess.n-select-card[aria-pressed=true]{border-color:var(--accent);background:rgba(217,164,65,.16)}
+button.sess.n-select-card[aria-pressed=true]:before{content:"✓";background:var(--accent);border-color:var(--accent)}
+.n-select-card .pl{font:700 15px system-ui;text-align:right}
+.n-select-card em:after{content:none}
+.n-select-card .extra93{grid-column:2/-1}
+#nSelectBar{position:fixed;z-index:35;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);border-top:1px solid var(--accent2);background:var(--panel);padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.45)}
+#nSelectCount{font-size:15px;font-weight:700;margin:0 0 6px;line-height:1.4}
+.n-select-actions{display:flex;gap:8px}
+.n-select-actions button{min-height:48px;font-size:16px;padding:6px 10px;line-height:1.25}
+#nSelectSave{flex:1;min-width:0;background:var(--accent);color:#1A1509;border-color:var(--accent);font-weight:700}
+#nSelectCancel{flex:none}
 .n93memo{white-space:pre-wrap;overflow-wrap:anywhere}
 .rhpage.big :is(.n93box,.n93more){font-size:20px}
 #scSetup:has(#stSelected:not(.hide)) #stMachines{display:none}
@@ -527,7 +547,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI R113-D</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI NOTE-SELECT-1219</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -602,12 +622,16 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 
   <section id="scHanbetsu" class="hide" aria-label="設定判別まとめ"></section>
   <section id="scNote" class="hide">
-    <div style="display:flex;gap:6px;margin-top:4px"><button class="wide" id="nEntryAdd" style="margin:0;background:var(--accent);border-color:var(--accent);color:#1A1509;font-weight:700">＋収支を登録</button><button class="wide dim" id="nStock" style="margin:0;flex:0 0 132px">店舗・貯玉管理</button></div>
+    <div id="nNoteActions" style="display:flex;gap:6px;margin-top:4px"><button class="wide" id="nEntryAdd" style="margin:0;background:var(--accent);border-color:var(--accent);color:#1A1509;font-weight:700">＋収支を登録</button><button class="wide dim" id="nStock" style="margin:0;flex:0 0 132px">店舗・貯玉管理</button></div>
     <div id="nSum"></div><details class="n93more" id="n93export"><summary>書き出し・取り込み</summary>
     <div style="display:flex;gap:6px;margin-top:12px"><button class="wide" id="nExpText" style="margin:0">テキスト</button><button class="wide" id="nExpJson" style="margin:0">JSON</button><button class="wide" id="nDl" style="margin:0">一括保存</button></div>
     <div style="display:flex;gap:6px;margin-top:6px"><button class="wide" id="nExpNote" style="margin:0">振り返りノート用</button><button class="wide" id="nDlNote" style="margin:0">全台を保存</button></div>
+    <button class="wide" id="nSelectStart">記録を選んで保存</button>
     <button class="wide dim" id="nImpOpen">JSONを取り込む</button>
-    </details><div id="nList"></div>
+    </details>
+    <div id="nSelectControls" class="hide"><button id="nSelectAll">表示中をすべて選択</button><button id="nSelectNone">表示中の選択を外す</button></div>
+    <div id="nList"></div>
+    <div id="nSelectBar" class="hide"><div id="nSelectCount" role="status" aria-live="polite">選択中 0件</div><div class="n-select-actions"><button id="nSelectSave" disabled>選択した記録をJSON保存</button><button id="nSelectCancel">やめる</button></div></div>
   </section>
   <section id="scStock" class="hide"></section>
 </div>
@@ -3767,7 +3791,7 @@ function pachiSheet(a){sheet("貯玉",b=>{
     acctButton(b,"取り消す",()=>{acctEdit(e,"status","void");save();pachiSheet(a)});
   });
 })}
-function showStock(from){stockFrom=from;["scSetup","scMain","scNote"].forEach(id=>el(id).classList.add("hide"));el("scStock").classList.remove("hide");el("hdTitle").textContent="店舗・貯玉管理";el("hdSub").classList.add("hide");renderStock()}
+function showStock(from){stopNoteSelection();stockFrom=from;["scSetup","scMain","scNote"].forEach(id=>el(id).classList.add("hide"));el("scStock").classList.remove("hide");el("hdTitle").textContent="店舗・貯玉管理";el("hdSub").classList.add("hide");renderStock()}
 function renderStock(){
   const root=el("scStock");root.replaceChildren();
   const nav=mk("div","stock-nav");
@@ -4110,7 +4134,65 @@ function dayKey(s){return ymd(s.startAt)}
 function dayKeyE(e){return e.date.replace(/-/g,"/")}                                   // entry の日 → 「2026/09/28」
 function dayWd(k){const p=k.split("/");return wd(new Date(+p[0],+p[1]-1,+p[2]))}       // 「2026/09/28」→ 曜日
 // 日ごとに実戦記録と簡易収支をまとめる。新しい日が先頭。日の中は 実戦記録（新しい順）→ 簡易収支（登録順）
-let noteMonth=null,noteMachine=null,noteMachineQ=""; // 表示条件のみ。保存・出力には使わない
+let noteMonth=null,noteMachine=null,noteMachineQ=""; // 通常出力の対象は絞り込まない
+// 選択保存は一覧の一時状態だけで管理し、実戦データ・保存処理には触れない。
+let noteSelecting=false;
+const noteSelected=new Set();
+function noteSelectable(s){return !!s.id&&s!==S.cur&&s.id!==S.cur?.id}
+function noteSelectedSessions(){return S.sessions.filter(s=>noteSelectable(s)&&noteSelected.has(s.id))}
+function noteVisibleSessions(){return S.sessions.filter(s=>noteSelectable(s)&&sessIn(s))}
+function updateNoteSelection(){
+  if(!noteSelecting)return;
+  const selected=noteSelectedSessions(),validIds=new Set(selected.map(s=>s.id));
+  for(const id of noteSelected)if(!validIds.has(id))noteSelected.delete(id);
+  const visible=noteVisibleSessions(),visibleIds=new Set(visible.map(s=>s.id));
+  const hidden=selected.filter(s=>!visibleIds.has(s.id)).length;
+  el("nSelectCount").textContent="選択中 "+selected.length+"件"+(hidden?"（表示外 "+hidden+"件を含む）":"");
+  el("nSelectSave").disabled=!selected.length;
+  el("nSelectAll").disabled=!visible.some(s=>!noteSelected.has(s.id));
+  el("nSelectNone").disabled=!visible.some(s=>noteSelected.has(s.id));
+  el("nList").querySelectorAll("[data-note-select-id]").forEach(b=>b.setAttribute("aria-pressed",String(noteSelected.has(b.dataset.noteSelectId))));
+  const byDay=new Map();
+  for(const s of visible){const k=dayKey(s);if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(s)}
+  el("nList").querySelectorAll("[data-note-select-day]").forEach(b=>{
+    const sessions=byDay.get(b.dataset.noteSelectDay)||[],all=sessions.length>0&&sessions.every(s=>noteSelected.has(s.id));
+    b.textContent=all?"この日をすべて外す":"この日をすべて選択";
+    b.setAttribute("aria-pressed",String(all));
+  });
+}
+function noteSelectMany(sessions,select){
+  for(const s of sessions)if(noteSelectable(s)){if(select)noteSelected.add(s.id);else noteSelected.delete(s.id)}
+  updateNoteSelection();
+}
+function stopNoteSelection(){
+  if(!noteSelecting)return;
+  noteSelecting=false;noteSelected.clear();
+  el("scNote").classList.remove("nSelecting");
+  el("nSelectControls").classList.add("hide");el("nSelectBar").classList.add("hide");
+  el("nSelectCount").textContent="選択中 0件";el("nSelectSave").disabled=true;
+}
+function startNoteSelection(){
+  if(noteSelecting)return;
+  noteSelecting=true;noteSelected.clear();
+  el("n93export").open=false;el("scNote").classList.add("nSelecting");
+  el("nSelectControls").classList.remove("hide");el("nSelectBar").classList.remove("hide");
+  renderNote();el("nSelectControls").scrollIntoView({block:"nearest"});
+}
+function selectedNoteExport(){
+  const sessions=noteSelectedSessions(),entries=sessions.map(s=>linkedEntryOf(s.id)).filter(Boolean),exportedAt=nowISO();
+  return JSON.parse(JSON.stringify({kind:"rec-selected",note:"分析用：選択した実戦記録",sessions,entries,exportedAt}));
+}
+el("nSelectStart").addEventListener("click",startNoteSelection);
+el("nSelectAll").addEventListener("click",()=>noteSelectMany(noteVisibleSessions(),true));
+el("nSelectNone").addEventListener("click",()=>noteSelectMany(noteVisibleSessions(),false));
+el("nSelectCancel").addEventListener("click",()=>{stopNoteSelection();renderNote()});
+el("nSelectSave").addEventListener("click",()=>{
+  if(!noteSelecting)return;
+  const out=selectedNoteExport();if(!out.sessions.length)return;
+  dlJson(out,"jissen-select-"+ymd(out.exportedAt).replace(/\//g,"")+"-"+out.sessions.length+"件.json");
+  stopNoteSelection();renderNote();
+});
+new ResizeObserver(()=>{const h=el("nSelectBar").getBoundingClientRect().height;if(h)el("scNote").style.setProperty("--n-select-bar-height",h+"px")}).observe(el("nSelectBar"));
 function sessIn(s){return (!noteMonth||dayKey(s).slice(0,7)===noteMonth)&&(!noteMachine||machineKey(s)===noteMachine)}
 function entMachine(e){const s=e.linkedSessionId?S.sessions.find(x=>x.id===e.linkedSessionId):null;return machineKey(s||e)}
 function entIn(e){return (!noteMonth||dayKeyE(e).slice(0,7)===noteMonth)&&(!noteMachine||entMachine(e)===noteMachine)}
@@ -4190,7 +4272,7 @@ function entryRow(e){
   hd.append(mk("span","sn",name),mk("small","sm",machineMark(e)));
   if(e.linkedSessionId)hd.append(mk("span","sm","詳しい記録あり"));
   const y=entryYen(e);const pl=mk("span","pl",sgn(y));pl.style.color=y>=0?"var(--ok)":"var(--hot)";hd.append(pl);
-  hd.addEventListener("click",()=>entrySheet(e,renderNote));
+  if(!noteSelecting)hd.addEventListener("click",()=>entrySheet(e,renderNote));else hd.style.cursor="default";
   r.append(hd);
   if(entryStockYen(e)==null&&entryStock(e)){
     const sub=mk("div","hint","貯玉 "+sgn(entryStock(e))+entryUnit(e)+"（条件なしのため円換算しません）");
@@ -4343,12 +4425,18 @@ function sessionFooter(s){
   return L;
 }
 function noteCard(s){
-    const p=profit(s),d=mk("details","sess"),sm=mk("summary","n93sum");
+    const selecting=noteSelecting&&noteSelectable(s);
+    const p=profit(s),d=selecting?null:mk("details","sess"),sm=selecting?mk("button","sess n93sum n-select-card"):mk("summary","n93sum");
     const pl=mk("span","pl",p?sgn(p.yen)+"円":"未確定");
     if(p)pl.style.color=p.yen>=0?"var(--ok)":"var(--hot)";
     sm.append(mk("b","",s.machine),pl,mk("small","",hm(s.startAt)+"　"+(s.shop||"店舗未入力")),mk("em","",s.dai?s.dai+"番":"台番なし"));
     const extra=[machineMark(s),entryOfSession(s)?"簡易収支あり":""].filter(Boolean).join(" ");
     if(extra)sm.append(mk("small","extra93",extra));
+    if(selecting){
+      sm.type="button";sm.dataset.noteSelectId=s.id;sm.setAttribute("aria-pressed",String(noteSelected.has(s.id)));
+      sm.addEventListener("click",()=>noteSelectMany([s],!noteSelected.has(s.id)));
+      return sm;
+    }
     const edit=mk("details","n93more");edit.append(mk("summary","","修正・削除"));
     const bd=mk("div","body");
     const view=mk("button","rhopen","履歴を大きく見る　›");
@@ -4368,18 +4456,28 @@ function noteCard(s){
 }
 function renderNote(){
   renderSummary();const w=el("nList");w.innerHTML="";const days=noteDays(false,true);
-  if(!days.length){const box=mk("div","log");box.append(mk("div","empty",noteMonth||noteMachine?"この絞り込みでは記録がありません":"まだ記録がありません"));w.append(box);return}
+  if(!days.length){const box=mk("div","log");box.append(mk("div","empty",noteMonth||noteMachine?"この絞り込みでは記録がありません":"まだ記録がありません"));w.append(box);updateNoteSelection();return}
   days.forEach(g=>{
     const t=agg(g.sess,g.ents);
     const h=mk("div","dayhd");h.append(mk("div","d",g.k.slice(5)+"("+dayWd(g.k)+")"),mk("div","c",t.total+"台"));
     const sn=stockNote(t);if(sn)h.append(mk("div","c",sn));
     const v=mk("div","v",sgn(t.act)+"円");v.style.color=t.act>=0?"var(--ok)":"var(--hot)";h.append(v);w.append(h);
+    if(noteSelecting){
+      const sessions=g.sess.filter(noteSelectable);
+      if(sessions.length){
+        const bar=mk("div","n-select-day"),b=mk("button","","この日をすべて選択");
+        b.dataset.noteSelectDay=g.k;
+        b.addEventListener("click",()=>noteSelectMany(sessions,!sessions.every(s=>noteSelected.has(s.id))));
+        bar.append(b);w.append(bar);
+      }
+    }
     g.sess.slice().reverse().forEach(s=>{
     w.append(noteCard(s));
 
     });
     g.ents.forEach(e=>w.append(entryRow(e)));
   });
+  updateNoteSelection();
 }
 function outSheet(title,text,hint){sheet(title,b=>{const ta=mk("textarea");ta.value=text;ta.readOnly=true;ta.style.minHeight="220px";ta.style.fontFamily="var(--mono)";ta.style.fontSize="12px";b.append(ta);const cp=mk("button","go","コピー");cp.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(text);toast("コピーしました")}catch(e){ta.readOnly=false;ta.select();ta.setSelectionRange(0,999999);ta.readOnly=true;toast("全選択しました")}});b.append(cp);if(hint)b.append(mk("div","hint",hint))})}
 function dlJson(obj,name){const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("書き出しを開始しました")}
@@ -4578,7 +4676,7 @@ function vivySetupUI(active){
   if(active&&!label.dataset.original)label.dataset.original=label.textContent;
   if(active)label.textContent="データカウンタ";else if(label.dataset.original){label.textContent=label.dataset.original;delete label.dataset.original}
 }
-function showSetup(){el("scStock").classList.add("hide");
+function showSetup(){stopNoteSelection();el("scStock").classList.add("hide");
   vivySetupUI(false);
   setupMachineSelected(false);el("stRateFields").classList.add("hide");el("stRateChange").setAttribute("aria-expanded","false");el("startExtras").open=false;clearSetupIssue();
   acctStartWithoutStore=false;
@@ -4602,7 +4700,7 @@ const stCandidates=machineCandidates(el("stMachine"),"slot",m=>{
 stCandidates.id="stCandidates";el("stMachine").after(stCandidates);
 // 台の見出し：機種名と、店名・台番号・開始時刻の2行
 function setMainHeader(s){const sd=[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" ");el("hdTitle").textContent=s.machine;el("hdSub").textContent=(sd?sd+" ・ ":"")+hm(s.startAt)+"〜";el("hdSub").classList.remove("hide")}
-function showMain(){el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.remove("hide");el("scNote").classList.add("hide");setMainHeader(S.cur);render()}
+function showMain(){stopNoteSelection();el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.remove("hide");el("scNote").classList.add("hide");setMainHeader(S.cur);render()}
 function showNote(){el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.add("hide");el("scNote").classList.remove("hide");el("hdTitle").textContent="ノート（"+S.sessions.length+"件）";el("hdSub").classList.add("hide");renderNote()}
 function icon(name){
   const paths={
