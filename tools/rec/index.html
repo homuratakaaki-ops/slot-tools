@@ -492,7 +492,7 @@ button.rhopen{width:100%;min-height:48px;margin:10px 0;background:#e9b453;color:
 .sess[open] .n93sum em:after{content:' ▴'}
 .n93sum .extra93{grid-column:1/-1}
 #scNote.nSelecting{padding-bottom:var(--n-select-bar-height,140px)}
-#scNote.nSelecting #n93export,#scNote.nSelecting #nNoteActions{display:none}
+#scNote.nSelecting #n93export,#scNote.nSelecting #nNoteActions,#scNote.nSelecting #nSelectStart{display:none}
 #nSelectControls{display:flex;gap:6px;margin:12px 0 4px}
 #nSelectControls button{flex:1;min-width:0;min-height:48px;font-size:15px;padding:6px;line-height:1.3}
 #nSelectControls button:disabled,#nSelectSave:disabled{opacity:.45;cursor:default}
@@ -547,7 +547,7 @@ button.sess.n-select-card[aria-pressed=true]:before{content:"✓";background:var
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI NOTE-SELECT-1219</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI NOTE-SELECT-1219b</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -626,9 +626,9 @@ button.sess.n-select-card[aria-pressed=true]:before{content:"✓";background:var
     <div id="nSum"></div><details class="n93more" id="n93export"><summary>書き出し・取り込み</summary>
     <div style="display:flex;gap:6px;margin-top:12px"><button class="wide" id="nExpText" style="margin:0">テキスト</button><button class="wide" id="nExpJson" style="margin:0">JSON</button><button class="wide" id="nDl" style="margin:0">一括保存</button></div>
     <div style="display:flex;gap:6px;margin-top:6px"><button class="wide" id="nExpNote" style="margin:0">振り返りノート用</button><button class="wide" id="nDlNote" style="margin:0">全台を保存</button></div>
-    <button class="wide" id="nSelectStart">記録を選んで保存</button>
     <button class="wide dim" id="nImpOpen">JSONを取り込む</button>
     </details>
+    <button class="wide" id="nSelectStart">記録を選んで保存</button>
     <div id="nSelectControls" class="hide"><button id="nSelectAll">表示中をすべて選択</button><button id="nSelectNone">表示中の選択を外す</button></div>
     <div id="nList"></div>
     <div id="nSelectBar" class="hide"><div id="nSelectCount" role="status" aria-live="polite">選択中 0件</div><div class="n-select-actions"><button id="nSelectSave" disabled>選択した記録をJSON保存</button><button id="nSelectCancel">やめる</button></div></div>
