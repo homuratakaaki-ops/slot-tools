@@ -314,3 +314,73 @@
     }
   };
 })();
+
+// ナナちゃんのテンプレ。条件別カウントは既存のCZ・BT初当りや設定推測に加えない。
+(function(){
+  'use strict';
+  if(typeof window==='undefined')return;
+  const c=window.CheckerConfigs.basilisk4Test;
+  const roles=[['chance','チャンスベル'],['scroll','巻物'],['weak','弱チェリー'],['strong','強チェリー'],['bell','強ベル']];
+  const cz=[['normalScroll','通常・巻物'],['normalBell','通常・強ベル'],['aScroll','高確A・巻物'],['aBell','高確A・強ベル'],['bBoth','高確B・巻物／強ベル']];
+  const bt=[['normalWeak','通常・弱レア'],['normalStrong','通常・強レア'],['highWeak','高確・弱レア'],['highStrong','高確・強レア']];
+  const end=[['castle','駿府城'],['oboro','朧'],['gennosuke','弦之介'],['hawk','鷹（赤枠）'],['pair','弦之介・朧']];
+  const config={nanaRole:roles,nanaCz:cz.flatMap(([id,label])=>[[id+'Hit',label],[id+'Miss',label]]).concat([['unknown','謎当たり']]),nanaBt:bt.flatMap(([id,label])=>[[id+'Hit',label],[id+'Miss',label]]),nanaEnd:end};
+  const count=(s,k,id)=>Number.isSafeInteger(s[k]?.[id])&&s[k][id]>=0?s[k][id]:0;
+  const rate=(s,k,id)=>{const h=count(s,k,id+'Hit'),m=count(s,k,id+'Miss');return h+'/'+(h+m);};
+  const normal=c.normalizeState;
+  c.mergeKeys=c.mergeKeys.concat(Object.keys(config));
+  const baseDetail=c.card.detail;
+  c.card.detail=ctx=>baseDetail(ctx).concat(Object.entries(config).map(([k,rows],i)=>({title:['通常の小役','CZ抽選の記録','BT抽選の記録','BT終了画面'][i],items:rows.filter(([id])=>count(ctx.S,k,id)>0).map(([id,label])=>({label:label+(id.endsWith('Hit')?' 当選':id.endsWith('Miss')?' 非当選':''),value:count(ctx.S,k,id)}))})));
+  for(const [k,rows] of Object.entries(config)){
+    c.defaults[k]=Object.fromEntries(rows.map(([id])=>[id,0]));
+  }
+  c.normalizeState=s=>{
+    s=normal(s);
+    for(const [k,rows] of Object.entries(config)){
+      s[k]=s[k]&&typeof s[k]==='object'&&!Array.isArray(s[k])?{...s[k]}:{};
+      for(const [id] of rows)s[k][id]=count(s,k,id);
+    }
+    return s;
+  };
+  const header=(label,body,note='')=>'<section class="sec dec21"><div class="sec-h">'+label+'</div>'+body+(note?'<p class="hint">'+note+'</p>':'')+'</section>';
+  const plain=(ctx,k,rows)=>'<div class="cgrid">'+rows.map(([id,label])=>ctx.crow(k+'.'+id,label,'',false)).join('')+'</div>';
+  const paired=(ctx,k,rows)=>rows.map(([id,label])=>'<div class="hint">'+label+'：'+rate(ctx.S,k,id)+'</div>'+plain(ctx,k,[[id+'Hit',label+' 当選'],[id+'Miss',label+' 非当選']])).join('');
+  const pages=c.pages;
+  c.pages=(ctx,card)=>{
+    const [input,hints,reference,cardPage]=pages(ctx,card);
+    return [
+      ()=>input()+header('小役カウンター（通常）',plain(ctx,'nanaRole',roles),'小役確率は全設定共通。小役の記録は別集計で、下の当選率の分母には自動で入りません。')+
+        header('CZ当選率',paired(ctx,'nanaCz',cz)+plain(ctx,'nanaCz',[['unknown','謎当たり']]),'条件と当否が分かった1回につき当選・非当選のどちらかを押します。契機が不明な当選は分母に入れません。高確Bは全設定共通50％。')+
+        header('BT当選率',paired(ctx,'nanaBt',bt),'弱レア：チャンスベル・巻物・弱チェリー。強レア：強チェリー・強ベル。高確はA・Bをまとめます。CZ経由のBT成功と、レア役でのBT当選を区別してください。CZとBTの両方に当選したことが分かる場合は、それぞれに1回。CZを先に消化します。'),
+      ()=>hints()+header('BT終了画面',plain(ctx,'nanaEnd',end),'画面は出現回数だけを記録します。ユニバプレートは別欄です。'),
+      ()=>reference()+header('条件別の記録','<p class="hint">当選率は当選÷（当選＋非当選）。状態・成立役・抽選結果が分からない回は率に混ぜません。前兆中など対象の抽選が行われない回も含めません。ここでは記録した当選と非当選の件数を比較できます。</p>'),
+      cardPage
+    ];
+  };
+  c.nanaCollab=true;
+  c.template=({S:s,nanaCreditText})=>[
+    'バジリスク4 設定判別テンプレート','',
+    '設定判別の時に','メモしやすいテンプレです📝','',
+    '今回は"小役に設定差なし"','',
+    'カウンター・ユニメモ推奨❗️','BC赤頭.青頭 振り分け/BT継続率など','細かな判別要素あり','','-','',
+    '■小役カウンター',
+    '通常 巻物/強ﾍﾞﾙ→CZ',
+    '通常 ﾁｬﾝｽﾍﾞﾙ/巻物/弱ﾁｪ/強ﾁｪ/強ﾍﾞﾙ→AT',
+    ...roles.map(([id,label])=>label+'▶︎ '+count(s,'nanaRole',id)+'回'),
+    '','-','','■CZ当選率',
+    '通常巻物　▶︎ '+rate(s,'nanaCz','normalScroll')+' ・通常強ﾍﾞﾙ   ▶︎ '+rate(s,'nanaCz','normalBell'),
+    '高確A巻物▶︎ '+rate(s,'nanaCz','aScroll')+' ・高確A強ﾍﾞﾙ▶︎ '+rate(s,'nanaCz','aBell'),'',
+    '高確Ｂ巻物.強ﾍﾞﾙ▶︎ '+rate(s,'nanaCz','bBoth'),
+    '謎当たり▶︎ '+count(s,'nanaCz','unknown')+'回',
+    '↪︎Bは全設定共通50％','',
+    '■開眼ﾁｬﾚﾝｼﾞ▶︎ '+count(s,'cz','kaigan')+'回',
+    '■破幻ﾁｬﾚﾝｼﾞ▶︎ '+count(s,'cz','hagen')+'回','','■BT当選率',
+    '通常 弱ﾚｱ▶︎ '+rate(s,'nanaBt','normalWeak'),
+    '通常 強ﾚｱ▶︎ '+rate(s,'nanaBt','normalStrong'),
+    '-','高確 弱ﾚｱ▶︎ '+rate(s,'nanaBt','highWeak'),
+    '高確 強ﾚｱ▶︎ '+rate(s,'nanaBt','highStrong'),
+    '↪︎CZ.AT同時当選あり(CZが先)','','■AT終了画面',
+    ...['駿府城　','朧　　　','弦之介　','鷹(赤枠) ','弦之介.朧'].map((label,i)=>label+'▶︎ '+count(s,'nanaEnd',end[i][0])+'回'),
+    '', 'by slot-tools.jp',nanaCreditText?.('text')||'ﾃﾝﾌﾟﾚ:鈴白なな様 @nana_szsr','解析出典:ちょんぼりすた様'
+  ].join('\n');
+})();

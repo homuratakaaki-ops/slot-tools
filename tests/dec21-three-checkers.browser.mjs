@@ -89,7 +89,7 @@ try{
    const keys=await run('return [...d.querySelectorAll("[data-c]")].map(e=>e.dataset.c);');
    for(const key of keys){await plus(key);const [group,field]=key.split('.');assert.equal((await state())[group][field],1,key);total++;if(p===0)inputs.push(key);}
   }
-  assert.equal(total,{basilisk4:14,bluereflection:21,majotoyaju:47}[id]);pass(id+' 全'+total+'カウント操作');
+  assert.equal(total,{basilisk4:43,bluereflection:21,majotoyaju:47}[id]);pass(id+' 全'+total+'カウント操作');
   await tab(0);const first=inputs[0];const [g,k]=first.split('.');
   await click('#modeBtn');await plus(first);assert.equal((await state())[g][k],0);
   assert.equal(await run('return d.getElementById("gameLogIn").disabled;'),true);
@@ -109,6 +109,18 @@ try{
    assert.match(await run('return d.querySelector("[data-observation-summary]").textContent;'),/通常CZ 2回 ／ 実測 1\/117.5/);
    assert.match(await run('return d.querySelector("[data-observation-summary]").textContent;'),/新規BT 4回 ／ 実測 1\/58.8/);
    await load(id,390);assert.equal((await state()).normalPlays,235);assert.equal(await run('return d.getElementById("gameLogIn").value;'),'235');
+   const before=await state();
+   await plus('nanaCz.normalScrollHit');
+   assert.equal((await state()).nanaCz.normalScrollHit,2);
+   assert.deepEqual((await state()).cz,before.cz);
+   assert.deepEqual((await state()).bt,before.bt);
+   await click('#undoBtn');
+   assert.deepEqual(await state(),before);
+   await run('d.querySelector(\'[data-c="nanaCz.normalScrollHit"]\').closest("section").scrollIntoView();');
+   await shot('basilisk4-nana-cz-390');
+   await tab(1);await run('d.querySelector(\'[data-c="nanaEnd.hawk"]\').closest("section").scrollIntoView();');
+   await shot('basilisk4-nana-end-390');
+   pass(id+' テンプレ項目の取消・既存初当りと分離');
    pass(id+' 通常プレイ数上書き・未入力・0・取消・確率');
   }else{
    await run('d.getElementById("gameLogIn").value="200";');await click('[data-action="addGameLog"]');
@@ -124,7 +136,7 @@ try{
   pass(id+' 減算・取消・G入力・再読込');
   await tab(3);await pause(120);await canvas('cardCanvas',id+'-card');
   await click('#detailBtn');await pause(120);await canvas('detailCanvas',id+'-detail');
-  assert.match(await run('return d.getElementById("tpl").value;'),id==='basilisk4'?/通常プレイ数 235G.*実測 1\/117.5.*実測 1\/58.8/:/記録した通常G 235G/);
+  assert.match(await run('return d.getElementById("tpl").value;'),id==='basilisk4'?/高確Ｂ巻物.強ﾍﾞﾙ▶︎ 1\/2/:/記録した通常G 235G/);
   assert.ok(await run('return !!d.getElementById("cpBtn")&&!!d.getElementById("cpPlainBtn");').catch(()=>false) || await run('return [...d.querySelectorAll("#main button")].some(b=>b.textContent.includes("収支帳"));'));
   pass(id+' 通常・詳細カード／コピー');
   for(const width of [320,360,390,412]){
