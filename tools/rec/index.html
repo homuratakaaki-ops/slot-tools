@@ -548,7 +548,7 @@ button.sess.n-select-card[aria-pressed=true]:before{content:"✓";background:var
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI REC-B4-1220B</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI REC-B4-1220C</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -2227,10 +2227,22 @@ function renderGrid(){
   });
 }
 // バジリスクⅣ。数値の推測はせず、成立・告知・結果を別の時点として残す。
+const b4Reached="BET時に鷹の眼が点灯";
+const b4BellMiss=["ベル2（炎に包まれたベル）を含むハズレ目","出現頻度で規定ベルポイントまでの残りを示唆"];
+// ボタンを押した回数だけを数える。過去の版を含め、取消・再開時も履歴を正本にする。
+function b4BellCount(events){
+  let count=0;
+  for(let i=events.length-1;i>=0;i--){
+    const e=events[i];
+    if(e.type==="extra"&&e.extra==="鷹の眼"&&e.sel?.label===b4Reached)break;
+    if(e.type==="b4Bell")count++;
+  }
+  return count;
+}
 const b4Hints={
   "ステージ":[["甲賀卍谷","デフォルト"],["伊賀鍔隠れ","デフォルト"],["土岐峠","高確示唆"]],
-  "液晶リールの出目":[["同色リプレイ","高確B当選示唆"],["リプレイハサミ目","モードアップ＋高モード示唆"],["赤ベルを含んだハズレ目","出現頻度で規定ベルポイントまでの近さを示唆"]],
-  "鷹の眼":[["鷹の眼が点滅","ベルポイント獲得"],["BET時に鷹の眼が点灯","規定ベルポイント到達"]],
+  "液晶リールの出目":[["同色リプレイ","高確B当選示唆"],["リプレイハサミ目","モードアップ＋高モード示唆"],b4BellMiss],
+  "鷹の眼":[["鷹の眼が点滅","ベルポイント獲得"],[b4Reached,"規定ベルポイント到達"]],
   "CZ失敗時のボイス":[["万事心得ております","不明"],["毒消しをお持ちいたしましょうか","不明"],["その他","不明"]]
 };
 const b4Colors={"巻物":"#136343","弱チェリー":"#922638","チャンス目":"#683791","強チェリー":"#922638","特殊リプレイ":"#195398","強ベル":"#ffda53"};
@@ -2280,13 +2292,20 @@ function b4Button(label,mkb){
     b.append(rows);
   }
   function hintMenu(){
-    choose("示唆",[...Object.keys(b4Hints),"自由入力"],category=>{
+    const shortcut={l:"ベル2ハズレ目",h:"炎のベルを含むハズレ目・残りpt示唆"};
+    const logHint=(category,name,hint)=>{
+      const reset=category==="鷹の眼"&&name===b4Reached;
+      const suffix=reset?"　共通🔔 "+b4BellCount(c.events)+"回 → 0回":"";
+      record(category+"　"+name+"（"+hint+"）"+suffix,{extra:category,sel:{label:name}});
+    };
+    choose("示唆",[...Object.keys(b4Hints),"自由入力",shortcut],category=>{
+      if(category===shortcut)return logHint("液晶リールの出目",...b4BellMiss);
       if(category==="自由入力"){
         note("示唆",value=>{if(value)record("示唆　"+value,{sel:{label:value}})});
         return;
       }
       sheet(category,b=>hintRows(b,category,(name,hint)=>{
-        record(category+"　"+name+"（"+hint+"）",{extra:category,sel:{label:name}});
+        logHint(category,name,hint);
       }));
     });
   }
@@ -2314,7 +2333,7 @@ function b4Button(label,mkb){
     else {recordNormalToG();save();}
   }
   switch(label){
-    case "共通🔔":return mkb(label,"pri",()=>record("共通ベル"));
+    case "共通🔔":return mkb(label+" "+b4BellCount(c.events)+"回","pri",()=>record("共通ベル"));
     case "レア役":return mkb(label,"pri",()=>pickRole(label,role=>record(role,{role,rareKey:DEF().rares.find(r=>r.label===role).key,nocount:true})));
     case "当選":return mkb(label,"hot",()=>choose(label,["開眼チャレンジ","破幻チャレンジ","BT直撃","天井当選","ロングフリーズ","引き戻し"],kind=>{
       if(kind.endsWith("チャレンジ")||kind==="BT直撃"){
