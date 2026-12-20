@@ -313,12 +313,10 @@
       detail:({S})=>keys.map(k=>({title:groups[k].label,items:groups[k].rows.filter(r=>n(S,k,r[0])>0).map(r=>({label:r[1],value:n(S,k,r[0]),hot:r[3]>0}))}))
     }
   };
-})();
 
 // ナナちゃんのテンプレ。条件別カウントは既存のCZ・BT初当りや設定推測に加えない。
 (function(){
   'use strict';
-  if(typeof window==='undefined')return;
   const c=window.CheckerConfigs.basilisk4Test;
   const roles=[['chance','チャンスベル'],['scroll','巻物'],['weak','弱チェリー'],['strong','強チェリー'],['bell','強ベル']];
   const cz=[['normalScroll','通常・巻物'],['normalBell','通常・強ベル'],['aScroll','高確A・巻物'],['aBell','高確A・強ベル'],['bBoth','高確B・巻物／強ベル']];
@@ -327,6 +325,21 @@
   const config={nanaRole:roles,nanaCz:cz.flatMap(([id,label])=>[[id+'Hit',label],[id+'Miss',label]]).concat([['unknown','謎当たり']]),nanaBt:bt.flatMap(([id,label])=>[[id+'Hit',label],[id+'Miss',label]]),nanaEnd:end};
   const count=(s,k,id)=>Number.isSafeInteger(s[k]?.[id])&&s[k][id]>=0?s[k][id]:0;
   const rate=(s,k,id)=>{const h=count(s,k,id+'Hit'),m=count(s,k,id+'Miss');return h+'/'+(h+m);};
+  // コピーの表示設定は記録と別のキーに置き、エンジンの取消・リセットの対象にしない。
+  const optionKey='basilisk4-nana-options-test-v1';
+  let includeRoles=false, cardContext;
+  try{includeRoles=window.localStorage?.getItem(optionKey)==='1';}catch(_){}
+  window.addEventListener?.('change',event=>{
+    if(event.target?.id!=='basilisk4-nana-roles'||!cardContext)return;
+    includeRoles=event.target.checked===true;
+    try{window.localStorage?.setItem(optionKey,includeRoles?'1':'0');}catch(_){}
+    const field=document.getElementById('tpl');
+    if(field)field.value=c.template(cardContext);
+  });
+  const plateLine=s=>{
+    const rows=groups.plate.rows.slice().sort((a,b)=>b[3]-a[3]).filter(([id])=>n(s,'plate',id)>0);
+    return rows.length?['','■ユニバプレート▶︎ '+rows.map(([id,label])=>label+'×'+n(s,'plate',id)).join('・')+'（'+best(s)+'）']:[];
+  };
   const normal=c.normalizeState;
   c.mergeKeys=c.mergeKeys.concat(Object.keys(config));
   const baseDetail=c.card.detail;
@@ -354,7 +367,12 @@
         header('BT当選率',paired(ctx,'nanaBt',bt),'弱レア：チャンスベル・巻物・弱チェリー。強レア：強チェリー・強ベル。高確はA・Bをまとめます。CZ経由のBT成功と、レア役でのBT当選を区別してください。CZとBTの両方に当選したことが分かる場合は、それぞれに1回。CZを先に消化します。'),
       ()=>hints()+header('BT終了画面',plain(ctx,'nanaEnd',end),'画面は出現回数だけを記録します。ユニバプレートは別欄です。'),
       ()=>reference()+header('条件別の記録','<p class="hint">当選率は当選÷（当選＋非当選）。状態・成立役・抽選結果が分からない回は率に混ぜません。前兆中など対象の抽選が行われない回も含めません。ここでは記録した当選と非当選の件数を比較できます。</p>'),
-      cardPage
+      ()=>{
+        cardContext=ctx;
+        const anchor='<textarea id="tpl" readonly></textarea>';
+        const option='<label class="basilisk-nana-option" for="basilisk4-nana-roles"><input type="checkbox" id="basilisk4-nana-roles" '+(includeRoles?'checked':'')+'>小役の回数も入れる</label>';
+        return cardPage().replace(anchor,option+anchor);
+      }
     ];
   };
   c.nanaCollab=true;
@@ -366,7 +384,7 @@
     '■小役カウンター',
     '通常 巻物/強ﾍﾞﾙ→CZ',
     '通常 ﾁｬﾝｽﾍﾞﾙ/巻物/弱ﾁｪ/強ﾁｪ/強ﾍﾞﾙ→AT',
-    ...roles.map(([id,label])=>label+'▶︎ '+count(s,'nanaRole',id)+'回'),
+    ...(includeRoles?roles.map(([id,label])=>label+'▶︎ '+count(s,'nanaRole',id)+'回'):[]),
     '','-','','■CZ当選率',
     '通常巻物　▶︎ '+rate(s,'nanaCz','normalScroll')+' ・通常強ﾍﾞﾙ   ▶︎ '+rate(s,'nanaCz','normalBell'),
     '高確A巻物▶︎ '+rate(s,'nanaCz','aScroll')+' ・高確A強ﾍﾞﾙ▶︎ '+rate(s,'nanaCz','aBell'),'',
@@ -381,6 +399,8 @@
     '高確 強ﾚｱ▶︎ '+rate(s,'nanaBt','highStrong'),
     '↪︎CZ.AT同時当選あり(CZが先)','','■AT終了画面',
     ...['駿府城　','朧　　　','弦之介　','鷹(赤枠) ','弦之介.朧'].map((label,i)=>label+'▶︎ '+count(s,'nanaEnd',end[i][0])+'回'),
+    ...plateLine(s),
     '', 'by slot-tools.jp',nanaCreditText?.('text')||'ﾃﾝﾌﾟﾚ:鈴白なな様 @nana_szsr','解析出典:ちょんぼりすた様'
   ].join('\n');
+})();
 })();

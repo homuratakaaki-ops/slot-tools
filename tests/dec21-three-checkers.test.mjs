@@ -11,12 +11,14 @@ const expected={
 };
 function env(id){
  const input={value:'',setAttribute(k,v){this[k]=v;}},warning={textContent:''};
- const window={};
- vm.runInNewContext(read('checker-data/'+id+'-test.js'),{window,document:{getElementById:id=>id==='gameLogWarning'?warning:input}});
+ const prefs=new Map(),textField={value:''};
+ let onChange;
+ const window={localStorage:{getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v)},addEventListener:(type,fn)=>{if(type==='change')onChange=fn;}};
+ vm.runInNewContext(read('checker-data/'+id+'-test.js'),{window,document:{getElementById:id=>id==='gameLogWarning'?warning:id==='tpl'?textField:input}});
  const c=window.CheckerConfigs[id+'Test'];
  const ctx={S:structuredClone(c.defaults),mode:1,crow:(path,label,note,hot)=>[path,label,note,hot].join('|')};
  const pages=()=>c.pages(ctx,()=>'<card/>').map(p=>p());
- return {c,ctx,input,warning,pages};
+ return {c,ctx,input,warning,pages,prefs,textField,toggleRoles:checked=>{pages();onChange({target:{id:'basilisk4-nana-roles',checked}});}};
 }
 for(const id of ids){
  test(id+' 参照表の全数値と設定行',()=>{
@@ -32,7 +34,7 @@ for(const id of ids){
   assert.equal(c.uiV2,true);assert.equal(pages().length,4);
   assert.match(h,/content="noindex,nofollow"/);assert.match(g,/content="noindex,nofollow"/);
   assert.doesNotMatch(h+g,/googletagmanager|adsbygoogle|rel="canonical"/);
-  assert.match(h,new RegExp(id+'-test.js\\?v='+(id==='basilisk4'?'20261220-nana1':'20261219-test2')));
+  assert.match(h,new RegExp(id+'-test.js\\?v='+(id==='basilisk4'?'20261220-nana2':'20261219-test2')));
   assert.match(h,new RegExp(id+'-test-guide.html'));
   assert.match(g,new RegExp(id+'-test-checker.html'));
   assert.doesNotMatch(pages()[0],/1\/\d/);assert.doesNotMatch(c.template({S:c.defaults}),/1\/\d/);
@@ -143,7 +145,7 @@ test('バジリスクⅣ：ナナちゃん形式・当選と非当選の分母�
  ctx.S.nanaCz.unknown=4;ctx.S.nanaBt.normalWeakHit=1;ctx.S.nanaBt.highWeakMiss=3;
  ctx.S.cz.kaigan=2;ctx.S.cz.hagen=3;ctx.S.nanaEnd.hawk=5;
  const out=c.template(ctx);
- assert.match(out,/通常巻物　▶︎ 1\/3/);assert.match(out,/巻物▶︎ 7回/);
+ assert.match(out,/通常巻物　▶︎ 1\/3/);assert.doesNotMatch(out,/巻物▶︎ 7回/);
  assert.match(out,/謎当たり▶︎ 4回/);assert.match(out,/通常 弱ﾚｱ▶︎ 1\/1/);assert.match(out,/高確 弱ﾚｱ▶︎ 0\/3/);
  assert.match(out,/開眼ﾁｬﾚﾝｼﾞ▶︎ 2回/);assert.match(out,/破幻ﾁｬﾚﾝｼﾞ▶︎ 3回/);assert.match(out,/鷹\(赤枠\) ▶︎ 5回/);
  assert.match(pages()[0],/通常CZ 5回.*新規BT 0回/);
@@ -153,4 +155,27 @@ test('バジリスクⅣ：ナナちゃん形式・当選と非当選の分母�
  const legacy=c.normalizeState({cz:{kaigan:9},gameLog:[12],normalPlays:100,img:'example',iconChoice:'default'});
  assert.equal(legacy.cz.kaigan,9);assert.equal(legacy.normalPlays,100);assert.equal(legacy.img,'example');assert.equal(legacy.iconChoice,'default');
  assert.equal(legacy.nanaCz.normalScrollHit,0);
+});
+
+test('バジリスクⅣ：小役の任意出力・初期原文・プレートの表示条件',()=>{
+ const {ctx,c,pages,prefs,textField,toggleRoles}=env('basilisk4');
+ assert.equal(c.template(ctx)+'\n',read('tests/fixtures/basilisk4-nana-default.txt'));
+ assert.match(pages()[3],/<card\/>/);
+ assert.doesNotMatch(c.template(ctx),/■ユニバプレート/);
+ ctx.S.nanaRole.scroll=7;
+ const before=structuredClone(ctx.S), detail=JSON.stringify(c.card.detail(ctx));
+ toggleRoles(true);
+ assert.match(textField.value,/通常 .*→AT\nチャンスベル▶︎ 0回\n巻物▶︎ 7回\n弱チェリー▶︎ 0回\n強チェリー▶︎ 0回\n強ベル▶︎ 0回\n\n-/);
+ assert.deepEqual(ctx.S,before);assert.equal(JSON.stringify(c.card.detail(ctx)),detail);
+ assert.deepEqual([...prefs.values()],['1']);
+ ctx.S=structuredClone(c.defaults); // 共通エンジンによる記録リセット相当
+ assert.match(c.template(ctx),/巻物▶︎ 0回/);
+ ctx.S=before; // 記録のみ復元
+ assert.match(c.template(ctx),/巻物▶︎ 7回/);
+ toggleRoles(false);assert.doesNotMatch(textField.value,/巻物▶︎ 7回/);
+ ctx.S.plate.gold=1;ctx.S.plate.copper=2;
+ assert.match(c.template(ctx),/弦之介.朧▶︎ 0回\n\n■ユニバプレート▶︎ 金×1・銅×2（設定4以上濃厚）\n\nby slot-tools.jp/);
+ ctx.S.plate.rainbow=1;
+ assert.match(c.template(ctx),/■ユニバプレート▶︎ レインボー×1・金×1・銅×2（設定6濃厚）/);
+ assert.equal(c.template(ctx).match(/■ユニバプレート/g).length,1);
 });

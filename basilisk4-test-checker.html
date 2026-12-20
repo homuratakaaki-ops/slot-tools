@@ -49,6 +49,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
 .credit{margin-top:4px;padding:12px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted);line-height:1.7;text-align:center}.credit a{color:var(--cyan);font-weight:700;text-decoration:none}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--pink);color:#fff;font-size:12px;font-weight:700;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99;box-shadow:0 0 18px rgba(255,61,143,.6)}.toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.basilisk-nana-option{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;cursor:pointer}.basilisk-nana-option input{inline-size:18px;block-size:18px;flex:none;accent-color:var(--pink)}
 </style>
 </head>
 <body>
@@ -57,7 +58,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
 <nav id="nav"><button data-p="0" class="on">入力</button><button data-p="1">示唆</button><button data-p="2">参照</button><button data-p="3">カード</button></nav>
 <div class="toast" id="toast"></div>
 <script src="checker-engine.js?v=20261102-orphan"></script>
-<script src="checker-data/basilisk4-test.js?v=20261220-nana1"></script>
+<script src="checker-data/basilisk4-test.js?v=20261220-nana2"></script>
 <script>CheckerEngine.mount(CheckerConfigs.basilisk4Test);</script>
 </body>
 </html>

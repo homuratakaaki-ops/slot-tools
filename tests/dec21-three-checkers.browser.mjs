@@ -139,6 +139,30 @@ try{
   assert.match(await run('return d.getElementById("tpl").value;'),id==='basilisk4'?/高確Ｂ巻物.強ﾍﾞﾙ▶︎ 1\/2/:/記録した通常G 235G/);
   assert.ok(await run('return !!d.getElementById("cpBtn")&&!!d.getElementById("cpPlainBtn");').catch(()=>false) || await run('return [...d.querySelectorAll("#main button")].some(b=>b.textContent.includes("収支帳"));'));
   pass(id+' 通常・詳細カード／コピー');
+  if(id==='basilisk4'){
+   const box='#basilisk4-nana-roles', tpl=()=>run('return d.getElementById("tpl").value;');
+   const checked=()=>run('return d.getElementById("basilisk4-nana-roles").checked;');
+   assert.equal(await checked(),false);
+   assert.doesNotMatch(await tpl(),/巻物▶︎ 1回/);
+   assert.match(await tpl(),/■ユニバプレート▶︎ レインボー×1・花火柄×1・金×1・銀×1・銅×1（設定6濃厚）/);
+   const before=await state();
+   await click(box);assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 1回/);
+   assert.deepEqual(await state(),before);
+   await run('d.getElementById("basilisk4-nana-roles").closest("label").scrollIntoView();');
+   await shot('basilisk4-nana-checkbox-390');
+   await load(id,390);await tab(3);assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 1回/);
+   await tab(0);await click('#modeBtn');await plus('nanaRole.scroll');await click('#modeBtn');
+   await tab(3);assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 0回/);
+   await click('#undoBtn');assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 1回/);
+   await tab(0);await click('#dataOps summary');await click('#resetBtn');await click('#resetBtn');
+   await tab(3);assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 0回/);
+   assert.doesNotMatch(await tpl(),/■ユニバプレート/);
+   await click('#undoBtn');assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 1回/);
+   await click(box);await load(id,390);await tab(3);assert.equal(await checked(),false);
+   assert.doesNotMatch(await tpl(),/巻物▶︎ 1回/);
+   await run('localStorage.removeItem("basilisk4-checker-v1-test-bak");');
+   pass(id+' 小役チェック保持・取消・減算・リセット・プレート条件');
+  }
   for(const width of [320,360,390,412]){
    await load(id,width);
    for(const p of [0,1,2,3]){await tab(p);await layout(width,id+' tab '+p);if(width===390)await shot(id+'-tab'+p);}
