@@ -548,7 +548,7 @@ button.sess.n-select-card[aria-pressed=true]:before{content:"✓";background:var
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI NOTE-SELECT-1219c</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI REC-B4-1220</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -644,7 +644,7 @@ button.sess.n-select-card[aria-pressed=true]:before{content:"✓";background:var
 <div class="toast" id="toast"></div>
 
 <script src="../../js/rec-store.js?v=20261031"></script>
-<script src="../../js/machine-master.js?v=20261212b"></script>
+<script src="../../js/machine-master.js?v=20261220b4"></script>
 <script src="../../js/play-stats.js?v=20261204"></script>
 <script src="../../js/defs/tokyoghoul.js?v=20261204"></script>
 <script src="../../js/defs/zegapain.js?v=20261209c"></script>
@@ -903,6 +903,29 @@ const MACHINES={
 ,tokyoghoul:window.SlotToolsDefs?.tokyoghoul
 ,banchobd:window.SlotToolsDefs?.banchobd
   ,zegapain:window.SlotToolsDefs?.zegapain
+  ,basilisk4:{
+    name:"バジリスクⅣ",parallel:[],tagList:[],lcdG:true,setupEditable:true,recordToG:true,exportStructured:true,noteSeparate:true,
+    counter3:{label:"開眼スルー",reset:"at"},rareCounts:"never",lcdRestart:0,
+    setup:[
+      {key:"seatState",label:"リセット状況",type:"select",optional:true,options:["morning","reset","carry","unknown"],optionLabels:{morning:"朝一",reset:"リセット",carry:"据え置き",unknown:"不明"}},
+      {key:"c3",label:"開眼スルー回数",type:"num",optional:true},
+      {key:"prevCeiling",label:"前回天井",type:"select",optional:true,options:["yes","no","unknown"],optionLabels:{yes:"あり",no:"なし",unknown:"不明"}},
+      {key:"prevSets",label:"前回BTセット数",type:"num",optional:true}
+    ],
+    rares:["巻物","弱チェリー","強チェリー","強ベル","チャンス目","特殊リプレイ","その他"].map((label,i)=>({key:"b4r"+i,label})),
+    hits:[{label:"開眼チャレンジ",kind:"cz"},{label:"破幻チャレンジ",kind:"cz"},{label:"BT",kind:"at",askGOnEnd:false}],
+    grids:{normal:[["b:共通🔔","b:レア役","b:当選"],["b:前兆ステージ","b:示唆","memo"]],
+      cz:[["b:成功","b:失敗","memo"]],at:[["b:セット継続","b:ボーナス"],["b:エンディング","memo"],["b:BT終了"]]},
+    zenchou:{stages:["前兆ステージ"],stageIndex:[],endLabel:"前兆終了",outGroups:[]},
+    atEnd:{credit:true,groups:[],numsBefore:[{key:"endG",label:"BT終了ゲーム数"},{key:"gain",label:"獲得枚数"},{key:"sets",label:"セット数"}]},
+    ext:{decorate(ev,c){
+      if(ev.type==="hitEnd"&&ev.hit==="BT"){
+        if(ev.endG!=null)ev.text+="　終了 "+ev.endG+"G";
+        if(ev.gain!=null)ev.text+="　獲得 "+ev.gain+"枚";
+        if(ev.sets!=null)ev.text+="　"+ev.sets+"セット";
+      }
+    }}
+  }
   ,vivy:{
     name:"ViVY",
     vivy:true,
@@ -1134,6 +1157,7 @@ function validSessionShape(c){
 }
 // 取り込み時の判定：中身の型まで厳しく（外から来るデータは信用しない）
 function validSession(c){
+  if(c?.machineId==="basilisk4"&&(!Array.isArray(c.events)||!c.events.every(e=>e&&["gain","sets","endG"].every(k=>e[k]==null||(Number.isSafeInteger(e[k])&&e[k]>=0)))))return false;
   if(c?.machineId==="banchobd"&&((c.bPt!=null&&(!Number.isSafeInteger(c.bPt)||c.bPt<0))||(c.bUpper!==undefined&&typeof c.bUpper!=="boolean")))return false;
   if(c&&Object.hasOwn(c,"cond")&&!condOk(c.cond))return false;
   if(!validSessionShape(c))return false;
@@ -2124,7 +2148,7 @@ function renderBadges(){
   Object.keys(c.tags||{}).forEach(k=>{const tg=mk("div","badge",k);tg.style.color="var(--accent)";tg.style.borderColor="var(--accent2)";tg.addEventListener("click",()=>{if(confirm("タグ「"+k+"」を消しますか？")){mark();delete c.tags[k];push("tagClear","タグ解除："+k)}});b.append(tg)});
   if(c.nextMark)b.append(mk("div","badge",c.nextMark));
   if(c.returnHit){const rt=mk("div","badge",c.returnHit.label+"に戻る");rt.style.color="var(--dim)";b.append(rt)}
-  if(c.hit&&!d.vivy){const h=mk("div","badge hit",c.hit.label+" 終了");h.addEventListener("click",hitEnd);b.append(h)}
+  if(c.hit&&!d.vivy&&d!==MACHINES.basilisk4){const h=mk("div","badge hit",c.hit.label+" 終了");h.addEventListener("click",hitEnd);b.append(h)}
   (d.rareBadges||[]).forEach(k=>{const r=d.rares.find(x=>x.key===k);const v=c.rare[k];if(!r||!v)return;const rb=mk("div","badge",r.label+" "+(v.n||0));rb.style.color="var(--lcd)";rb.addEventListener("click",()=>editRareCount(r));b.append(rb)});
   if(c.melonLeft!=null){const ml=mk("div","badge",(c.melonLeft>0?"🍉残り"+c.melonLeft+(c.melonApprox?"以下":""):"🍉規定到達"));ml.style.color="var(--lcd)";ml.addEventListener("click",()=>openMelonLeft());b.append(ml)}
   if(c.rewardHint){const rh=mk("div","badge","次回 "+c.rewardHint);rh.style.color="var(--pur)";b.append(rh)}
@@ -2142,6 +2166,13 @@ function renderCounters(){
     if(!stack){stack=mk("div");stack.id="vGStack";stack.style.cssText="flex:1;min-width:0;display:flex;flex-direction:column";row.prepend(stack);stack.append(real,lcd);pt=mk("button","cnt");pt.id="vPtButton";pt.append(mk("span","","pt"),mk("b"));pt.addEventListener("click",()=>askNum("pt",S.cur.vPt,v=>{if(!Number.isSafeInteger(v)||v<0){toast("ptは0以上の整数で入れてください");return}mark();const prevPt=S.cur.vPt;S.cur.vPt=v;push("pt","pt "+(prevPt??"—")+"→"+v,{prevPt})}));row.insertBefore(pt,cycle)}
     stack.style.display=c.mode==="at"?"flex":"contents";lcd.style.borderTop=c.mode==="at"?"":"0";real.classList.toggle("hide",c.mode!=="at");real.querySelector("span").textContent="データカウンタ";pt.querySelector("b").textContent=c.vPt??"—";
   }else if(stack){lcd.style.borderTop="";real.classList.remove("hide");row.prepend(real,lcd);stack.remove();pt.remove();real.querySelector("span").textContent="実G"}
+  el("b4Chance")?.remove();
+  if(d===MACHINES.basilisk4&&c.mode==="normal"){
+    real.classList.add("hide");
+    const chance=mk("div","cnt");chance.id="b4Chance";
+    chance.append(mk("span","","チャンス目"),mk("b","",String(c.events.filter(e=>e.role==="チャンス目").length)));
+    row.append(chance);
+  }else if(!d.vivy)real.classList.remove("hide");
   const stepRow=el("bStepUndo").parentElement;
   stepRow.classList.toggle("hide",!!d.vivy&&c.mode==="at");
   let vPlus=el("vPtSteps");
@@ -2194,9 +2225,53 @@ function renderGrid(){
     w.append(r);
   });
 }
+// バジリスクⅣ。数値の推測はせず、成立・告知・結果を別の時点として残す。
+function b4Button(label,mkb){
+  const c=S.cur,roles=DEF().rares.map(r=>r.label);
+  function record(text,extra={}){
+    const type=label==="示唆"?"extra":label==="レア役"?"rare":label==="共通🔔"?"b4Bell":"b4Bt";
+    closeSheet();mark();push(type,text,{extra:label,...extra});
+  }
+  function choose(title,items,done){
+    sheet(title,b=>b.append(optRow(items,item=>{closeSheet();done(item)},"q2")));
+  }
+  function note(title,done){
+    sheet(title,b=>{
+      const ta=memoInput(b);
+      vivyGo("登録",()=>{const value=ta.value.trim();closeSheet();done(value)});
+    });
+  }
+  function result(voice){
+    const h=c.hit,bt=label==="成功"||h.label==="破幻チャレンジ";
+    mark();
+    if(!bt)c.c3++;
+    c.hit=null;c.mode="normal";
+    push("hitEnd",h.label+" "+label+(voice?"　"+voice:""),{hit:h.label,result:label,sel:{result:label,voice}});
+    if(bt)startHit(hitDef("BT"),h.label+" "+label,{keepOp:true});
+    else {recordNormalToG();save();}
+  }
+  switch(label){
+    case "共通🔔":return mkb(label,"pri",()=>record("共通ベル"));
+    case "レア役":return mkb(label,"pri",()=>choose(label,roles,role=>record(role,{role,rareKey:DEF().rares.find(r=>r.label===role).key,nocount:true})));
+    case "当選":return mkb(label,"hot",()=>choose(label,["開眼チャレンジ","破幻チャレンジ","BT直撃","天井当選","ロングフリーズ","引き戻し"],kind=>{
+      if(kind.endsWith("チャレンジ")||kind==="BT直撃"){
+        choose(kind+"・当選契機",[...roles,"不明"],role=>startHit(hitDef(kind==="BT直撃"?"BT":kind),kind==="BT直撃"?kind+"・"+role:role));
+      }else startHit(hitDef("BT"),kind);
+    }));
+    case "前兆ステージ":return mkb(zenIdx()<0?label:"前兆終了","",()=>{if(zenIdx()<0)enterZen(0);else zenchouCut()});
+    case "示唆":return mkb(label,"",()=>note("示唆",value=>{if(value)record("示唆　"+value,{sel:{label:value}})}));
+    case "成功":case "失敗":return mkb(label,label==="成功"?"pri":"hot",()=>{
+      if(label==="失敗"&&c.hit.label==="開眼チャレンジ")note("開眼失敗・ボイス（任意）",result);
+      else result("");
+    });
+    case "BT終了":return mkb(label,"hot",atEndSheet);
+    default:return mkb(label,"",()=>record(label));
+  }
+}
 function makeGridButton(spec){
   const c=S.cur,d=DEF();
   const mkb=(label,cls,fn)=>{const b=mk("button",cls||"",label);b.addEventListener("click",fn);return b};
+  if(d===MACHINES.basilisk4&&spec.startsWith("b:"))return b4Button(spec.slice(2),mkb);
   if(d.vivy&&spec.startsWith("v:"))return vivyButton(spec.slice(2),mkb);
   if(d.vivy&&spec==="stage"&&zenIdx()===0)return mkb(vivyDisplay("前兆 発展せず"),"",zenchouCut);
   if(d.ext&&spec.startsWith("x:"))return d.ext.button?.(spec.slice(2),mkb,RecAPI)??null;
@@ -2407,7 +2482,7 @@ document.querySelectorAll("[data-cnt]").forEach(b=>b.addEventListener("click",()
   v=Math.max(0,v);
   if(DEF().ext?.onCounterEdit?.(k,v,RecAPI))return;
   if(k==="realG"&&DEF().lcdG){editRealWithLcd(v);return}
-  if(DEF().vivy&&k==="lcdG"&&S.cur.mode!=="at"){const c=S.cur;c._steps.push({multi:[{k:"realG",prev:c.realG},{k:"lcdG",prev:c.lcdG}]});c.realG=Math.max(0,c.realG+v-c.lcdG);c.lcdG=v;save();render();checkAutoStage();return}
+  if((DEF().vivy||DEF()===MACHINES.basilisk4)&&k==="lcdG"&&S.cur.mode!=="at"){const c=S.cur;c._steps.push({multi:[{k:"realG",prev:c.realG},{k:"lcdG",prev:c.lcdG}]});c.realG=Math.max(0,c.realG+v-c.lcdG);c.lcdG=v;save();render();checkAutoStage();return}
   if(k==="realG"||k==="lcdG")S.cur._steps.push({k,prev:S.cur[k]});
   S.cur[k]=v;save();render();checkAutoStage()})}));
 document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",e=>{const item=DEF().ext?.onStep?.(+b.dataset.step,RecAPI);if(item){e.stopImmediatePropagation();S.cur._steps.push(item);save();renderCounters()}},true));
@@ -2687,6 +2762,7 @@ function applyMedal(F){
 }
 function applyG(F){const c=S.cur;let r=int(F.realG.value),l=int(F.lcdG.value);if(badNum(r))r=null;if(badNum(l))l=null;c.realG=r==null?0:Math.max(0,r);c.lcdG=l==null?0:Math.max(0,l);c._steps=[]}
 function hitEnd(){
+  if(DEF()===MACHINES.basilisk4&&S.cur.mode==="cz"){toast("成功・失敗を選んでください");return}
   const c=S.cur,h=c.hit;if(!h)return;
   const def=curHitDef();
   if(h.kind==="cz"){czEndSheet();return}
@@ -4289,7 +4365,7 @@ function historyRow(ev,d,full){
     hitStart:["当選","#ffd277"],atStart:["AT","#ffd277"],hitEnd:["終了","#f2bd76"],
     hitResume:["復帰","#95decb"],revive:["復活","#95decb"],zenchou:["前兆","#91ccff"],
     zenchouEnd:["前兆結果","#accce4"],rare:["レア役","#ffa398"],lcdAdd:["加算","#93dbab"],
-    extra:["示唆","#dbb2ff"],money:["お金","#88dfba"],medal:["枚数","#88dfba"],follow:["収支","#88dfba"],memo:["メモ","#cdc4af"]
+    b4Bell:["小役","#ffd277"],b4Bt:["BT","#95decb"],extra:["示唆","#dbb2ff"],money:["お金","#88dfba"],medal:["枚数","#88dfba"],follow:["収支","#88dfba"],memo:["メモ","#cdc4af"]
   };
   const kind=colors[ev.type]||(LOG_KIND["レア役"](ev)?["レア役","#ffa398"]:LOG_KIND["示唆"](ev)?["示唆","#dbb2ff"]:null);
   if(["hitStart","atStart"].includes(ev.type))row.classList.add("won");

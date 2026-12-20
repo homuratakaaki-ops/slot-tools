@@ -1,0 +1,59 @@
+// Run from repo root with Playwright and optional CHROME_PATH.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const url=pathToFileURL('tools/rec/index.html').href;
+async function test(browser,width){
+ const p=await browser.newPage({viewport:{width,height:780}});
+ p.setDefaultTimeout(2500);
+ const errors=[];
+ p.on('pageerror',e=>{errors.push(e);console.error(e)});
+ p.on('dialog',d=>d.accept());
+ const cur=()=>p.evaluate(()=>JSON.parse(localStorage['slot-tools-rec']).cur);
+ const tap=async (...items)=>{
+   for(const name of items){
+     const b=name.startsWith('#')?p.locator(name):p.getByRole('button',{name,exact:true});
+     await b.click();
+   }
+ };
+ await p.goto(url);
+ await p.locator('#stMachine').fill('バジ4');
+ await tap('#stCandidates button','朝一','#stStart','+10','共通🔔','レア役','チャンス目');
+ assert.equal((await cur()).setup.seatState,'morning');
+ assert.equal(await p.innerText('#b4Chance b'),'1');
+ assert.match(await p.innerText('#scMain'),/チャンス目/);
+ await tap('#bUndo');
+ assert.equal((await cur()).events.at(-1).text,'共通ベル');
+ assert.equal(await p.innerText('#b4Chance b'),'0');
+ await tap('前兆ステージ','前兆終了','当選','開眼チャレンジ','巻物','失敗','登録');
+ assert.equal((await cur()).c3,1);
+ await tap('当選','破幻チャレンジ','不明','失敗');
+ assert.equal((await cur()).mode,'at');
+ await p.reload();await tap('#bUndo');
+ assert.equal((await cur()).hit.label,'破幻チャレンジ');
+ await tap('成功','セット継続','ボーナス','エンディング','BT終了');
+ const fields=p.locator('#sheet input.num');
+ for(const [i,v] of ['123','450','3','21'].entries())await fields.nth(i).fill(v);
+ await tap('終了する');
+ await p.reload(); await p.waitForSelector('#b4Chance');
+ const c=await cur();
+ assert.equal(c.mode,'normal');assert.equal(c.c3,0);assert.equal(c.lcdG,0);
+ assert.equal(c.money.credit,21);
+ assert.equal(c.events.findLast(e=>e.type==='hitEnd').gain,450);
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await tap('当選','引き戻し','#bUndo','当選','BT直撃','強チェリー','#bUndo','当選','開眼チャレンジ','不明','成功');
+ assert.equal((await cur()).mode,'at');
+ await tap('BT終了','終了する','実戦メニュー','#umFinish');
+ await p.locator('#sheet input.num').first().fill('71');
+ await tap('終了する');
+ await p.waitForSelector('#scNote');
+ await p.reload();
+ await p.getByText('バジリスクⅣ',{exact:false}).first().waitFor();
+ assert.equal(await cur(),null);
+ assert.deepEqual(errors,[]);
+ await p.close();console.log(width,'OK');
+}
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH});
+ try{for(const w of [320,360,390,1280])await test(b,w)}finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
