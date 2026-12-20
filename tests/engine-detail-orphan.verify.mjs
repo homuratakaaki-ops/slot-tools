@@ -66,7 +66,7 @@ check('Nene garo repro: ほか 12項目 and 牙狼 ×4 (29%) same as main',()=>{
 let seed=20261102;const rand=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
 function fill(o,p,max){for(const [k,v] of Object.entries(o)){if(typeof v==='number')o[k]=rand()<p?1+Math.floor(rand()*max):0;else if(v&&typeof v==='object'&&!Array.isArray(v))fill(v,p,max);}}
 const stats={machines:0,records:0,same:0,orphan:0,omitted:0,reduced:{}};
-check('39 machines x random records: no-orphan identical to main / orphan fixed, ≤40, only fewer items',()=>{
+check('41 machines x random records: no-orphan identical to main / orphan fixed, ≤40, only fewer items',()=>{
   for(const [id,c] of configs){
     stats.machines++;
     const samples=[];for(const p of [0.2,0.5,0.8,1])for(let i=0;i<60;i++){const S=clone(c.defaults);fill(S,p,[1,5,50][i%3]);if(Array.isArray(S.gameLog)&&rand()<0.5)S.gameLog=[300,500];samples.push(S);}
@@ -85,7 +85,7 @@ check('39 machines x random records: no-orphan identical to main / orphan fixed,
     }
   }
   // 番長番付簡易型の追加分も共通描画の総なめ対象に含める。
-  assert.equal(stats.machines,40);
+  assert.equal(stats.machines,41);
 });
 console.log('STATS '+JSON.stringify(stats));
 check('all root HTML changes are exactly the engine query',()=>{
@@ -99,7 +99,7 @@ check('all root HTML changes are exactly the engine query',()=>{
     if(file.endsWith('-test-checker.html')){assert.ok(now.includes('checker-engine.js?v=20261102-orphan'),file);count++;continue;}
     // 番長番付と12/7新台3機種の正式URLはエンジン移行時の旧ツリーに存在しない。専用E2Eとは別に共通エンジンの参照版を固定。
     // 簡易型も旧ツリーに存在しないため、共通エンジンの参照版を固定する。
-    if(['banchobd-simple-checker.html','banchobd-checker.html','zegapainetr-checker.html','assaultlily-checker.html','twin2-checker.html'].includes(file)){assert.ok(now.includes('checker-engine.js?v=20261102-orphan'),file);count++;continue;}
+    if(['basilisk4-checker.html','banchobd-simple-checker.html','banchobd-checker.html','zegapainetr-checker.html','assaultlily-checker.html','twin2-checker.html'].includes(file)){assert.ok(now.includes('checker-engine.js?v=20261102-orphan'),file);count++;continue;}
     let base=git('show','d279952:'+file);
     if(file==='godzieva2-checker.html')base=base.replace('checker-data/godzieva2.js?v=20261101-nana4','checker-data/godzieva2.js?v=20261102-nana5');
     if(file==='garei-zero-re-checker.html')base=base.replace('checker-data/garei_zero_re.js?v=20261014','checker-data/garei_zero_re.js?v=20261127');
