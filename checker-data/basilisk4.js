@@ -499,6 +499,7 @@
   const status=e=>(e.r<2?'CZ '+words[e.c]+'　':'')+'BT '+words[e.b];
   const czNames={kaigan:'開眼チャレンジ',hagen:'破幻チャレンジ'};
   const entry=e=>e?.czEntry&&Object.hasOwn(czNames,e.czEntry.type)&&['add','link'].includes(e.czEntry.source)?e.czEntry:null;
+  const clearCzOnMiss=(old,next)=>old.c==='H'&&next.c==='M'&&!!entry(old);
   const countLabel=s=>'開眼 '+s.cz.kaigan+'回 ／ 破幻 '+s.cz.hagen+'回';
   const needsEntry=e=>e.r<2&&e.c==='H'&&!entry(e);
   c.baziTrialModelNeedsEntry=needsEntry;
@@ -534,11 +535,13 @@
     if(payload.kind==='edit'){
       if(i<0||!validEvent(payload.event)||payload.event.id!==payload.id)return false;
       const e={...payload.event,c:payload.event.r<2?payload.event.c:'x'};
-      const old=entry(a[i]), next=entry(e);
+      const old=entry(a[i]), clear=clearCzOnMiss(a[i],e);
+      if(clear)delete e.czEntry;
+      const next=entry(e);
       if(e.czEntry!=null&&!next)return false;
       if(updateEntry(s,old,next,e.id))return false;
       s.baziEvents=a.map(x=>x.id===e.id?e:x);
-      return title(e)+' を更新'+(old||next?'（'+countLabel(s)+'）':'');
+      return title(e)+(clear?(old.source==='add'?'：非当選に変更し、履歴から追加した回数も修正しました':'：非当選に変更し、ひも付けを解除しました。直接入力の回数は変更していません'):' を更新')+(old||next?'（'+countLabel(s)+'）':'');
     }
     if(payload.kind==='delete'){
       if(i<0||updateEntry(s,entry(a[i]),null,payload.id))return false;
@@ -637,19 +640,21 @@
     function edit(id,jumpToCz=false){
       const original=a.find(x=>x.id===id);if(!original)return;const x={...original};let arm=false;let error='';
       function draw(){
+        const autoClear=clearCzOnMiss(original,x);
+        const notice=autoClear?'<p role="status">'+(entry(original).source==='add'?'保存すると、履歴から追加した開眼・破幻の回数も修正します。':'保存するとひも付けだけを外します。直接入力の回数は変わりません。')+'</p>':'';
         const choices=(k,t)=>'<p>'+t+'</p>'+row(Object.keys(words).map(v=>btn(words[v],k+v,x[k]===v?'on':'')));
         dlg.innerHTML='<div class="b4-tile"><b>'+title(x)+'</b>'+btn('閉じる','close')+'</div><label class="b4-at">成立ゲーム数 <input id="b4atG" inputmode="numeric" maxlength="6" placeholder="未入力" value="'+(x.g??'')+'"> G</label><p>引いたときの状態</p>'+row(states.map((t,j)=>btn(t,'p'+j,x.p===j?'on':'')))+'<p>成立役</p>'+row(names.map((t,j)=>btn(t,'r'+j,x.r===j?'on':'')))+(x.r<2?choices('c','CZ'):'')+choices('b','BT直撃')+'<fieldset class="b4-cz-entry"><legend>開眼・破幻の記録</legend><p>'+countLabel(S)+'</p>'+row([
           btn('なし','czClear',!entry(x)?'on':''),
           ...Object.entries(czNames).map(([k,t])=>btn(t,'czType'+k,entry(x)?.type===k?'on':''))])+
           (entry(x)?row([btn('新しく1回追加','czSourceadd',entry(x).source==='add'?'on':''),btn('記録済みをひも付け','czSourcelink',entry(x).source==='link'?'on':'')]):'')+
-          '<small>記録済みのCZをひも付けても回数は増えません。CZ当選率の結果は上で別に指定します。</small><p role="alert" class="b4-cz-error">'+error+'</p></fieldset><p>未確認・対象外・契機不明・状態不明は該当の分母から除外。CZ経由のBTは直撃に含めません。</p>'+row([btn('この役を選択','select'),btn('変更を保存','save','on')])+row([btn(arm?'本当にこの記録を取り消す？':'この記録を取消','delete','unclear')]);
+          '<small>記録済みのCZをひも付けても回数は増えません。CZ当選率の結果は上で別に指定します。</small><p role="alert" class="b4-cz-error">'+error+'</p>'+notice+'</fieldset><p>未確認・対象外・契機不明・状態不明は該当の分母から除外。CZ経由のBTは直撃に含めません。</p>'+row([btn('この役を選択','select'),btn('変更を保存','save','on')])+row([btn(arm?'本当にこの記録を取り消す？':'この記録を取消','delete','unclear')]);
       }
       draw();show();
       if(jumpToCz)dlg.querySelector('.b4-cz-entry')?.scrollIntoView({block:'center'});
       dlg.onclick=ev=>{const f=ev.target.closest('button')?.dataset.b4;if(!f)return;const field=dlg.querySelector('#b4atG'),raw=field.value.trim();if(raw&&readG(raw)===null){field.setAttribute('aria-invalid','true');return;}x.g=readG(raw);
         if(f==='close')dlg.close();
         else if(f==='save'){
-          error=updateEntry({...S},entry(original),entry(x),id)||'';
+          error=updateEntry({...S},entry(original),clearCzOnMiss(original,x)?null:entry(x),id)||'';
           if(error){draw();return;}
           dlg.close();run({kind:'edit',id,event:x});
         }
