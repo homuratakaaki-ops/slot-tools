@@ -18,14 +18,19 @@ async function test(browser,width){
  };
  await p.goto(url);
  await p.locator('#stMachine').fill('バジ4');
- await tap('#stCandidates button','朝一','#stStart','+10','共通🔔','レア役','チャンス目');
+ await tap('#stCandidates button','朝一','#stStart','+10','共通🔔 0回','レア役','チャンス目');
  assert.equal((await cur()).setup.seatState,'morning');
  assert.equal(await p.innerText('#b4Chance b'),'1');
  assert.match(await p.innerText('#scMain'),/チャンス目/);
  await tap('#bUndo');
  assert.equal((await cur()).events.at(-1).text,'共通ベル');
  assert.equal(await p.innerText('#b4Chance b'),'0');
- await tap('レア役');
+ await tap('共通🔔 1回','示唆','鷹の眼');
+ await p.locator('#shBody button').filter({hasText:'鷹の眼が点滅'}).click();
+ await tap('示唆');
+ await p.locator('#shBody button').filter({hasText:'ベル2ハズレ目'}).click();
+ assert.match((await cur()).events.at(-1).text,/ベル2.*出現頻度/);
+ await tap('共通🔔 2回','レア役');
  const roles=await p.locator('#shBody button').evaluateAll(bs=>bs.slice(0,6).map(b=>[b.innerText,b.offsetTop,b.offsetLeft,b.style.background]));
  assert.deepEqual(roles.map(r=>r[0]),['巻物','弱チェリー','チャンス目','強チェリー','特殊リプレイ','強ベル']);
  assert.equal(roles[0][1],roles[2][1]);assert.equal(roles[3][1],roles[5][1]);
@@ -41,6 +46,9 @@ async function test(browser,width){
  }
  await p.reload();await tap('#bUndo');
  assert.equal((await cur()).events.at(-1).extra,'鷹の眼');
+ await tap('共通🔔 0回','#bUndo','#bUndo');
+ await p.reload();
+ await tap('共通🔔 3回');
  await tap('当選','開眼チャレンジ','強ベル','失敗');
  await p.locator('#shBody button').filter({hasText:'毒消し'}).click();
  assert.equal((await cur()).events.at(-1).sel.voice,'毒消しをお持ちいたしましょうか');
@@ -63,6 +71,7 @@ async function test(browser,width){
  const c=await cur();
  assert.equal(c.mode,'normal');assert.equal(c.c3,0);assert.equal(c.lcdG,0);
  assert.equal(c.money.credit,21);
+ await p.getByRole('button',{name:'共通🔔 4回',exact:true}).waitFor();
  assert.equal(c.events.findLast(e=>e.type==='hitEnd').gain,450);
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await tap('当選','引き戻し');await p.getByText('4セット目',{exact:true}).waitFor();await tap('#bUndo','当選','BT直撃','強チェリー','#bUndo','当選','開眼チャレンジ','不明','成功');
