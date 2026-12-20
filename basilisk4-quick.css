@@ -1,0 +1,50 @@
+body{max-width:540px;margin:auto;background:#0e1019;--panel:#191d2b;--panel2:#23283c;--line:#34394f;--cyan:#73ead8;--pink:#ff799d;--muted:#b2b8cf}
+header{background:#151927;padding:8px 12px}.hd-title small{color:var(--cyan)}.feed{font-size:12px}button,summary{touch-action:manipulation;cursor:pointer}
+#b4pad{flex:none;background:#181c2b;padding:8px 12px 10px;border-top:1px solid #414964;box-shadow:0 -8px 22px #080c1733}
+#b4pad:empty,.b4-quick .jump-nav,.b4-quick .jump-back{display:none!important}
+.b4-quick main{padding:10px 12px;min-height:0}
+.b4-quick .sec{margin:0 0 6px;padding:0 12px;border-radius:13px}
+.b4-quick .sec[open]{padding-bottom:12px}
+.b4-quick summary{display:flex;align-items:center;min-height:46px;font-size:14px;font-weight:bold;gap:6px}
+.b4-quick summary:after{content:'＋';color:#a6b2ce;margin-left:auto}
+.b4-quick details[open]>summary:after{content:'−'}
+.b4-quick summary .sub{margin-left:6px;color:var(--cyan)}
+.b4-tile{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.b4-grid{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:6px}
+#b4pad button,#b4sheet button,.b4-stats button{background:#293046;color:#f6f8ff;border:1px solid #414a65;border-radius:11px;font:bold 14px sans-serif;min-height:46px;padding:3px;min-width:0}
+#b4pad button:active,#b4sheet button:active{transform:scale(.95);background:#486380}
+#b4pad .on,#b4sheet .on{background:#77ead4;color:#102d30;border-color:transparent}
+#b4pad .role{font-size:15px;min-height:54px;background:linear-gradient(145deg,#323b55,#252c42);border-bottom:3px solid #536485}
+#b4pad .role b{font-size:12px;color:var(--cyan);margin-left:4px}
+#b4pad .pick{border:0;background:none;color:#ffd380;text-align:left;flex:1}
+#b4pad .both{color:#ffcc77;border-color:#ad7d40}
+#b4pad .hit{color:#7cf2df}
+#b4pad .small{font-size:12px;padding:4px 10px}
+.b4-stats{display:flex;align-items:center;justify-content:space-around;padding:12px 4px;margin-bottom:9px;background:linear-gradient(115deg,#22384a,#22263f);border:1px solid #34495f;border-radius:15px}
+.b4-stats div{display:grid;font-size:12px;color:#c5d1e6;gap:3px}.b4-stats strong{font-size:23px;color:white;font-variant-numeric:tabular-nums}
+.b4-stats div:last-child strong{color:#ffd380}
+#b4sheet{background:#181e30;color:white;width:min(100%,540px);border:none;border-radius:22px 22px 0 0;margin:auto auto 0;padding:18px 14px calc(18px + env(safe-area-inset-bottom));max-height:85dvh}
+#b4sheet::backdrop{background:#030613af}#b4sheet p,#b4pad p{color:#c2cade;font-size:12px;line-height:1.6;margin:6px 0}
+#b4sheet .log{display:block;width:100%;margin-top:7px;text-align:left;padding:10px}
+#b4sheet .b4-tile button{padding:4px 14px}
+.b4-quick .toast{bottom:50%}
+@media(max-width:355px){#b4pad{padding:6px}#b4pad .role{font-size:13px}#b4pad button{font-size:13px}.hd-title{font-size:13px}}
+@media(max-height:660px){#b4pad .role{min-height:46px}.b4-grid{margin-top:4px}}
+.b4-meter,.b4-batch{display:flex;gap:5px;margin-top:5px;align-items:center}
+.b4-meter button{flex:1}
+.b4-meter label,.b4-at{display:flex;align-items:center;gap:3px;font-size:12px;color:#b7c6da}
+.b4-meter input,.b4-at input{width:74px;height:46px;text-align:center;font:bold 17px monospace;border:1px solid #598f92;color:#8ff8df;background:#0f1724;border-radius:10px;user-select:text}
+.b4-at{margin-top:10px}.b4-at input{width:100px}
+#b4pad .unclear{color:#ffdb9b;font-size:13px;min-height:44px;background:#222638}
+#b4pad .pick{font-size:13px;line-height:1.4}
+#b4delta{color:#88f0dd;white-space:nowrap}
+.b4-batch{position:sticky;bottom:0;background:#181e30;padding:8px 0}.b4-batch button{flex:1}.b4-batch button:last-child{flex:2}.b4-batch button:disabled{opacity:.4}
+#b4sheet .b4-grid button{font-size:12px;padding:1px}
+@media(max-width:350px){.b4-meter input{width:66px}#b4pad .small{padding:4px 6px}}
+
+#b4pad .b4-grid button,#b4sheet .b4-grid button{overflow-wrap:anywhere;white-space:normal} #b4pad .pick{min-width:0;overflow-wrap:anywhere} #b4sheet .b4-grid{grid-auto-columns:minmax(0,1fr)} #b4sheet button{white-space:normal;overflow-wrap:anywhere} #b4pad{max-height:60dvh;overflow-y:auto} .b4-quick .sec[open]{background:var(--panel)}
+.b4-cz-entry{margin-top:10px;padding:6px 8px 8px;min-width:0;border:1px solid var(--line,#454252);border-radius:8px}.b4-cz-entry legend{padding:0 4px;font-weight:700}.b4-cz-entry small{display:block;margin-top:6px}.b4-cz-entry .b4-cz-error{color:#ffb0ac}.b4-cz-error:empty{display:none}
+
+.crow .b4-direct-plus{min-width:44px;min-height:44px}
+#b4pad button.b4-cz-prompt,#b4sheet button.b4-cz-prompt{background:#fff1a6;color:#382700;border-color:#d5aa35;font-weight:800}
+#b4pad .b4-tile .b4-cz-prompt{white-space:normal}
