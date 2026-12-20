@@ -329,7 +329,7 @@
   }
   function refs(){
     return css+'<section class="sec"><div class="sec-h">設定別確率・出玉率</div><table class="dec21-table"><thead><tr>'+headers.map(h=>'<th scope="col">'+html(h)+'</th>').join('')+'</tr></thead><tbody>'+
-      reference.map(r=>'<tr><th scope="row">'+r[0]+'</th>'+r.slice(1).map((v,i)=>'<td>'+(i===2?v.toFixed(1)+'%':'1/'+v.toFixed(1))+'</td>').join('')+'</tr>').join('')+
+      reference.map(r=>'<tr><th scope="row">'+r[0]+'</th>'+r.slice(1).map((v,i)=>'<td>'+(i===2?v.toFixed(1)+'%':'1/'+(i===1?String(v):v.toFixed(1)))+'</td>').join('')+'</tr>').join('')+
       '</tbody></table><p class="hint">'+html(refNote)+'</p><p class="hint dec21-links">出典：'+links()+'</p></section>'+
       '<section class="sec"><div class="sec-h">追加解析</div><p class="hint">'+html(extraRef)+'</p>'+blueRefTable+'<p class="hint">フリスペ!の奇・偶を含むメッセージ：黒＝基本、青＝チャンス（弱）!?、赤＝チャンス（弱）!?＋次回CZ期待大。</p></section>';
   }

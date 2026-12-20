@@ -102,3 +102,9 @@ test('ブルリフ：追補の表が参照とガイドで同一、集計と分�
  }
  assert.doesNotMatch(pages()[0],/data-blue-reference/);
 });
+
+test('ブルリフ：AT初当りの分母はRe.designの原表の桁で表示',()=>{
+ const ref=env('bluereflection').pages()[2].split('</table>')[0];
+ const rows=[...ref.matchAll(/<tr><th scope="row">([1-6])<\/th><td>[^<]+<\/td><td>([^<]+)<\/td>/g)];
+ assert.deepEqual(rows.map(r=>r[2]),['1/363.8','1/353','1/335','1/311','1/298','1/280']);
+});
