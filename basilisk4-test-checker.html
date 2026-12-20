@@ -51,14 +51,16 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .basilisk-nana-option{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;cursor:pointer}.basilisk-nana-option input{inline-size:18px;block-size:18px;flex:none;accent-color:var(--pink)}
 </style>
+<link rel="stylesheet" href="basilisk4-quick.css?v=20261220-thumb2">
 </head>
 <body>
 <header><div class="hd-row"><div class="hd-title">スマスロ バジリスク～甲賀忍法帖～Ⅳ<small>検収用 ・ slot-tools.jp</small><div class="hd-links"><a class="hd-link" href="checkers.html">← 機種選択</a><a class="hd-link" href="basilisk4-test-guide.html">使い方</a></div></div><div class="hd-actions"><button class="hd-btn mode" id="modeBtn">＋加算</button><button class="hd-btn" id="undoBtn">↩ 取消</button></div></div><div class="feed" id="feed">検収用・本番とは別の保存領域です。</div></header>
 <main id="main"></main>
+<div id="b4pad"></div><dialog id="b4sheet"></dialog>
 <nav id="nav"><button data-p="0" class="on">入力</button><button data-p="1">示唆</button><button data-p="2">参照</button><button data-p="3">カード</button></nav>
 <div class="toast" id="toast"></div>
 <script src="checker-engine.js?v=20261102-orphan"></script>
-<script src="checker-data/basilisk4-test.js?v=20261220-nana2"></script>
+<script src="checker-data/basilisk4-test.js?v=20261220-thumb2"></script>
 <script>CheckerEngine.mount(CheckerConfigs.basilisk4Test);</script>
 </body>
 </html>

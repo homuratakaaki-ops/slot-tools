@@ -11,7 +11,7 @@ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'dec21-chrome-'));
 const artifacts=fs.mkdtempSync(path.join(process.env.CHECKER_ARTIFACTS||os.tmpdir(),'dec21-'));
 const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.css':'text/css; charset=utf-8'};
 const server=http.createServer((req,res)=>{
  const url=decodeURIComponent(req.url.split('?')[0]);
  if(url==='/favicon.ico'){res.writeHead(204);return res.end();}
@@ -53,7 +53,7 @@ async function load(id,width,guide=false){
 }
 function pass(label){checks++;console.log('PASS '+label);}
 async function layout(width,label){
- const m=await run('const W=innerWidth,main=d.getElementById("main");const bad=[...d.querySelectorAll("header,nav,#main,#main *")].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>W+.7||r.left<-.7)&&!e.closest("details:not([open])")&&!e.closest(".jump-nav");}).map(e=>String(e.className||e.tagName)+":"+e.textContent.trim().slice(0,25));const taps=[...d.querySelectorAll(".plus,#main [data-action],nav button")].filter(e=>e.getBoundingClientRect().width>0).map(e=>e.getBoundingClientRect().height);return {width:W,scroll:main.scrollWidth-main.clientWidth,bad,taps};');
+ const m=await run('const W=innerWidth,main=d.getElementById("main");const bad=[...d.querySelectorAll("header,nav,#main,#main *,#b4pad,#b4pad *")].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>W+.7||r.left<-.7)&&!e.closest("details:not([open])")&&!e.closest(".jump-nav");}).map(e=>String(e.className||e.tagName)+":"+e.textContent.trim().slice(0,25));const taps=[...d.querySelectorAll(".plus,#main [data-action],nav button,#b4pad button")].filter(e=>e.getBoundingClientRect().width>0).map(e=>e.getBoundingClientRect().height);return {width:W,scroll:main.scrollWidth-main.clientWidth,bad,taps};');
  assert.equal(m.width,width);assert.equal(m.scroll,0,JSON.stringify({label,width,m}));assert.deepEqual(m.bad,[],JSON.stringify({label,width,m}));assert.ok(m.taps.every(x=>x>=44),JSON.stringify({label,m}));pass(label+' '+width+'px');
 }
 async function shot(name){
@@ -86,10 +86,12 @@ try{
   let total=0;const inputs=[];
   for(const p of [0,1]){
    await tab(p);
+   if(id==="basilisk4"&&p===0)await run('d.querySelectorAll("#main details.sec").forEach(x=>x.open=true);');
    const keys=await run('return [...d.querySelectorAll("[data-c]")].map(e=>e.dataset.c);');
    for(const key of keys){await plus(key);const [group,field]=key.split('.');assert.equal((await state())[group][field],1,key);total++;if(p===0)inputs.push(key);}
   }
-  assert.equal(total,{basilisk4:43,bluereflection:21,majotoyaju:47}[id]);pass(id+' 全'+total+'カウント操作');
+  assert.equal(total,{basilisk4:18,bluereflection:21,majotoyaju:47}[id]);pass(id+' 全'+total+'カウント操作');
+  if(id==='basilisk4'){await tab(0);await click('[data-action="hagenEntry"]');await click('[data-action="hagenSuccess"]');assert.equal((await state()).cz.hagen,1);assert.equal((await state()).bt.hagen,1);assert.equal((await state()).cz.hagenSuccess,1);}
   await tab(0);const first=inputs[0];const [g,k]=first.split('.');
   await click('#modeBtn');await plus(first);assert.equal((await state())[g][k],0);
   assert.equal(await run('return d.getElementById("gameLogIn").disabled;'),true);
@@ -104,19 +106,30 @@ try{
    await click('#undoBtn');assert.equal((await state()).normalPlays,235);
    await set(0);assert.equal((await state()).normalPlays,0);await click('#undoBtn');
    await set('1.5');assert.equal((await state()).normalPlays,235);
-   assert.match(await run('return d.querySelector("[data-observation-summary]").textContent;'),/通常CZ 2回 ／ 実測 —/);
+   assert.match(await run('return d.querySelector("[data-observation-summary]").textContent;'),/通常CZ 2回 ／ —/);
    await click('#modeBtn');await plus('other.unclear');await plus('other.postBtCz');await click('#modeBtn');
-   assert.match(await run('return d.querySelector("[data-observation-summary]").textContent;'),/通常CZ 2回 ／ 実測 1\/117.5/);
-   assert.match(await run('return d.querySelector("[data-observation-summary]").textContent;'),/新規BT 4回 ／ 実測 1\/58.8/);
+   assert.match(await run('return d.querySelector("[data-observation-summary]").textContent;'),/通常CZ 2回 ／ 1\/117.5/);
+   assert.match(await run('return d.querySelector("[data-observation-summary]").textContent;'),/BT初当たり 4回 ／ 1\/58.8/);
    await load(id,390);assert.equal((await state()).normalPlays,235);assert.equal(await run('return d.getElementById("gameLogIn").value;'),'235');
    const before=await state();
-   await plus('nanaCz.normalScrollHit');
-   assert.equal((await state()).nanaCz.normalScrollHit,2);
-   assert.deepEqual((await state()).cz,before.cz);
-   assert.deepEqual((await state()).bt,before.bt);
-   await click('#undoBtn');
-   assert.deepEqual(await state(),before);
-   await run('d.querySelector(\'[data-c="nanaCz.normalScrollHit"]\').closest("section").scrollIntoView();');
+   const pad=f=>click('#b4pad [data-b4="'+f+'"]');
+   const dlg=f=>click('#b4sheet [data-b4="'+f+'"]');
+   await run('d.getElementById("b4nowG").value="100";');
+   await pad('r0');assert.equal((await state()).baziEvents[0].g,100);
+   await pad('g10');await pad('g5');await pad('p2');await pad('r0');
+   const a=(await state()).baziEvents;assert.equal(a[1].g,115);assert.equal(a[1].p,2);
+   await pad('list');await dlg('edit'+a[1].id);await dlg('cH');await dlg('bH');await dlg('save');
+   assert.equal((await state()).baziEvents[1].b,'H');
+   await pad('edit'+a[0].id);await dlg('cM');await dlg('save');
+   assert.equal((await state()).baziEvents[0].b,'?');
+   await click('#undoBtn');assert.equal((await state()).baziEvents[0].c,'?');assert.equal((await state()).baziEvents[1].c,'H');
+   await pad('unknown');await dlg('both');await dlg('id'+a[0].id);await dlg('done');
+   assert.equal((await state()).baziEvents[0].c,'U');assert.equal((await state()).baziEvents[0].b,'U');
+   assert.deepEqual((await state()).cz,before.cz);assert.deepEqual((await state()).bt,before.bt);
+   await pad('list');await dlg('edit'+a[0].id);await dlg('delete');await dlg('delete');assert.equal((await state()).baziEvents.length,1);
+   await click('#undoBtn');assert.equal((await state()).baziEvents.length,2);
+   await tab(3);assert.match(await run('return d.querySelector("#tpl").value;'),/高確Ｂ巻物.強ﾍﾞﾙ▶︎ 1\/1/);
+   await load(id,390);assert.equal((await state()).baziEvents.length,2);assert.equal((await state()).baziNowG,115);
    await shot('basilisk4-nana-cz-390');
    await tab(1);await run('d.querySelector(\'[data-c="nanaEnd.hawk"]\').closest("section").scrollIntoView();');
    await shot('basilisk4-nana-end-390');
@@ -136,32 +149,19 @@ try{
   pass(id+' 減算・取消・G入力・再読込');
   await tab(3);await pause(120);await canvas('cardCanvas',id+'-card');
   await click('#detailBtn');await pause(120);await canvas('detailCanvas',id+'-detail');
-  assert.match(await run('return d.getElementById("tpl").value;'),id==='basilisk4'?/高確Ｂ巻物.強ﾍﾞﾙ▶︎ 1\/2/:/記録した通常G 235G/);
+  assert.match(await run('return d.getElementById("tpl").value;'),id==='basilisk4'?/高確Ｂ巻物.強ﾍﾞﾙ▶︎ 1\/1/:/記録した通常G 235G/);
   assert.ok(await run('return !!d.getElementById("cpBtn")&&!!d.getElementById("cpPlainBtn");').catch(()=>false) || await run('return [...d.querySelectorAll("#main button")].some(b=>b.textContent.includes("収支帳"));'));
   pass(id+' 通常・詳細カード／コピー');
   if(id==='basilisk4'){
-   const box='#basilisk4-nana-roles', tpl=()=>run('return d.getElementById("tpl").value;');
-   const checked=()=>run('return d.getElementById("basilisk4-nana-roles").checked;');
-   assert.equal(await checked(),false);
-   assert.doesNotMatch(await tpl(),/巻物▶︎ 1回/);
+   const tpl=()=>run('return d.getElementById("tpl").value;');
    assert.match(await tpl(),/■ユニバプレート▶︎ レインボー×1・花火柄×1・金×1・銀×1・銅×1（設定6濃厚）/);
-   const before=await state();
-   await click(box);assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 1回/);
-   assert.deepEqual(await state(),before);
-   await run('d.getElementById("basilisk4-nana-roles").closest("label").scrollIntoView();');
-   await shot('basilisk4-nana-checkbox-390');
-   await load(id,390);await tab(3);assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 1回/);
-   await tab(0);await click('#modeBtn');await plus('nanaRole.scroll');await click('#modeBtn');
-   await tab(3);assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 0回/);
-   await click('#undoBtn');assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 1回/);
-   await tab(0);await click('#dataOps summary');await click('#resetBtn');await click('#resetBtn');
-   await tab(3);assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 0回/);
-   assert.doesNotMatch(await tpl(),/■ユニバプレート/);
-   await click('#undoBtn');assert.equal(await checked(),true);assert.match(await tpl(),/巻物▶︎ 1回/);
-   await click(box);await load(id,390);await tab(3);assert.equal(await checked(),false);
-   assert.doesNotMatch(await tpl(),/巻物▶︎ 1回/);
+   await tab(0);
+   const before=await state();await click('#dataOps summary');await click('#resetBtn');await click('#resetBtn');
+   assert.equal((await state()).baziEvents.length,0);await tab(3);
+   assert.match(await tpl(),/高確Ｂ巻物.強ﾍﾞﾙ▶︎ 0\/0/);assert.doesNotMatch(await tpl(),/■ユニバプレート/);
+   await click('#undoBtn');assert.deepEqual(await state(),before);assert.match(await tpl(),/高確Ｂ巻物.強ﾍﾞﾙ▶︎ 1\/1/);
    await run('localStorage.removeItem("basilisk4-checker-v1-test-bak");');
-   pass(id+' 小役チェック保持・取消・減算・リセット・プレート条件');
+   pass(id+' 履歴・リセット・取消・プレート条件');
   }
   for(const width of [320,360,390,412]){
    await load(id,width);

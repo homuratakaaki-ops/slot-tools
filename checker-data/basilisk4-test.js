@@ -68,42 +68,42 @@
       [
         "kaigan",
         "開眼チャレンジ",
-        "新規突入",
+        "",
         0
       ],
       [
         "hagen",
         "破幻チャレンジ",
-        "新規突入。追加抽選失敗でもBT開始を別記録",
+        "",
         0
       ]
     ],
     "hint": "開眼の10G延長は同じCZとして数えます。新規の通常CZか復帰か不明ならBT終了後のCZ（未区分）で記録し、判明後に減算して適切な行に訂正してください。"
   },
   "bt": {
-    "label": "BT初当りの経路",
+    "label": "BT初当たりの契機",
     "rows": [
       [
         "kaigan",
-        "開眼成功",
-        "新しくBTが始まった時",
+        "開眼チャレンジ成功",
+        "",
         0
       ],
       [
         "hagen",
-        "破幻経由",
-        "新しくBTが始まった時",
+        "破幻チャレンジ経由",
+        "",
         0
       ],
       [
         "direct",
-        "CZを経ないBT",
         "直撃・天井など",
+        "CZ契機以外の当選",
         0
       ],
       [
         "unknown",
-        "経路不明",
+        "契機不明",
         "新規BTと確認できた場合のみ",
         0
       ]
@@ -111,7 +111,7 @@
     "hint": "1回の新規BTにつき1行。真BT・BT中BC・特化ゾーンそのものは初当りに含めません。"
   },
   "other": {
-    "label": "初当りと区別する記録",
+    "label": "引き戻し関連",
     "rows": [
       [
         "postBtCz",
@@ -127,7 +127,7 @@
       ],
       [
         "unclear",
-        "新規／復帰不明",
+        "初当たりか引き戻しか不明",
         "BT初当りには加えない",
         0
       ]
@@ -188,7 +188,7 @@
     ]
   ],
   [
-    "新規BT",
+    "BT初当たり",
     [
       "bt.kaigan",
       "bt.hagen",
@@ -213,7 +213,7 @@
     "cz.hagen"
   ],
   [
-    "新規BT",
+    "BT初当たり",
     "@1"
   ]
 ];
@@ -224,6 +224,7 @@
 
   const keys=Object.keys(groups);
   const defaults={gameLog:[],normalPlays:null,...Object.fromEntries(keys.map(k=>[k,Object.fromEntries(groups[k].rows.map(r=>[r[0],0]))])),img:null,iconChoice:null};
+  defaults.cz.hagenSuccess=0;
   const integer=v=>Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):0;
   const n=(S,k,id)=>integer(S[k]?.[id]);
   // v0.1 の gameLog は旧試験記録として保持し、ユニメモ累計に移し替えない。
@@ -236,7 +237,7 @@
     if(g===null||g<=0||!Number.isSafeInteger(count)||count<=0||count>g||n(S,'other','unclear')>0||(index===0&&n(S,'other','postBtCz')>0))return '—';
     return '1/'+(g/count).toFixed(1);
   };
-  const rateText=(S,index)=>'実測 '+rate(S,index);
+  const rateText=(S,index)=>rate(S,index);
   const readPath=(S,p)=>{const [k,id]=p.split('.');return n(S,k,id);};
   const totals=S=>totalDefs.map(([label,paths])=>({label,value:paths.reduce((sum,p)=>sum+readPath(S,p),0)}));
   const chartValue=(S,path)=>path.startsWith('@')?totals(S)[Number(path.slice(1))].value:path.split('+').reduce((sum,p)=>sum+readPath(S,p),0);
@@ -250,19 +251,47 @@
       S[k]=given&&typeof given==='object'&&!Array.isArray(given)?{...given}:{};
       for(const [id] of groups[k].rows)S[k][id]=integer(S[k][id]);
     }
+    S.cz.hagenSuccess=integer(S.cz.hagenSuccess);
     return S;
   };
   const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const links=()=>[['ちょんぼりすた（12/18解析）',source],...extraSources].map(([label,url])=>'<a href="'+html(url)+'" target="_blank" rel="noopener">'+html(label)+'</a>').join('・');
   const css='<style>.dec21-actions{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}.dec21-actions button,#gameLogIn+button{min-height:44px}.dec21-table{width:100%;font-size:12px;border-collapse:collapse;table-layout:fixed}.dec21-table td,.dec21-table th{padding:8px 2px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}.dec21-table td:first-child,.dec21-table th:first-child{text-align:left;width:40px}.dec21-links a{color:var(--cyan);text-decoration:underline}.dec21-warning:not(:empty){margin-top:6px;font-size:13px;color:#ffc94d}.dec21-summary{font-size:14px;line-height:1.8}.dec21-best{font-size:18px;color:var(--gold);font-weight:700}.dec21 .crow .nm{font-size:16px}.dec21 .crow .mn{font-size:13px}.dec21 .crow .plus{min-width:44px;min-height:44px}.dec21 .inrow{flex-wrap:wrap}.dec21 .inrow input{width:100px}.dec21 .sub{overflow-wrap:anywhere}</style>';
-  const section=(ctx,k)=>'<section class="sec dec21"><div class="sec-h">'+html(groups[k].label)+'</div><div class="cgrid">'+groups[k].rows.map(([id,name,note,rank])=>ctx.crow(k+'.'+id,html(name),html(note),rank>0)).join('')+'</div>'+(groups[k].hint?'<div class="hint">'+html(groups[k].hint)+'</div>':'')+'</section>';
+  const hagenResult=S=>'突入 '+n(S,'cz','hagen')+'回 ／ 成功 '+n(S,'cz','hagenSuccess')+'回';
+  const hagenCss='<style>.hagen-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:10px}.hagen-label{font-size:14px}.hagen-inline-counts{display:block;margin-top:3px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--gold);overflow-wrap:anywhere}.hagen-row .hd-btn{min-width:0;min-height:44px;padding:3px;font-size:12px;color:var(--txt)}.hagen-row .hagen-entry{color:var(--pink);border-color:var(--pink-dim)}.hagen-readout{padding:7px 9px;border:1px solid var(--line);border-radius:10px;font-size:14px}.hagen-readout small{font-size:12px;color:var(--muted);display:block;margin-top:3px}</style>';
+  const hagenControls=ctx=>{
+    const button=(name,label,style='')=>'<button type="button" class="hd-btn '+style+'" data-action="'+name+'" aria-label="破幻チャレンジの'+label+'を1回'+(ctx.mode<0?'減算':'追加')+'">'+label+(ctx.mode<0?' −':' ＋')+'</button>';
+    return '<div class="hagen-row"><span class="hagen-label">破幻チャレンジ<small class="hagen-inline-counts" data-hagen-inline>'+hagenResult(ctx.S)+'</small></span>'+button('hagenSuccess','成功')+button('hagenEntry','突入','hagen-entry')+'</div><div id="hagenWarning" class="dec21-warning" role="alert"></div>';
+  };
+  const section=(ctx,k)=>'<section class="sec dec21"><div class="sec-h">'+html(groups[k].label)+'</div><div class="cgrid">'+groups[k].rows.map(([id,name,note,rank])=>{
+    if(id==='hagen'&&k==='cz')return hagenControls(ctx);
+    if(id==='hagen'&&k==='bt')return '<div class="hagen-readout">破幻チャレンジ<small data-hagen-result>'+hagenResult(ctx.S)+'</small></div>';
+    return ctx.crow(k+'.'+id,html(name),html(note),rank>0);
+  }).join('')+'</div>'+(groups[k].hint?'<div class="hint">'+html(groups[k].hint)+'</div>':'')+'</section>';
+  function changeHagen(ctx,success){
+    const S=ctx.S,d=ctx.mode<0?-1:1,entries=n(S,'cz','hagen'),wins=n(S,'cz','hagenSuccess'),bt=n(S,'bt','hagen');
+    const warning=document.getElementById('hagenWarning');
+    const reject=msg=>{if(warning)warning.textContent=msg;return false;};
+    if(success){
+      if(d>0&&wins>=entries)return reject('先に破幻チャレンジの突入を記録してください。');
+      if(d<0&&wins===0)return reject('減らせる成功の記録がありません。');
+      S.cz.hagenSuccess=wins+d;
+      return '破幻チャレンジ成功 '+(d>0?'＋1':'−1');
+    }
+    if(d<0&&entries===0)return reject('減らせる突入の記録がありません。');
+    if(d<0&&entries-1<wins)return reject('突入を減らす前に、該当する成功を減らしてください。');
+    if(d>0&&(entries===Number.MAX_SAFE_INTEGER||bt===Number.MAX_SAFE_INTEGER))return reject('記録できる上限に達しました。');
+    S.cz.hagen=entries+d;
+    S.bt.hagen=Math.max(0,bt+d);
+    return '破幻チャレンジ突入 '+(d>0?'＋1':'−1');
+  }
   function input(ctx){
     const S=ctx.S;
-    return css+'<section class="sec dec21"><div class="sec-h">通常プレイ数<span class="sub" data-glog-sum>'+gText(S)+'</span></div>'+
+    return css+hagenCss+'<section class="sec dec21"><div class="sec-h">通常プレイ数<span class="sub" data-glog-sum>'+gText(S)+'</span></div>'+
       '<div class="inrow"><label for="gameLogIn">通常プレイ数</label><input type="number" min="0" step="1" inputmode="numeric" id="gameLogIn" aria-describedby="gameLogWarning" placeholder="未入力" value="'+(games(S)===null?'':games(S))+'" '+(ctx.mode<0?'disabled':'')+'><button type="button" class="hd-btn" data-action="setNormalPlays" '+(ctx.mode<0?'disabled':'')+'>更新</button></div><div id="gameLogWarning" class="dec21-warning" role="alert"></div>'+
       '<div class="dec21-actions"><button type="button" class="hd-btn" data-action="clearNormalPlays" '+(games(S)===null?'disabled':'')+'>未入力に戻す</button></div>'+
       '<div class="hint">ユニメモの「通常プレイ数」をそのまま入力して更新します。CZ・BTの回数も同じ集計期間で記録してください。総プレイ数ではありません。</div></section>'+
-      '<section class="sec"><div class="sec-h">観測回数と実測確率</div><div class="dec21-summary" data-observation-summary>'+totals(S).map((r,i)=>html(r.label)+' '+r.value+'回'+(i<2?' ／ '+rateText(S,i):'')).join('<br>')+'</div><p class="hint">実測は通常プレイ数÷確認できた当選回数です。未入力・0回・通常プレイ数より回数が多い場合・新規／復帰不明があるときは「—」。BT終了後のCZが未区分の場合はCZ実測も「—」。同じ期間に漏れなく数えた回数で比較してください。</p></section>'+
+      '<section class="sec"><div class="sec-h">初当たり確率</div><div class="dec21-summary" data-observation-summary>'+totals(S).slice(0,2).map((r,i)=>html(r.label)+' '+r.value+'回 ／ '+rateText(S,i)).join('<br>')+'</div><p class="hint">通常プレイ数と同じ期間の初当たりから算出します。未入力・0回・通常プレイ数より回数が多い場合・初当たりか引き戻しか不明があるときは「—」。BT終了後のCZが未区分の場合はCZの初当たり確率も「—」。同じ期間に漏れなく数えた回数で比較してください。</p></section>'+
       inputKeys.map(k=>section(ctx,k)).join('');
   }
   function suggest(ctx){
@@ -284,6 +313,8 @@
   window.CheckerConfigs[configId]={
     uiV2:true,nanaCollab:false,storageKey:storageKey,defaults,mergeKeys:keys,sourceUrl:source,normalizeState,
     actions:{
+      hagenEntry:ctx=>changeHagen(ctx,false),
+      hagenSuccess:ctx=>changeHagen(ctx,true),
       setNormalPlays(ctx){
         if(ctx.mode<0)return false;
         const field=document.getElementById('gameLogIn'),warning=document.getElementById('gameLogWarning');
@@ -305,10 +336,10 @@
     card:{title,metaText:(ctx,date)=>date+'  通常プレイ数 '+gText(ctx.S),titleFitMax:650,footerTags:tags,
       downloadName:configId+'_check.png',detailDownloadName:configId+'_check_detail.png',
       blocks:({S})=>totals(S).map(({label,value})=>[label==='初当り合算（確認分）'?'合算確認分':label,value+'回']),
-      chart:({S})=>({title:'観測回数（重複指標あり）',x:130,step:280,width:95,items:chartDefs.map(([label,p])=>({label,value:chartValue(S,p)}))}),
+      chart:({S})=>({title:'初当たり回数',x:130,step:280,width:95,items:chartDefs.map(([label,p])=>({label,value:chartValue(S,p)}))}),
       bottom:({S})=>({title:'サマリー',startY:760,rowGap:44,fontSize:22,columns:[
         {x:70,items:[{text:best(S),value:strongRank(S),active:strongRank(S)>0,color:'#ffc94d'}]},
-        {x:560,items:[{text:'通常プレイ数 '+gText(S),value:games(S)??0},{text:'CZ実測 '+rate(S,0),value:rate(S,0)==='—'?0:1},{text:'BT実測 '+rate(S,1),value:rate(S,1)==='—'?0:1}]}
+        {x:560,items:[{text:'通常プレイ数 '+gText(S),value:games(S)??0},{text:'CZ初当たり '+rate(S,0),value:rate(S,0)==='—'?0:1},{text:'BT初当たり '+rate(S,1),value:rate(S,1)==='—'?0:1}]}
       ]}),
       detail:({S})=>keys.map(k=>({title:groups[k].label,items:groups[k].rows.filter(r=>n(S,k,r[0])>0).map(r=>({label:r[1],value:n(S,k,r[0]),hot:r[3]>0}))}))
     }
@@ -318,6 +349,7 @@
 (function(){
   'use strict';
   const c=window.CheckerConfigs.basilisk4Test;
+  // 旧テスト版で入力済みの小役は消さず、そのまま保持する。
   const roles=[['chance','チャンスベル'],['scroll','巻物'],['weak','弱チェリー'],['strong','強チェリー'],['bell','強ベル']];
   const cz=[['normalScroll','通常・巻物'],['normalBell','通常・強ベル'],['aScroll','高確A・巻物'],['aBell','高確A・強ベル'],['bBoth','高確B・巻物／強ベル']];
   const bt=[['normalWeak','通常・弱レア'],['normalStrong','通常・強レア'],['highWeak','高確・弱レア'],['highStrong','高確・強レア']];
@@ -325,25 +357,39 @@
   const config={nanaRole:roles,nanaCz:cz.flatMap(([id,label])=>[[id+'Hit',label],[id+'Miss',label]]).concat([['unknown','謎当たり']]),nanaBt:bt.flatMap(([id,label])=>[[id+'Hit',label],[id+'Miss',label]]),nanaEnd:end};
   const count=(s,k,id)=>Number.isSafeInteger(s[k]?.[id])&&s[k][id]>=0?s[k][id]:0;
   const rate=(s,k,id)=>{const h=count(s,k,id+'Hit'),m=count(s,k,id+'Miss');return h+'/'+(h+m);};
-  // コピーの表示設定は記録と別のキーに置き、エンジンの取消・リセットの対象にしない。
-  const optionKey='basilisk4-nana-options-test-v1';
-  let includeRoles=false, cardContext;
-  try{includeRoles=window.localStorage?.getItem(optionKey)==='1';}catch(_){}
-  window.addEventListener?.('change',event=>{
-    if(event.target?.id!=='basilisk4-nana-roles'||!cardContext)return;
-    includeRoles=event.target.checked===true;
-    try{window.localStorage?.setItem(optionKey,includeRoles?'1':'0');}catch(_){}
-    const field=document.getElementById('tpl');
-    if(field)field.value=c.template(cardContext);
-  });
   const plateLine=s=>{
     const rows=groups.plate.rows.slice().sort((a,b)=>b[3]-a[3]).filter(([id])=>n(s,'plate',id)>0);
     return rows.length?['','■ユニバプレート▶︎ '+rows.map(([id,label])=>label+'×'+n(s,'plate',id)).join('・')+'（'+best(s)+'）']:[];
   };
+  // 役別の試験版で入力した分を、対応する合算へ一度だけ戻す。
+  const restoreBtGroups=state=>{
+    const prior=state.roleBreakdownArchive;
+    const archive=prior&&typeof prior==='object'&&!Array.isArray(prior)?{...prior}:{};
+    let changed=false;
+    for(const mode of ['normal','high']){
+      for(const [role,type] of [['Chance','Weak'],['Scroll','Weak'],['Weak','Weak'],['Strong','Strong'],['Bell','Strong']]){
+        for(const result of ['Hit','Miss']){
+          const key=mode+'Role'+role+result;
+          if(!Object.hasOwn(state,key))continue;
+          const totalKey=mode+type+result;
+          const added=count({bt:state},'bt',key);
+          if(added){
+            const total=state[totalKey]+added;
+            if(!Number.isSafeInteger(total))continue;
+            state[totalKey]=total;
+            archive[key]=(archive[key]??0)+added;
+            changed=true;
+          }
+          delete state[key];
+        }
+      }
+    }
+    if(changed)state.roleBreakdownArchive=archive;
+  };
   const normal=c.normalizeState;
   c.mergeKeys=c.mergeKeys.concat(Object.keys(config));
   const baseDetail=c.card.detail;
-  c.card.detail=ctx=>baseDetail(ctx).concat(Object.entries(config).map(([k,rows],i)=>({title:['通常の小役','CZ抽選の記録','BT抽選の記録','BT終了画面'][i],items:rows.filter(([id])=>count(ctx.S,k,id)>0).map(([id,label])=>({label:label+(id.endsWith('Hit')?' 当選':id.endsWith('Miss')?' 非当選':''),value:count(ctx.S,k,id)}))})));
+  c.card.detail=ctx=>baseDetail(ctx).concat(Object.entries(config).filter(([k])=>k!=='nanaRole').map(([k,rows],i)=>({title:['CZ抽選の記録','BT抽選の記録','BT終了画面'][i],items:rows.filter(([id])=>count(ctx.S,k,id)>0).map(([id,label])=>({label:label+(id.endsWith('Hit')?' 当選':id.endsWith('Miss')?' 非当選':''),value:count(ctx.S,k,id)}))})));
   for(const [k,rows] of Object.entries(config)){
     c.defaults[k]=Object.fromEntries(rows.map(([id])=>[id,0]));
   }
@@ -353,26 +399,33 @@
       s[k]=s[k]&&typeof s[k]==='object'&&!Array.isArray(s[k])?{...s[k]}:{};
       for(const [id] of rows)s[k][id]=count(s,k,id);
     }
+    restoreBtGroups(s.nanaBt);
     return s;
   };
   const header=(label,body,note='')=>'<section class="sec dec21"><div class="sec-h">'+label+'</div>'+body+(note?'<p class="hint">'+note+'</p>':'')+'</section>';
   const plain=(ctx,k,rows)=>'<div class="cgrid">'+rows.map(([id,label])=>ctx.crow(k+'.'+id,label,'',false)).join('')+'</div>';
-  const paired=(ctx,k,rows)=>rows.map(([id,label])=>'<div class="hint">'+label+'：'+rate(ctx.S,k,id)+'</div>'+plain(ctx,k,[[id+'Hit',label+' 当選'],[id+'Miss',label+' 非当選']])).join('');
+  const rateCss='<style>.bazi-rate-group{margin:9px 0 12px}.bazi-rate-state{font-size:13px;font-weight:700;color:var(--gold);margin:0 0 4px}.bazi-rate-row{display:grid;grid-template-columns:minmax(0,1fr) 100px;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:3px 0}.bazi-rate-role{font-size:13px;overflow-wrap:anywhere}.bazi-rate-count{font-size:14px;font-variant-numeric:tabular-nums;text-align:center;overflow-wrap:anywhere}.bazi-rate-row button{min-width:0;min-height:44px;padding:3px 1px;font-size:11px;white-space:nowrap}.bazi-rate-row button:first-of-type{color:var(--pink);border-color:var(--pink-dim)}</style>';
+  const bucket=(ctx,k,state,rows)=>'<div class="bazi-rate-group"><h3 class="bazi-rate-state">'+state+'</h3>'+rows.map(([id,role])=>{
+    const label=state+'・'+role;
+    return '<div class="bazi-rate-row"><span class="bazi-rate-role">'+role+'</span><span class="bazi-rate-count" aria-label="'+label+'の当選／抽選回数">'+rate(ctx.S,k,id)+'</span>'+'</div>';
+  }).join('')+'</div>';
   const pages=c.pages;
   c.pages=(ctx,card)=>{
     const [input,hints,reference,cardPage]=pages(ctx,card);
     return [
-      ()=>input()+header('小役カウンター（通常）',plain(ctx,'nanaRole',roles),'小役確率は全設定共通。小役の記録は別集計で、下の当選率の分母には自動で入りません。')+
-        header('CZ当選率',paired(ctx,'nanaCz',cz)+plain(ctx,'nanaCz',[['unknown','謎当たり']]),'条件と当否が分かった1回につき当選・非当選のどちらかを押します。契機が不明な当選は分母に入れません。高確Bは全設定共通50％。')+
-        header('BT当選率',paired(ctx,'nanaBt',bt),'弱レア：チャンスベル・巻物・弱チェリー。強レア：強チェリー・強ベル。高確はA・Bをまとめます。CZ経由のBT成功と、レア役でのBT当選を区別してください。CZとBTの両方に当選したことが分かる場合は、それぞれに1回。CZを先に消化します。'),
+      ()=>input()+rateCss+
+        header('CZ当選率','<p class="hint">表示は当選／抽選回数。下部で役を記録し、前兆終了後に結果を登録します。</p>'+
+          bucket(ctx,'nanaCz','通常',[['normalScroll','巻物'],['normalBell','強ベル']])+
+          bucket(ctx,'nanaCz','高確A',[['aScroll','巻物'],['aBell','強ベル']])+
+          bucket(ctx,'nanaCz','高確B',[['bBoth','巻物／強ベル']])+plain(ctx,'nanaCz',[['unknown','謎当たり']]),
+          '契機が不明な当選は抽選回数に入れません。高確Bは全設定共通50％。')+
+        header('BT当選率','<p class="hint">表示は当選／抽選回数。</p>'+
+          bucket(ctx,'nanaBt','通常',[['normalWeak','弱レア'],['normalStrong','強レア']])+
+          bucket(ctx,'nanaBt','高確',[['highWeak','弱レア'],['highStrong','強レア']]),
+          '弱レア：チャンスベル・巻物・弱チェリー。強レア：強チェリー・強ベル。高確はA・Bをまとめます。CZ経由のBT成功とは別集計です。レア役でCZ・BTの同時当選が確認できたら、それぞれに1回記録します。'),
       ()=>hints()+header('BT終了画面',plain(ctx,'nanaEnd',end),'画面は出現回数だけを記録します。ユニバプレートは別欄です。'),
-      ()=>reference()+header('条件別の記録','<p class="hint">当選率は当選÷（当選＋非当選）。状態・成立役・抽選結果が分からない回は率に混ぜません。前兆中など対象の抽選が行われない回も含めません。ここでは記録した当選と非当選の件数を比較できます。</p>'),
-      ()=>{
-        cardContext=ctx;
-        const anchor='<textarea id="tpl" readonly></textarea>';
-        const option='<label class="basilisk-nana-option" for="basilisk4-nana-roles"><input type="checkbox" id="basilisk4-nana-roles" '+(includeRoles?'checked':'')+'>小役の回数も入れる</label>';
-        return cardPage().replace(anchor,option+anchor);
-      }
+      ()=>reference()+header('条件別の記録','<p class="hint">当選率は当選÷（当選＋非当選）。状態・成立役・抽選結果が分からない回は率に混ぜません。前兆中など対象の抽選が行われない回も含めません。</p>'),
+      cardPage
     ];
   };
   c.nanaCollab=true;
@@ -384,7 +437,6 @@
     '■小役カウンター',
     '通常 巻物/強ﾍﾞﾙ→CZ',
     '通常 ﾁｬﾝｽﾍﾞﾙ/巻物/弱ﾁｪ/強ﾁｪ/強ﾍﾞﾙ→AT',
-    ...(includeRoles?roles.map(([id,label])=>label+'▶︎ '+count(s,'nanaRole',id)+'回'):[]),
     '','-','','■CZ当選率',
     '通常巻物　▶︎ '+rate(s,'nanaCz','normalScroll')+' ・通常強ﾍﾞﾙ   ▶︎ '+rate(s,'nanaCz','normalBell'),
     '高確A巻物▶︎ '+rate(s,'nanaCz','aScroll')+' ・高確A強ﾍﾞﾙ▶︎ '+rate(s,'nanaCz','aBell'),'',
@@ -403,4 +455,180 @@
     '', 'by slot-tools.jp',nanaCreditText?.('text')||'ﾃﾝﾌﾟﾚ:鈴白なな様 @nana_szsr','解析出典:ちょんぼりすた様'
   ].join('\n');
 })();
+})();
+
+// レア役は成立時の状態を1件に固定し、CZ・BTの結果を独立して後から確定。
+// 既存の集計値は旧記録として保持し、イベント分を表示時だけ加える。
+(function(){
+  'use strict';
+  if(typeof window==='undefined')return;
+  const c=window.CheckerConfigs.basilisk4Test;
+  const names=['巻物','強ベル','弱チェリー','強チェリー','チャンスベル'];
+  const states=['通常','高確A','高確B','不明'];
+  const words={'?':'未確認',H:'当選',M:'非当選',x:'対象外',U:'契機不明'};
+  const validG=v=>Number.isSafeInteger(v)&&v>=0&&v<=999999;
+  const readG=v=>{const s=String(v??'').normalize('NFKC').trim();return /^\d{1,6}$/.test(s)?Number(s):null;};
+  const validEvent=e=>e&&Number.isSafeInteger(e.id)&&e.id>0&&Number.isInteger(e.p)&&e.p>=0&&e.p<4&&Number.isInteger(e.r)&&e.r>=0&&e.r<5&&Object.hasOwn(words,e.c)&&Object.hasOwn(words,e.b)&&(e.g===null||validG(e.g));
+  const events=s=>Array.isArray(s.baziEvents)?s.baziEvents.filter(validEvent):[];
+  const pending=e=>e.b==='?'||(e.r<2&&e.c==='?');
+  function project(s){
+    const out={...s,nanaCz:{...s.nanaCz},nanaBt:{...s.nanaBt}};
+    const add=(k,id,v)=>{if(v==='H'||v==='M'){const key=id+(v==='H'?'Hit':'Miss');out[k][key]=(out[k][key]||0)+1;}};
+    for(const e of events(s)){
+      if(e.p===3)continue;
+      if(e.r<2)add('nanaCz',e.p===2?'bBoth':(e.p?'a':'normal')+(e.r?'Bell':'Scroll'),e.c);
+      add('nanaBt',(e.p?'high':'normal')+([1,3].includes(e.r)?'Strong':'Weak'),e.b);
+    }
+    return out;
+  }
+  c.defaults.baziEvents=[];c.defaults.baziNowG=null;c.defaults.baziPhase=0;
+  const normalize=c.normalizeState;
+  c.normalizeState=s=>{s=normalize(s);s.baziNowG=validG(s.baziNowG)?s.baziNowG:null;if(!Array.isArray(s.baziEvents))s.baziEvents=[];if(!Number.isInteger(s.baziPhase)||s.baziPhase<0||s.baziPhase>3)s.baziPhase=0;return s;};
+  const template=c.template,detail=c.card.detail;
+  c.template=ctx=>template({...ctx,S:project(ctx.S)});
+  c.card.detail=ctx=>detail({...ctx,S:project(ctx.S)});
+  const title=e=>'#'+e.id+' '+(e.g==null?'':e.g+'G ')+states[e.p]+'・'+names[e.r];
+  const elapsed=(e,g)=>e.g!=null&&g!=null&&g>=e.g?' ＋'+(g-e.g)+'G':'';
+  const status=e=>(e.r<2?'CZ '+words[e.c]+'　':'')+'BT '+words[e.b];
+  function change(s,payload){
+    const a=events(s); if(Array.isArray(s.baziEvents)&&a.length!==s.baziEvents.length)return false; const i=a.findIndex(e=>e.id===payload.id);
+    if(payload.kind==='g'){
+      if(payload.g!==null&&!validG(payload.g))return false;
+      if(s.baziNowG===payload.g)return false;
+      s.baziNowG=payload.g;return '現在ゲーム数を更新';
+    }
+    if(payload.kind==='phase'){
+      if(!Number.isInteger(payload.p)||payload.p<0||payload.p>3)return false;
+      if(s.baziPhase===payload.p&&s.baziNowG===payload.g)return false;
+      s.baziPhase=payload.p;if(payload.g===null||validG(payload.g))s.baziNowG=payload.g;return '状態 '+states[payload.p];
+    }
+    if(payload.kind==='add'){
+      const e={id:Math.max(0,...a.map(e=>e.id))+1,p:payload.p,r:payload.r,g:payload.g,c:payload.r<2?'?':'x',b:'?'};
+      if(!validEvent(e))return false;
+      s.baziNowG=e.g;s.baziEvents=[...a,e];return title(e)+' を記録';
+    }
+    if(payload.kind==='edit'){
+      if(i<0||!validEvent(payload.event)||payload.event.id!==payload.id)return false;
+      const e={...payload.event,c:payload.event.r<2?payload.event.c:'x'};
+      s.baziEvents=a.map(x=>x.id===e.id?e:x);return title(e)+' を更新';
+    }
+    if(payload.kind==='delete'){
+      if(i<0)return false;s.baziEvents=a.filter(e=>e.id!==payload.id);return title(a[i])+' を取消';
+    }
+    if(payload.kind==='unknown'){
+      if(!['c','b','both'].includes(payload.key)||!Array.isArray(payload.ids))return false;
+      let n=0;
+      s.baziEvents=a.map(e=>{
+        if(!payload.ids.includes(e.id))return e;
+        const x={...e};
+        if(payload.key!=='b'&&e.r<2&&e.c==='?')x.c='U';
+        if(payload.key!=='c'&&e.b==='?')x.b='U';
+        if(x.c!==e.c||x.b!==e.b)n++;
+        return x;
+      });
+      return n?'契機不明 '+n+'件':false;
+    }
+    return false;
+  }
+  c.actions.baziTrial=(ctx,d)=>{
+    let p;try{p=JSON.parse(d.payload);}catch{return false;}
+    if(ctx.mode<0&&p.kind==='add')return false;
+    const result=change(ctx.S,p);if(result&&p.kind!=='g'&&p.kind!=='phase'&&Object.hasOwn(p,'nowG')&&(p.nowG===null||validG(p.nowG)))ctx.S.baziNowG=p.nowG;return result;
+  };
+  // Nodeでも同じ計算を検証できる。
+  c.baziTrialModel={events,project,change,pending,readG};
+  let selected=null,collapsed=false,serial=0;
+  const opens=new Set(),btn=(t,f,cls='')=>'<button type="button" class="'+cls+'" data-b4="'+f+'">'+t+'</button>';
+  const row=a=>'<div class="b4-grid">'+a.join('')+'</div>';
+  const pages=c.pages;
+  c.pages=(ctx,card)=>{
+    const p=pages({...ctx,S:project(ctx.S)},card);
+    return p.map((fn,i)=>()=>{const stamp=++serial;if(typeof queueMicrotask==='function')queueMicrotask(()=>{if(stamp===serial&&typeof document!=='undefined')render(ctx,i);});
+      return fn()+(i===0?'<button type="button" hidden id="b4Action" data-action="baziTrial"></button>':'');
+    });
+  };
+  function render(ctx,tab){
+    const doc=document,main=doc.getElementById('main'),pad=doc.getElementById('b4pad'),dlg=doc.getElementById('b4sheet');
+    if(!main||!pad||!dlg)return;
+    doc.body.classList.toggle('b4-quick',tab===0);pad.innerHTML='';
+    if(tab!==0){if(dlg.open)dlg.close();return;}
+    const S=ctx.S,phase=S.baziPhase??0,a=events(S),wait=a.filter(pending),e=wait.find(x=>x.id===selected)||wait[0];
+    function run(p){const proxy=doc.getElementById('b4Action');if(!proxy)return;proxy.dataset.payload=JSON.stringify({...p,nowG:current()});proxy.click();}
+    function rerender(){window.__checkerApp.renderAll();}
+    main.querySelectorAll(':scope > section.sec').forEach((s,j)=>{
+      const h=s.querySelector('.sec-h');if(!h)return;
+      const d=doc.createElement('details');d.className=s.className;
+      const summary=doc.createElement('summary');summary.innerHTML=h.innerHTML;h.remove();
+      d.append(summary,...s.childNodes);d.open=opens.has(j);d.addEventListener('toggle',()=>{if(d.isConnected)d.open?opens.add(j):opens.delete(j);});
+      s.replaceWith(d);
+    });
+    const sum=k=>Object.entries(project(S)[k]).reduce(([h,n],[key,v])=>[h+(key.endsWith('Hit')?v:0),n+(/Hit$|Miss$/.test(key)?v:0)],[0,0]).join('/');
+    main.insertAdjacentHTML('afterbegin','<div class="b4-stats">'+['CZ 当選／抽選','BT 当選／抽選','未確認'].map((t,j)=>'<div>'+t+'<strong>'+[sum('nanaCz'),sum('nanaBt'),wait.length+'件'][j]+'</strong></div>').join('')+'</div>');
+    const roles=names.map((n,r)=>btn(n+'<b>'+a.filter(x=>x.r===r&&x.p===phase).length+'</b>','r'+r,'role'));
+    pad.innerHTML='<div class="b4-tile">'+(e?btn(title(e)+'<span id="b4delta">'+elapsed(e,S.baziNowG)+'</span> ▾','edit'+e.id,'pick'):'<b>レア役を記録</b>')+btn('履歴 '+a.length,'list','small')+btn(collapsed?'開く':'閉じる','fold','small')+'</div>';
+    if(!collapsed){
+      pad.innerHTML+='<div class="b4-meter"><label>現在<input aria-label="現在ゲーム数" id="b4nowG" inputmode="numeric" maxlength="6" placeholder="–" value="'+(S.baziNowG??'')+'">G</label>'+[1,3,5,10].map(d=>btn('＋'+d,'g'+d)).join('')+'</div>';
+      if(e)pad.innerHTML+=row([btn('契機不明 ・ 候補を選ぶ','unknown','unclear')])+
+        (e.c!=='?'&&e.r<2||e.b!=='?'?row([btn(status(e)+' ›','edit'+e.id)]):row(e.r<2?[btn('非当選','MM'),btn('CZのみ','HM','hit'),btn('BTのみ','MH','hit'),btn('同時','HH','both')]:[btn('非当選','MM'),btn('BT直撃','MH','hit')]));
+      else pad.innerHTML+='<p>引いた役をタップ → 前兆後に結果を選択</p>';
+      pad.innerHTML+=row(states.map((t,j)=>btn(t,'p'+j,j===phase?'on':'')))+row(roles.slice(0,2))+row(roles.slice(2));
+    }
+    const meter=pad.querySelector('#b4nowG');
+    const current=()=>meter?(meter.value.trim()===''?null:(readG(meter.value)??S.baziNowG)):S.baziNowG;
+    if(meter){
+      meter.onclick=()=>meter.select();
+      meter.oninput=()=>{meter.value=meter.value.normalize('NFKC');if(meter.value!==''&&readG(meter.value)===null){meter.setAttribute('aria-invalid','true');return;}meter.removeAttribute('aria-invalid');const d=pad.querySelector('#b4delta');if(d&&e)d.textContent=elapsed(e,current());};
+      // 明示的なG更新も取消できる。ボタンへ移るときはそのボタンが最新入力値を取り込む。
+      meter.onchange=()=>{const g=current();if(g!==S.baziNowG){setTimeout(()=>{if(meter.isConnected&&current()===g)run({kind:'g',g});},180);}};
+      meter.onkeydown=v=>{if(v.key==='Enter'){v.preventDefault();meter.blur();}};
+    }
+    const show=()=>{if(!dlg.open)dlg.showModal();dlg.scrollTop=0;};
+    function group(){
+      const ids=new Set();let key='c';
+      const eligible=x=>(key!=='b'&&x.r<2&&x.c==='?')||(key!=='c'&&x.b==='?');
+      function draw(){
+        const items=wait.filter(eligible);
+        dlg.innerHTML='<div class="b4-tile"><b>契機不明</b>'+btn('閉じる','close')+'</div>'+row(['CZ','BT直撃','両方'].map((t,j)=>btn(t,['c','b','both'][j],key===['c','b','both'][j]?'on':'')))+
+          '<p>候補を選択。未確認分だけを集計から外します。確定済みは変更しません。実際にCZへ当選したものの契機が不明な場合は、「CZ当選率」の謎当たりを別に1回記録します。</p><p>現在 '+(current()??'—')+'G ｜ ＋は成立からの経過G数。32Gは目安です。</p>'+
+          (items.length?items.map(x=>btn((ids.has(x.id)?'✓ ':'○ ')+title(x)+elapsed(x,current())+'<br>'+status(x),'id'+x.id,'log '+(ids.has(x.id)?'on':''))).reverse().join(''):'<p>対象の未確認記録はありません。</p>')+
+          '<div class="b4-batch">'+btn('全選択','all')+btn(ids.size+'件を契機不明にする','done','on')+'</div>';
+        dlg.querySelector('[data-b4=done]').disabled=!ids.size;
+      }
+      draw();show();
+      dlg.onclick=v=>{const f=v.target.closest('button')?.dataset.b4;if(!f)return;if(f==='close')return dlg.close();if(f==='done'){dlg.close();return run({kind:'unknown',ids:[...ids],key});}
+        if(f==='all')wait.filter(eligible).forEach(x=>ids.add(x.id));
+        else if(f.startsWith('id')){const id=+f.slice(2);if(ids.has(id))ids.delete(id);else ids.add(id);}
+        else{key=f;ids.clear();}draw();};
+    }
+    function edit(id){
+      const original=a.find(x=>x.id===id);if(!original)return;const x={...original};let arm=false;
+      function draw(){
+        const choices=(k,t)=>'<p>'+t+'</p>'+row(Object.keys(words).map(v=>btn(words[v],k+v,x[k]===v?'on':'')));
+        dlg.innerHTML='<div class="b4-tile"><b>'+title(x)+'</b>'+btn('閉じる','close')+'</div><label class="b4-at">成立ゲーム数 <input id="b4atG" inputmode="numeric" maxlength="6" placeholder="未入力" value="'+(x.g??'')+'"> G</label><p>引いたときの状態</p>'+row(states.map((t,j)=>btn(t,'p'+j,x.p===j?'on':'')))+'<p>成立役</p>'+row(names.map((t,j)=>btn(t,'r'+j,x.r===j?'on':'')))+(x.r<2?choices('c','CZ'):'')+choices('b','BT直撃')+'<p>未確認・対象外・契機不明・状態不明は該当の分母から除外。CZ経由のBTは直撃に含めません。</p>'+row([btn('この役を選択','select'),btn('変更を保存','save','on')])+row([btn(arm?'本当にこの記録を取り消す？':'この記録を取消','delete','unclear')]);
+      }
+      draw();show();
+      dlg.onclick=ev=>{const f=ev.target.closest('button')?.dataset.b4;if(!f)return;const field=dlg.querySelector('#b4atG'),raw=field.value.trim();if(raw&&readG(raw)===null){field.setAttribute('aria-invalid','true');return;}x.g=readG(raw);
+        if(f==='close')dlg.close();
+        else if(f==='save'){dlg.close();run({kind:'edit',id,event:x});}
+        else if(f==='delete'){if(!arm){arm=true;draw();return;}dlg.close();run({kind:'delete',id});}
+        else if(f==='select'){selected=id;collapsed=false;dlg.close();rerender();}
+        else if(f[0]==='p') {x.p=+f[1];arm=false;draw();}
+        else if(f[0]==='r'){x.r=+f[1];x.c=x.r<2?(x.c==='x'?'?':x.c):'x';arm=false;draw();}
+        else{x[f[0]]=f[1];arm=false;draw();}
+      };
+    }
+    pad.onclick=ev=>{
+      const f=ev.target.closest('button')?.dataset.b4;if(!f)return;
+      if(f==='unknown')return group();
+      if(f[0]==='g')return run({kind:'g',g:Math.min(999999,(current()??0)+Number(f.slice(1)))});
+      if(f==='list'){dlg.innerHTML='<div class="b4-tile"><b>記録履歴 ・ 新しい順</b>'+btn('閉じる','close')+'</div><p>現在 '+(current()??'—')+'G ｜ ＋は経過G数。成立G・状態・結果を修正できます。</p>'+a.map(x=>btn(title(x)+elapsed(x,current())+'<br>'+status(x),'edit'+x.id,'log')).reverse().join('');show();dlg.onclick=v=>{const g=v.target.closest('button')?.dataset.b4;if(g==='close')dlg.close();else if(g?.startsWith('edit'))edit(+g.slice(4));};return;}
+      if(f.startsWith('edit'))return edit(+f.slice(4));
+      if(f==='fold')collapsed=!collapsed;
+      else if(f[0]==='p')return run({kind:'phase',p:+f[1],g:current()});
+      else if(f[0]==='r'){if(ctx.mode<0){doc.getElementById('feed').textContent='減算中です。履歴から取り消すか加算へ戻してください。';return;}return run({kind:'add',p:phase,r:+f[1],g:current()});}
+      else if(e&&/^[HM]{2}$/.test(f))return run({kind:'edit',id:e.id,event:{...e,c:e.r<2?f[0]:'x',b:f[1]}});
+      if(current()!==S.baziNowG)return run({kind:"g",g:current()});
+      rerender();
+    };
+  }
 })();
