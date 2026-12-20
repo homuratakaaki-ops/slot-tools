@@ -548,7 +548,7 @@ button.sess.n-select-card[aria-pressed=true]:before{content:"✓";background:var
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI REC-B4-1220</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI REC-B4-1220B</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -2140,6 +2140,7 @@ function renderBadges(){
   if(rvDef){const rv=mk("div","badge",rvDef.label+" "+(c.revive||0));rv.style.color="var(--ok)";b.append(rv)}
   if(inZen&&!inMain){const z=mk("div","badge zen",d.vivy?vivyDisplay(zenStages()[zenIdx()]):zenStages()[zenIdx()]);z.addEventListener("click",openZenchou);b.append(z)}
   if(zenIdx()>=0&&c.mode!=="normal"){const z=mk("div","badge zen",d.vivy?vivyDisplay(zenStages()[zenIdx()]):zenStages()[zenIdx()]);z.addEventListener("click",openZenchou);b.append(z)}
+  if(d===MACHINES.basilisk4&&c.mode==="at")b.append(mk("div","badge on",b4Sets(c)+"セット目"));
   if(d.vivy&&c.vAc)b.append(mk("div","badge par","AC中"));
   d.parallel.forEach(p=>{ if(c.parallel[p.key]){const x=mk("div","badge par",p.label+"中");x.addEventListener("click",()=>parallelEnd(p));b.append(x)} });
   if(c.pendingReward){const pr=mk("div","badge par","報酬待ち："+c.pendingReward.reward);pr.style.background="rgba(180,140,224,.3)";pr.addEventListener("click",firePending);b.append(pr)}
@@ -2226,8 +2227,70 @@ function renderGrid(){
   });
 }
 // バジリスクⅣ。数値の推測はせず、成立・告知・結果を別の時点として残す。
+const b4Hints={
+  "ステージ":[["甲賀卍谷","デフォルト"],["伊賀鍔隠れ","デフォルト"],["土岐峠","高確示唆"]],
+  "液晶リールの出目":[["同色リプレイ","高確B当選示唆"],["リプレイハサミ目","モードアップ＋高モード示唆"],["赤ベルを含んだハズレ目","出現頻度で規定ベルポイントまでの近さを示唆"]],
+  "鷹の眼":[["鷹の眼が点滅","ベルポイント獲得"],["BET時に鷹の眼が点灯","規定ベルポイント到達"]],
+  "CZ失敗時のボイス":[["万事心得ております","不明"],["毒消しをお持ちいたしましょうか","不明"],["その他","不明"]]
+};
+const b4Colors={"巻物":"#136343","弱チェリー":"#922638","チャンス目":"#683791","強チェリー":"#922638","特殊リプレイ":"#195398","強ベル":"#ffda53"};
+
+// 同じBT内の継続履歴から復元。旧版の継続記録にも対応。
+function b4Sets(c){
+  let count=1;
+  for(let i=c.events.length-1;i>=0;i--){
+    const e=c.events[i];
+    if(e.type==="b4Bt"&&e.extra==="セット継続")count++;
+    if(e.type==="hitStart"&&e.hit==="BT"){
+      if(e.trig==="引き戻し"){
+        for(let j=i-1;j>=0;j--){
+          const prev=c.events[j];
+          if(prev.type==="hitEnd"&&prev.hit==="BT"){
+            if(Number.isSafeInteger(prev.sets)&&prev.sets>0)count+=prev.sets;
+            break;
+          }
+        }
+      }
+      break;
+    }
+  }
+  return count;
+}
 function b4Button(label,mkb){
-  const c=S.cur,roles=DEF().rares.map(r=>r.label);
+  const c=S.cur;
+  function pickRole(title,done,unknown=false){
+    sheet(title,b=>{
+      const grid=mk("div","opts");
+      grid.style.cssText="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px";
+      for(const role of Object.keys(b4Colors)){
+        const btn=mkb(role,"",()=>{closeSheet();done(role)});
+        btn.style.background=b4Colors[role];
+        if(role==="特殊リプレイ")btn.style.fontSize="clamp(12px,3.7vw,13px)";
+        btn.style.color=role==="強ベル"?"#211900":"white";
+        btn.style.minHeight="52px";
+        grid.append(btn);
+      }
+      b.append(grid,optRow(unknown?["その他","不明"]:["その他"],role=>{closeSheet();done(role)},"q2"));
+    });
+  }
+  function hintRows(b,category,done){
+    if(category==="CZ失敗時のボイス")b.append(mk("div","hint","開眼失敗の次Gに宝玉をタッチ、またはPUSH。ボイスの示唆内容は不明です。"));
+    const rows=optRow(b4Hints[category],([name,hint])=>{closeSheet();if(name==="その他")note("その他のボイス",v=>done(v||"その他",hint));else done(name,hint)});
+    rows.style.display="grid";
+    b.append(rows);
+  }
+  function hintMenu(){
+    choose("示唆",[...Object.keys(b4Hints),"自由入力"],category=>{
+      if(category==="自由入力"){
+        note("示唆",value=>{if(value)record("示唆　"+value,{sel:{label:value}})});
+        return;
+      }
+      sheet(category,b=>hintRows(b,category,(name,hint)=>{
+        record(category+"　"+name+"（"+hint+"）",{extra:category,sel:{label:name}});
+      }));
+    });
+  }
+
   function record(text,extra={}){
     const type=label==="示唆"?"extra":label==="レア役"?"rare":label==="共通🔔"?"b4Bell":"b4Bt";
     closeSheet();mark();push(type,text,{extra:label,...extra});
@@ -2252,16 +2315,23 @@ function b4Button(label,mkb){
   }
   switch(label){
     case "共通🔔":return mkb(label,"pri",()=>record("共通ベル"));
-    case "レア役":return mkb(label,"pri",()=>choose(label,roles,role=>record(role,{role,rareKey:DEF().rares.find(r=>r.label===role).key,nocount:true})));
+    case "レア役":return mkb(label,"pri",()=>pickRole(label,role=>record(role,{role,rareKey:DEF().rares.find(r=>r.label===role).key,nocount:true})));
     case "当選":return mkb(label,"hot",()=>choose(label,["開眼チャレンジ","破幻チャレンジ","BT直撃","天井当選","ロングフリーズ","引き戻し"],kind=>{
       if(kind.endsWith("チャレンジ")||kind==="BT直撃"){
-        choose(kind+"・当選契機",[...roles,"不明"],role=>startHit(hitDef(kind==="BT直撃"?"BT":kind),kind==="BT直撃"?kind+"・"+role:role));
+        pickRole(kind+"・当選契機",role=>startHit(hitDef(kind==="BT直撃"?"BT":kind),kind==="BT直撃"?kind+"・"+role:role),true);
       }else startHit(hitDef("BT"),kind);
     }));
     case "前兆ステージ":return mkb(zenIdx()<0?label:"前兆終了","",()=>{if(zenIdx()<0)enterZen(0);else zenchouCut()});
-    case "示唆":return mkb(label,"",()=>note("示唆",value=>{if(value)record("示唆　"+value,{sel:{label:value}})}));
+    case "示唆":return mkb(label,"",hintMenu);
+    case "セット継続":return mkb("＋1セット（今 "+b4Sets(c)+"）","pri",()=>{
+      const sets=b4Sets(c)+1;
+      record("セット継続　"+sets+"セット目",{sets});
+    });
     case "成功":case "失敗":return mkb(label,label==="成功"?"pri":"hot",()=>{
-      if(label==="失敗"&&c.hit.label==="開眼チャレンジ")note("開眼失敗・ボイス（任意）",result);
+      if(label==="失敗"&&c.hit.label==="開眼チャレンジ")sheet("開眼失敗・ボイス（任意）",b=>{
+        hintRows(b,"CZ失敗時のボイス",result);
+        vivyGo("ボイスなしで登録",()=>{closeSheet();result("")});
+      });
       else result("");
     });
     case "BT終了":return mkb(label,"hot",atEndSheet);
@@ -2968,6 +3038,7 @@ function atEndSheet(){
       });
       b.append(w);
     });
+    if(d===MACHINES.basilisk4)NF.find(f=>f.def.key==="sets").input.value=String(b4Sets(c));
     const ordered=ae.credit||ae.numsBefore||ae.numsAfter;
     const addMemo=()=>{const ta=memoInput(b);ta.addEventListener("input",()=>memo=ta.value)};
     if(!ordered)addMemo();
