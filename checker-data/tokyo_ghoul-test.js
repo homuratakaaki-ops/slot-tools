@@ -38,6 +38,14 @@
     ['o666','666OVER','設定6濃厚',6],
     ['o1000m7','1000-7OVER','設定6濃厚（993枚獲得時に出現）',6]
   ];
+  const ED_NAMES={
+    "edWhiteW": "金木・霧嶋・笛口・永近・西尾・月山",
+    "edWhiteS": "芳村・四方・ウタ・イトリ・古間・入見",
+    "edBlueW": "金木・霧嶋・笛口・ナキ・西尾・月山",
+    "edBlueS": "亜門・篠原・滝澤・真戸（暁・呉緒）・丸手",
+    "edRedW": "金木・霧嶋（董香）・ヤモリ・霧嶋（絢都）",
+    "edRedS": "鯱・亜門・篠原・鈴屋"
+};
   const ED_CARDS=[
     ['edWhiteW','白・弱','奇数設定示唆(弱)',0],
     ['edWhiteS','白・強','奇数設定示唆(強)',0],
@@ -267,7 +275,7 @@
     <div class="cgrid">${OVER.map(c=>ctx.crow('over.'+c[0],c[1],c[2],c[3])).join('')}</div>
     <div class="hint">AT中の特定の獲得枚数表示で設定を示唆。</div></section>
   <section class="sec"><div class="sec-h">エンディングカード（示唆）<span class="sub">計${sum(S.edCards)}回</span></div>
-    <div class="cgrid">${ED_CARDS.map(c=>ctx.crow('edCards.'+c[0],c[1],c[2],c[3],v=>ctx.pct(v,sum(S.edCards)))).join('')}</div>
+    <div class="cgrid">${ED_CARDS.map(c=>ctx.crow('edCards.'+c[0],c[1],(ED_NAMES[c[0]]?'<span class="ed-names">'+ED_NAMES[c[0]].replace(/・(?!呉緒)/g,'・<wbr>')+'</span>':'')+c[2],c[3],v=>ctx.pct(v,sum(S.edCards)))).join('')}</div>
     <div class="hint">カードの色とキャラで示唆が決まります。どのキャラがどの強さかは参照タブの一覧を確認。白・青・赤はキャラが多いため強弱でまとめています。</div></section>`;
   }
   function pageCounts(ctx){
@@ -436,3 +444,41 @@
   };
 })();
 
+
+// バジリスクⅣと同様、開閉は画面内だけで保持する。
+(function(config){
+  const pages=config.pages, opened=new Set();
+  config.pages=(ctx,card)=>pages(ctx,card).map((render,tab)=>()=>{
+    const html=render();
+    if(typeof document==='undefined'||render===card)return html;
+    const template=document.createElement('template');
+    template.innerHTML=html;
+    template.content.querySelectorAll('section.sec').forEach((section,index)=>{
+      const header=section.querySelector(':scope > .sec-h');
+      if(!header)return;
+      const key=tab+'-'+index;
+      const box=document.createElement('details'),title=document.createElement('summary');
+      box.className='sec trio-fold';
+      if(section.id)box.id=section.id;
+      box.dataset.trio=key;
+      box.open=opened.has(key);
+      title.append(...header.childNodes);
+      header.remove();
+      box.append(title,...section.childNodes);
+      section.replaceWith(box);
+    });
+    return template.innerHTML;
+  });
+  if(typeof document!=='undefined'){
+    document.addEventListener('toggle',event=>{
+      const box=event.target,key=box.dataset?.trio;
+      if(key&&box.isConnected)box.open?opened.add(key):opened.delete(key);
+    },true);
+    // ＋直後の再描画でも最新状態を復元
+    document.addEventListener('click',()=>{
+      document.querySelectorAll('#main [data-trio]').forEach(box=>{
+        if(box.open)opened.add(box.dataset.trio);else opened.delete(box.dataset.trio);
+      });
+    },true);
+  }
+})(window.CheckerConfigs.tokyo_ghoul);

@@ -39,6 +39,26 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
 .imgnote{font-size:10px;color:var(--muted);line-height:1.6;margin-top:8px}textarea#tpl{width:100%;height:140px;margin-top:10px;background:#0d0a12;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;line-height:1.5;font-family:var(--body);user-select:text;-webkit-user-select:text}
 .credit{margin-top:4px;padding:12px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted);line-height:1.7;text-align:center}.credit a{color:var(--cyan);font-weight:700;text-decoration:none}.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--pink);color:#fff;font-size:12px;font-weight:700;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99;box-shadow:0 0 18px rgba(255,61,143,.6)}.toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.trio-fold{margin:0 0 9px;border:1px solid var(--line,#435275);border-radius:12px;background:var(--panel,#192037)}
+.trio-fold>summary{cursor:pointer;padding:14px 12px;color:var(--gold,#ffdc80);font-size:15px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.trio-fold>summary .sub{margin-left:8px;font-size:12px;color:var(--muted)}
+.trio-fold[open]{padding:0 6px 8px}
+.trio-fold[open]>summary{padding-inline:6px}
+.trio-fold .crow .lbl .nm{overflow-wrap:anywhere}
+.trio-fold .crow .lbl .mn{font-size:12px;line-height:1.5}
+
+.trio-fold .crow[data-c^="edCards."]{border-left:5px solid var(--ed);padding-inline:7px;gap:5px}
+.crow[data-c^="edCards."] .lbl .nm{color:var(--ed);font-size:15px}
+.crow .ed-names{display:block;font-size:13px;line-height:1.6;color:#f1f5ff;word-break:keep-all;margin:3px 0;overflow-wrap:anywhere}
+.crow[data-c="edCards.edRainbow"] .nm:before{content:"";display:block;width:60px;height:4px;background:linear-gradient(90deg,#ff8198,#ffc363,#95f3a9,#7ddfff,#d4aaff)}
+.crow[data-c^="edCards.edWhite"]{--ed:#ffffff}
+.crow[data-c^="edCards.edBlue"]{--ed:#84ceff}
+.crow[data-c^="edCards.edRed"]{--ed:#ff929a}
+.crow[data-c^="edCards.edBrz"]{--ed:#e6a876}
+.crow[data-c^="edCards.edSilver"]{--ed:#c8d6ed}
+.crow[data-c^="edCards.edGold"]{--ed:#ffda67}
+.crow[data-c^="edCards.edRainbow"]{--ed:#ecd3ff}
 </style>
 </head>
 <body>
@@ -53,7 +73,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
 <nav id="nav"><button data-p="0" class="on">示唆</button><button data-p="1">カウント</button><button data-p="2">参照</button><button data-p="3">カード</button></nav>
 <div class="toast" id="toast"></div>
 <script src="checker-engine.js?v=20261102-orphan"></script>
-<script src="checker-data/tokyo_ghoul-test.js?v=20261221a"></script>
+<script src="checker-data/tokyo_ghoul-test.js?v=20261221fold"></script>
 <script>CheckerEngine.mount(CheckerConfigs.tokyo_ghoul);</script>
 </body>
 </html>

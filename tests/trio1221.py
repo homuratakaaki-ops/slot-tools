@@ -25,10 +25,35 @@ with sync_playwright() as pw:
    p.evaluate('([k,v])=>{localStorage.setItem(k,v);localStorage.setItem(k+"-test",v)}',[key,old])
    p.reload()
    assert not errors, errors
-   def tab():p.locator('[data-p="1"]').first.click()
+   def tab():
+    p.locator('[data-p="1"]').first.click()
+    assert p.locator('details.trio-fold').count()>0
+    p.evaluate("document.querySelectorAll('details.trio-fold').forEach(d=>d.open=true)")
+   for i in (0,1,2):
+    p.locator(f'[data-p="{i}"]').first.click()
+    assert p.locator('details.trio-fold').count(),(name,i)
+    assert not p.locator('details.trio-fold[open]').count()
+    p.locator('details.trio-fold > summary').first.click()
+    assert p.locator('details.trio-fold[open]').count()==1
+    p.locator('details.trio-fold > summary').first.click()
+    assert not p.locator('details.trio-fold[open]').count()
+   if name=='tokyo-ghoul':
+    p.locator('[data-p="0"]').first.click()
+    p.locator('details.trio-fold > summary').filter(has_text='エンディングカード').click()
+    assert p.locator('.ed-names').count()==6
+    assert '亜門' in p.inner_text('[data-c="edCards.edBlueS"]')
+    assert p.locator('[data-c^="edCards."]').count()==14
+    p.locator('[data-c="edCards.edRedW"] .ed-names').click()
+    assert p.evaluate('__checkerApp.getState().edCards.edRedW')==1
+    p.locator('#undoBtn').click()
+    assert p.evaluate('__checkerApp.getState().edCards.edRedW')==0
+    assert p.locator('[data-c="edCards.edRedW"]').is_visible()
+    assert p.evaluate('document.documentElement.scrollWidth')<=width
+
    def hit(x):p.locator('[data-c="'+x+'"] .plus').click()
    tab()
    for x in paths:hit(x)
+   assert p.locator('details.trio-fold[open]').count()>=1
    assert shown in p.inner_text('body'),p.inner_text('body')[:410]
    assert output in p.evaluate('__checkerApp.tplText()'),p.evaluate('__checkerApp.tplText()')[-260:]
    p.locator('#undoBtn').click()
