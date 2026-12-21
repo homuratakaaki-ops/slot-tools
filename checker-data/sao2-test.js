@@ -393,3 +393,41 @@
   };
 })();
 
+
+// バジリスクⅣと同様、開閉は画面内だけで保持する。
+(function(config){
+  const pages=config.pages, opened=new Set();
+  config.pages=(ctx,card)=>pages(ctx,card).map((render,tab)=>()=>{
+    const html=render();
+    if(typeof document==='undefined'||render===card)return html;
+    const template=document.createElement('template');
+    template.innerHTML=html;
+    template.content.querySelectorAll('section.sec').forEach((section,index)=>{
+      const header=section.querySelector(':scope > .sec-h');
+      if(!header)return;
+      const key=tab+'-'+index;
+      const box=document.createElement('details'),title=document.createElement('summary');
+      box.className='sec trio-fold';
+      if(section.id)box.id=section.id;
+      box.dataset.trio=key;
+      box.open=opened.has(key);
+      title.append(...header.childNodes);
+      header.remove();
+      box.append(title,...section.childNodes);
+      section.replaceWith(box);
+    });
+    return template.innerHTML;
+  });
+  if(typeof document!=='undefined'){
+    document.addEventListener('toggle',event=>{
+      const box=event.target,key=box.dataset?.trio;
+      if(key&&box.isConnected)box.open?opened.add(key):opened.delete(key);
+    },true);
+    // ＋直後の再描画でも最新状態を復元
+    document.addEventListener('click',()=>{
+      document.querySelectorAll('#main [data-trio]').forEach(box=>{
+        if(box.open)opened.add(box.dataset.trio);else opened.delete(box.dataset.trio);
+      });
+    },true);
+  }
+})(window.CheckerConfigs.sao2);
