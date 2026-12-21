@@ -52,6 +52,38 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
 .credit{margin-top:4px;padding:12px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted);line-height:1.7;text-align:center}.credit a{color:var(--cyan);font-weight:700;text-decoration:none}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--pink);color:#fff;font-size:12px;font-weight:700;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99;box-shadow:0 0 18px rgba(255,61,143,.6)}.toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.trio-fold{margin:0 0 9px;border:1px solid var(--line,#435275);border-radius:12px;background:var(--panel,#192037)}
+.trio-fold>summary{cursor:pointer;padding:14px 12px;color:var(--gold,#ffdc80);font-size:15px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.trio-fold>summary .sub{margin-left:8px;font-size:12px;color:var(--muted)}
+.trio-fold[open]{padding:0 6px 8px}
+.trio-fold[open]>summary{padding-inline:6px}
+.trio-fold .crow .lbl .nm{overflow-wrap:anywhere}
+.trio-fold .crow .lbl .mn{font-size:12px;line-height:1.5}
+.pair-mode{font-size:14px;color:#95dfff;margin:14px 0 6px}.trio-fold .crow .lbl .nm{font-size:15px}.trio-fold .crow .plus{height:44px;width:44px}.trio-fold .crow{min-height:48px}.trio-fold .twin-table{font-size:13px}.trio-fold .hint{font-size:13px;line-height:1.6;color:#c6bfd5}.trio-fold .warn{color:#ffdc80;margin-bottom:8px}
+.crow[data-c="trophy.bronze"] .lbl .nm{color:#efad7d}
+.crow[data-c="trophy.silver"] .lbl .nm{color:#d4dcef}
+.crow[data-c="trophy.gold"] .lbl .nm{color:#ffda69}
+.crow[data-c="trophy.pink"] .lbl .nm{color:#ff9dcc}
+.crow[data-c="trophy.rainbow"] .lbl .nm{color:#e1bcff}
+.crow[data-c="trophy.kirin"] .lbl .nm{color:#ffd677}
+.crow[data-c="trophy.black"] .lbl .nm{color:#d4d4df}
+.crow[data-c="voice.riri"] .lbl .nm{color:#8ad7ff}
+.crow[data-c="voice.yuyu"] .lbl .nm{color:#8ad7ff}
+.crow[data-c="voice.kaede"] .lbl .nm{color:#ffe777}
+.crow[data-c="voice.fumi"] .lbl .nm{color:#ffe777}
+.crow[data-c="voice.shenlin"] .lbl .nm{color:#7eeabb}
+.crow[data-c="voice.yujia"] .lbl .nm{color:#7eeabb}
+.crow[data-c="voice.tazusa"] .lbl .nm{color:#ff959d}
+.crow[data-c="voice.mai"] .lbl .nm{color:#ff959d}
+.crow[data-c="voice.moyu"] .lbl .nm{color:#d6a6ff}
+.crow[data-c="voice.miriam"] .lbl .nm{color:#d6a6ff}
+.crow[data-c="voice.misuzu"] .lbl .nm{color:#d6a6ff}
+.crow[data-c="voice.yuri"] .lbl .nm{color:#d6a6ff}
+
+.at-bg{display:inline-block;color:var(--tone);border:1px solid currentColor;border-radius:5px;font-size:13px;line-height:1.5;padding:0 6px;margin-right:7px;vertical-align:1px}
+[data-c="atEnd.p10"] .at-bg{color:#151424;border-color:transparent;background:linear-gradient(110deg,#ff9aca,#ffe07a,#91ffd3,#9dcfff,#efacff)}
+.trio-fold .crow .at-clue{display:block;color:#f7f1fc;font-size:14px;line-height:1.4;margin:3px 0;overflow-wrap:anywhere}
+[data-c="eyecatch.misuzu"] .at-bg{background:#08080d}
 </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-QCKV9H0DT1"></script>
@@ -69,7 +101,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
 <nav id="nav"><button data-p="0" class="on">入力</button><button data-p="1">示唆</button><button data-p="2">参照</button><button data-p="3">カード</button></nav>
 <div class="toast" id="toast"></div>
 <script src="checker-engine.js?v=20261102-orphan"></script>
-<script src="checker-data/assaultlily.js?v=20261210-hints"></script>
+<script src="checker-data/assaultlily.js?v=20261221ta"></script>
 <script>CheckerEngine.mount(CheckerConfigs.assaultlily);</script>
 </body>
 </html>

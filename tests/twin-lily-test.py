@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     if f.is_file() and f.suffix in ['.html','.js']:r.fulfill(path=f)
     else:r.abort()
    p.route('**/*',serve)
-   p.goto('http://test.local/'+k+'-test-checker.html')
+   p.goto('http://test.local/'+k+'-checker.html')
    key=k+'-checker-v1'
    old=json.dumps(dict(gameLog=[214],cz=dict(riri=3),bb=dict(weak=4),future=92))
    p.evaluate('([k,v])=>{localStorage.setItem(k,v);localStorage.setItem(k+"-test",v)}',[key,old])
@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     el.locator('.plus').click()
     assert el.is_visible()
    assert not errors,errors
-   assert 'noindex' in p.locator('meta[name=robots]').get_attribute('content')
+   assert not p.locator('meta[name=robots][content*=noindex]').count()
    assert state()['bb' if twin else 'cz']['weak' if twin else 'riri']==(4 if twin else 3)
    for i in range(3):
     tab(i)
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
    p.reload()
    assert state()['future']==92 and p.evaluate('__checkerApp.getState().'+path)==1
    tab(3)
-   assert p.evaluate('k=>localStorage.getItem(k)',key)==old
+   assert p.evaluate('k=>localStorage.getItem(k)',key+'-test')==old
    assert not errors,errors
    print(k,width,'pass')
    p.close()
