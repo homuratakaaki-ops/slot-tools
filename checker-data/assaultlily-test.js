@@ -99,10 +99,22 @@
     b:'水色のソファに座る',
     c:'左に大きな金色の武器・右に手を伸ばす'
   };
+  const eyeLooks={
+    riri:['ピンク','ピンク髪・腕に顔を伏せる','#ffa6d9'],
+    kaede:['白・灰','赤茶の長髪・肩に手','#e2e6ef'],
+    fumi:['水色','オレンジの短髪・白いノート','#82f0ff'],
+    shenlin:['橙','茶髪・両手で頬づえ','#ffb55b'],
+    yujia:['緑','黒髪・白い服で口元に手','#86f7ae'],
+    mai:['黄','緑髪・猫と一緒','#ffee70'],
+    yuyu:['青','紺の長髪・水色のボトル','#88bcff'],
+    tazusa:['赤','金髪・髪を結ぶポーズ','#ff928a'],
+    miriam:['紫','銀髪のツインテール・両手を上げる','#e4a5ff'],
+    misuzu:['黒','銀色の短髪・背中を向ける','#e6e6f3']
+  };
   function hintRow(ctx,k,id,label,mean,hot){
     if(k==='bonusEnd')return ctx.crow(k+'.'+id,label,'<span class="at-clue">'+bonusLooks[id]+'</span>'+mean,hot);
-    if(k!=='atEnd')return ctx.crow(k+'.'+id,label,mean,hot);
-    const [color,clue,tone]=atLooks[id];
+    if(k!=='atEnd'&&k!=='eyecatch')return ctx.crow(k+'.'+id,label,mean,hot);
+    const [color,clue,tone]=(k==='eyecatch'?eyeLooks:atLooks)[id];
     const marker='<span class="at-bg" style="--tone:'+tone+'">'+color+'</span>';
     return ctx.crow(k+'.'+id,label,'<span class="at-clue">'+clue+'</span>'+mean,hot)
       .replace('class="nm">'+label+'<','class="nm">'+marker+label+'<');
