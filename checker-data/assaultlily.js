@@ -38,8 +38,97 @@
     rush:'1回のRUSH突入につき経路は1つ。ボーナス中にRUSHへ入っても、ボーナスとRUSHは別々に記録します。RUSH中の継続やSUPERへの昇格は、ここに足しません。',
     superRush:'ゲーム数や白7だけでは判定せず、SUPERへの復帰を見たときに記録します。'
   };
+  // 示唆は開発元の開発トリビア 039〜043（2026/12/10）の表記のまま。
+  // 行：[キー, 表示名, 示唆, 確定演出か]。確定演出に数える行は夢爽 12/11 裁定（246枚・黒チケットも含める）。
+  const trivia='https://spiky-crossalpha-trivia.jp/l-assaultlily/';
+  const hintGroups={
+    atEnd:{label:'AT終了時｜AT終了画面',no:'042',url:trivia+'10991/',rows:[
+      ['p1','パターン1','デフォルト',false],['p2','パターン2','奇数示唆',false],['p3','パターン3','偶数示唆',false],
+      ['p4','パターン4','高設定示唆（弱）',false],['p5','パターン5','高設定示唆（中）',false],['p6','パターン6','高設定示唆（強）',false],
+      ['p7','パターン7','設定2以上!?',true],['p8','パターン8','設定4以上!?',true],['p9','パターン9','設定5以上!?',true],['p10','パターン10','設定6!?',true]],
+      note:'色は写真の外側の背景です。髪や服の色は向かって左の人物を見てください。'},
+    over:{label:'AT中｜獲得枚数のover表示',no:'043',url:trivia+'11006/',rows:[
+      ['o246','246枚','設定2,4,6濃厚!?',true],['o456','456枚','設定4,5,6濃厚!?',true],['o555','555枚','設定5,6濃厚!?',true],['o666','666枚','設定6濃厚!?',true]]},
+    bonusEnd:{label:'ボーナス終了時｜ボーナス終了画面',no:'041',url:trivia+'10983/',rows:[
+      ['a','パターンA','デフォルト',false],['b','パターンB','高設定示唆（弱）',false],['c','パターンC','高設定示唆（強）',false]],
+      note:'AT終了画面（パターン1〜10）とは別に数えます。'},
+    ticket:{label:'通常時｜チケット（50Gごと）',no:'039',url:trivia+'10953/',rows:[
+      ['other','白〜紫','白＝デフォルト、青・黄＝規定ゲーム数最大を否定、緑・赤・紫＝残り300・200・100G以内！？',false],
+      ['black','黒','設定1否定！？',true],['rainbow','虹','最高設定！？',true]],
+      note:'規定ゲーム数最大は800G＋α。白〜紫はまとめて1行で数えます。'},
+    eyecatch:{label:'通常時｜アイキャッチ',no:'040',url:trivia+'10965/',rows:[
+      ['riri','梨璃','デフォルト',false],['kaede','楓','偶数設定示唆(弱)',false],['fumi','二水（ふみ）','奇数設定示唆(弱)',false],
+      ['shenlin','神琳（しぇんりん）','偶数且つ高設定示唆(弱)',false],['yujia','雨嘉（ゆーじあ）','奇数且つ高設定示唆(弱)',false],
+      ['mai','梅（まい）','本前兆期待度UP 中',false],['yuyu','夢結','本前兆期待度UP 大',false],
+      ['tazusa','鶴紗（たづさ）','リフレインモード示唆or高設定示唆(中)',false],['miriam','ミリアム','リフレインモード示唆or高設定示唆(強)',false],
+      ['misuzu','美鈴','次回確定ボーナス示唆',false]],
+      note:'通常時のアイキャッチです。エンディング中にレア役を引いたあとのPUSHとは別の演出です。'}
+  };
+  const analysis='https://chonborista.com/slot/spiky/270416/';
+  hintGroups.trophy={label:'AT終了時｜ナミちゃんトロフィー',url:analysis,rows:[
+    ['black','黒','次回のAT終了時にトロフィー出現濃厚',false],
+    ['bronze','銅','設定2以上濃厚',true],['silver','銀','設定3以上濃厚',true],
+    ['gold','金','設定4以上濃厚',true],['pink','HAPPY柄（ピンク）','設定5以上濃厚',true],['rainbow','虹','設定6濃厚',true]
+  ],note:'黒トロフィーは次回の予告です。黒チケットの設定1否定とは別です。'};
+  hintGroups.voice={label:'エンディング｜レア役後のPUSH',url:analysis,rows:[
+    ['riri','青・梨璃','基本',false],['yuyu','青・夢結','基本',false],
+    ['kaede','黄・楓','奇数示唆（弱）',false],['fumi','黄・二水','偶数示唆（弱）',false],
+    ['shenlin','緑・神琳','奇数示唆（中）',false],['yujia','緑・雨嘉','偶数示唆（中）',false],
+    ['tazusa','赤・鶴紗','奇数示唆（強）',false],['mai','赤・梅','偶数示唆（強）',false],
+    ['moyu','紫・百由','偶数設定濃厚',true],['miriam','紫・ミリアム','設定2以上濃厚',true],
+    ['misuzu','紫・美鈴','設定5以上濃厚',true],['yuri','紫・結梨','設定6濃厚',true]
+  ],note:'エンディング中だけ記録。レア役後にPUSHを押し、ボタンの色とキャラを確認します。'};
+  const hintKeys=Object.keys(hintGroups);
+  const hintRows=(S,k)=>hintGroups[k].rows.map(([id,label,mean,hot])=>({label,mean,hot,value:n(S,k,id)}));
+  const certainty=S=>hintKeys.reduce((sum,k)=>sum+hintRows(S,k).filter(r=>r.hot).reduce((a,r)=>a+r.value,0),0);
+  // 目印は入力画面だけに表示。保存・出力には既存の番号を使う。
+  const atLooks={
+    p1:['白','青空で背中合わせ','#f1f3fa'],
+    p2:['青','2人で寝転ぶ','#99c8ff'],
+    p3:['青','顔のアップ・左がピンク髪','#99c8ff'],
+    p4:['赤','左がオレンジ髪・傘','#ff929c'],
+    p5:['赤','左が緑髪','#ff929c'],
+    p6:['赤','左が赤い服','#ff929c'],
+    p7:['紫','武器を持つ2人','#dbabff'],
+    p8:['金','ひまわり・麦わら帽子','#ffdc6d'],
+    p9:['ピンク','水着・浮き輪','#ffa7da'],
+    p10:['虹','ミニキャラ集合','#9fefdf']
+  };
+  const bonusLooks={
+    a:'背景に緑・ピンクの三角模様',
+    b:'水色のソファに座る',
+    c:'左に大きな金色の武器・右に手を伸ばす'
+  };
+  const eyeLooks={
+    riri:['ピンク','ピンク髪・腕に顔を伏せる','#ffa6d9'],
+    kaede:['白・灰','赤茶の長髪・肩に手','#e2e6ef'],
+    fumi:['水色','オレンジの短髪・白いノート','#82f0ff'],
+    shenlin:['橙','茶髪・両手で頬づえ','#ffb55b'],
+    yujia:['緑','黒髪・白い服で口元に手','#86f7ae'],
+    mai:['黄','緑髪・猫と一緒','#ffee70'],
+    yuyu:['青','紺の長髪・水色のボトル','#88bcff'],
+    tazusa:['赤','金髪・髪を結ぶポーズ','#ff928a'],
+    miriam:['紫','銀髪のツインテール・両手を上げる','#e4a5ff'],
+    misuzu:['黒','銀色の短髪・背中を向ける','#e6e6f3']
+  };
+  function hintRow(ctx,k,id,label,mean,hot){
+    if(k==='bonusEnd')return ctx.crow(k+'.'+id,label,'<span class="at-clue">'+bonusLooks[id]+'</span>'+mean,hot);
+    if(k!=='atEnd'&&k!=='eyecatch')return ctx.crow(k+'.'+id,label,mean,hot);
+    const [color,clue,tone]=(k==='eyecatch'?eyeLooks:atLooks)[id];
+    const marker='<span class="at-bg" style="--tone:'+tone+'">'+color+'</span>';
+    return ctx.crow(k+'.'+id,label,'<span class="at-clue">'+clue+'</span>'+mean,hot)
+      .replace('class="nm">'+label+'<','class="nm">'+marker+label+'<');
+  }
+  const hintSection=(ctx,k)=>{const g=hintGroups[k];return '<section class="sec"><div class="sec-h">'+g.label+'<span class="sub">計'+hintRows(ctx.S,k).reduce((sum,r)=>sum+r.value,0)+'回</span></div>'+
+    (k==='bonusEnd'?'<p class="hint warn">窓辺で2人が向かい合う画面は「赤ずきんエピソード」専用（AT確定）。A〜Cには数えません。</p>':'')+
+    (k==='voice'||k==='eyecatch'?'<p class="hint warn">楓・二水・神琳・雨嘉は通常時とエンディングで奇偶の示唆が逆と掲載されています。正誤は未確認です。</p>':'')+'<div class="cgrid">'+
+    g.rows.map(([id,label,mean,hot])=>hintRow(ctx,k,id,label,mean,hot)).join('')+'</div>'+
+    (g.note?'<div class="hint">'+g.note+'</div>':'')+'<p class="hint ban-links">出典：<a href="'+g.url+'" target="_blank" rel="noopener">'+(g.no?'開発元 開発トリビア '+g.no:'ちょんぼりすた')+'</a></p></section>';};
   const keys=Object.keys(groups);
-  const defaults={gameLog:[],...Object.fromEntries(keys.map(k=>[k,Object.fromEntries(groups[k].rows.map(r=>[r[0],0]))])),img:null,iconChoice:null};
+  // 示唆の記録（12/11 追加）。行IDは hintGroups から取る。
+  const hintIds=Object.fromEntries(hintKeys.map(k=>[k,hintGroups[k].rows.map(r=>r[0])]));
+  const allKeys=keys.concat(Object.keys(hintIds));
+  const defaults={schemaVersion:2,gameLog:[],...Object.fromEntries(keys.map(k=>[k,Object.fromEntries(groups[k].rows.map(r=>[r[0],0]))])),...Object.fromEntries(Object.entries(hintIds).map(([k,ids])=>[k,Object.fromEntries(ids.map(id=>[id,0]))])),img:null,iconChoice:null};
   const integer=v=>Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):0;
   const n=(S,k,id)=>integer(S[k]?.[id]);
   const log=S=>Array.isArray(S.gameLog)?S.gameLog:[];
@@ -53,11 +142,12 @@
   ];
   const normalizeState=S=>{
     S.gameLog=log(S).map(integer).filter(v=>v>0);
-    for(const k of keys){
+    for(const k of allKeys){
       const given=S[k];
       S[k]=given&&typeof given==='object'&&!Array.isArray(given)?{...given}:{};
-      for(const [id] of groups[k].rows)S[k][id]=integer(S[k][id]);
+      for(const id of hintIds[k]||groups[k].rows.map(r=>r[0]))S[k][id]=integer(S[k][id]);
     }
+    S.schemaVersion=Math.max(2,integer(S.schemaVersion));
     return S;
   };
   const css='<style>.ban-actions{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}.ban-actions button,#gameLogIn+button{min-height:44px}.ban-card{width:100%;font-size:12px;border-collapse:collapse}.ban-card td,.ban-card th{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right}.ban-card td:first-child,.ban-card th:first-child{text-align:left}.ban-links a{color:var(--cyan);text-decoration:underline}.ban-g-warning:not(:empty){margin-top:6px;font-size:13px;color:#ffc94d}</style>';
@@ -70,54 +160,27 @@
       '<div class="hint">確認できた通常時のG数だけを、区間が重ならないように記録します。RUSH中のG数や一日の総ゲーム数は足しません。</div></section>'+
       keys.map(k=>section(ctx,k)).join('');
   }
-  // 示唆は開発元の開発トリビア 039〜043（2026/12/10）の表記のまま。参照表示のみで、入力・保存・カードには使わない。
-  const trivia='https://spiky-crossalpha-trivia.jp/l-assaultlily/';
-  const scenes=[
-    {title:'AT終了時｜AT終了画面',url:trivia+'10991/',no:'042',head:['画面','示唆'],rows:[
-      ['パターン1','デフォルト'],['パターン2','奇数示唆'],['パターン3','偶数示唆'],
-      ['パターン4','高設定示唆（弱）'],['パターン5','高設定示唆（中）'],['パターン6','高設定示唆（強）'],
-      ['パターン7','設定2以上!?'],['パターン8','設定4以上!?'],['パターン9','設定5以上!?'],['パターン10','設定6!?']],
-      note:'画面の絵柄とパターン番号の対応は、開発元の記事の画像で確認してください。'},
-    {title:'AT中｜獲得枚数のover表示',url:trivia+'11006/',no:'043',head:['表示','示唆'],rows:[
-      ['246枚','設定2,4,6濃厚!?'],['456枚','設定4,5,6濃厚!?'],['555枚','設定5,6濃厚!?'],['666枚','設定6濃厚!?']]},
-    {title:'ボーナス終了時｜ボーナス終了画面',url:trivia+'10983/',no:'041',head:['画面','示唆'],rows:[
-      ['パターンA','デフォルト'],['パターンB','高設定示唆（弱）'],['パターンC','高設定示唆（強）']],
-      note:'梨璃と夢結の画面は、AT確定の「赤ずきんエピソード」発生時専用の終了画面です。AT終了画面（パターン1〜10）とは別の表です。'},
-    {title:'通常時｜チケット（50Gごと）',url:trivia+'10953/',no:'039',head:['色','示唆'],rows:[
-      ['白','デフォルト'],['青','規定ゲーム数最大を否定（弱）'],['黄','規定ゲーム数最大を否定（強）'],
-      ['緑','残り300G以内！？'],['赤','残り200G以内！？'],['紫','残り100G以内！？'],
-      ['黒','設定1否定！？'],['虹','最高設定！？']],
-      note:'規定ゲーム数最大は800G＋α。'},
-    {title:'通常時｜アイキャッチ',url:trivia+'10965/',no:'040',head:['キャラ','示唆'],rows:[
-      ['梨璃','デフォルト'],['楓','偶数設定示唆(弱)'],['二水（ふみ）','奇数設定示唆(弱)'],
-      ['神琳（しぇんりん）','偶数且つ高設定示唆(弱)'],['雨嘉（ゆーじあ）','奇数且つ高設定示唆(弱)'],
-      ['梅（まい）','本前兆期待度UP 中'],['夢結','本前兆期待度UP 大'],
-      ['鶴紗（たづさ）','リフレインモード示唆or高設定示唆(中)'],['ミリアム','リフレインモード示唆or高設定示唆(強)'],
-      ['美鈴','次回確定ボーナス示唆']],
-      note:'通常時のアイキャッチです。エンディング中にレア役を引いたあとのPUSHとは別の演出です。'}
-  ];
-  const sceneHtml=s=>'<section class="sec"><div class="sec-h">'+s.title+'</div><table class="ban-card ban-hint"><thead><tr><th scope="col">'+s.head[0]+'</th><th scope="col">'+s.head[1]+'</th></tr></thead><tbody>'+
-    s.rows.map(([a,b])=>'<tr><th scope="row">'+a+'</th><td>'+b+'</td></tr>').join('')+'</tbody></table>'+
-    (s.note?'<p class="hint">'+s.note+'</p>':'')+'<p class="hint ban-links">出典：<a href="'+s.url+'" target="_blank" rel="noopener">開発元 開発トリビア '+s.no+'</a></p></section>';
-  function suggest(){
-    return css+'<style>.ban-hint td,.ban-hint th{text-align:left}</style>'+scenes.map(sceneHtml).join('')+
-      '<section class="sec"><div class="sec-h">エンディング中｜レア役後のPUSH</div>'+
-      '<div class="hint">エンディング中にレア役を引いたあとPUSHで出るボイス・ボタン色は、上の通常時アイキャッチやAT終了画面とは別の演出です。設定ごとの対応が確認できたものは現在掲載していません。</div>'+
-      '<p class="hint"><a href="'+source+'" target="_blank" rel="noopener">参考：確認できる場面（一撃）</a></p></section>';
+  function suggest(ctx){
+    return css+'<section class="sec"><div class="sec-h">確定演出<span class="sub" data-al-certain>計 '+certainty(ctx.S)+'回</span></div>'+
+      '<div class="hint">示唆が出たら該当する行を1回押します。AT終了画面パターン7〜10、獲得枚数のover表示、黒・虹のチケット、銅以上のトロフィー、紫のEDボイスを確定演出の回数に入れます。「!?」「！？」の付いた示唆は開発元の表記のままです。</div></section>'+
+      hintKeys.map(k=>hintSection(ctx,k)).join('');
   }
   function refs(){
-    return css+'<section class="sec"><div class="sec-h">設定別確率・出玉率</div><table class="ban-card"><thead><tr><th scope="col">設定</th><th scope="col">初当り合算</th><th scope="col">RUSH</th><th scope="col">出玉率</th></tr></thead><tbody>'+
+    return css+'<section class="sec"><div class="sec-h">設定1｜CZ・ボーナス・天上ノ庭</div><p class="hint" data-fold="no">CZ合算 1/249、ボーナス 1/564、天上ノ庭 1/222.1。設定2以上は未公表。天上ノ庭と天上ノ庭チャレンジは別です。</p><p class="hint">AT終了後のリフレインモード移行は高設定ほど優遇される模様。設定別の移行率は未公表です。</p><a href="'+analysis+'" target="_blank" rel="noopener">ちょんぼりすた</a></section>'+
+      '<section class="sec"><div class="sec-h">設定別確率・出玉率</div><table class="ban-card"><thead><tr><th scope="col">設定</th><th scope="col">初当り合算</th><th scope="col">RUSH</th><th scope="col">出玉率</th></tr></thead><tbody>'+
       reference.map(([s,c,a,p])=>'<tr><th scope="row">'+s+'</th><td>1/'+c.toFixed(1)+'</td><td>1/'+a.toFixed(1)+'</td><td>'+p.toFixed(1)+'%</td></tr>').join('')+
       '</tbody></table><p class="hint">初当り合算＝ボーナス＋アサルトリリィRUSH。RUSH列は単独の掲載値です。記録欄の回数を足した数は、参照表の初当り合算として扱いません。</p><p class="hint ban-links">出典：<a href="'+source+'" target="_blank" rel="noopener">一撃</a>・<a href="'+media+'" target="_blank" rel="noopener">Re.design</a>（解析・業界資料）。</p></section>'+
       '<section class="sec"><div class="sec-h">天上ノ庭チャレンジ</div><p class="hint">天上ノ庭で梨璃・夢結の両方がMAXになると突入。その時点を追加0回とし、以後どちらかが500ptになるごとに報酬が上がります。追加1回は青エフェクトの白7でRUSH、追加2回は赤エフェクトの白7で初回200枚以上!?、追加3回は金7で初回300枚以上!?（いずれもRUSH）。通常時の500pt到達時のランプはCZ期待度の示唆で、別の場面です。</p><p class="hint ban-links">出典：<a href="https://spiky-crossalpha-trivia.jp/l-assaultlily/10807/" target="_blank" rel="noopener">開発記事 #030</a>・<a href="https://spiky-crossalpha-trivia.jp/l-assaultlily/10815/" target="_blank" rel="noopener">#031</a>・<a href="https://spiky-crossalpha-trivia.jp/category/l-assaultlily/" target="_blank" rel="noopener">#027・#028</a></p></section>';
   }
   function template(ctx){
     const S=ctx.S;
-    return '設定判別メモ｜'+title+'\n記録した通常G '+games(S)+'G／'+totals(S).map(({label,value})=>label+' '+value+'回').join('／')+'\n'+
-      keys.map(k=>{const records=rows(S,k).filter(r=>r.value>0);return records.length?'\n■'+groups[k].label+'\n'+records.map(r=>r.label+' ×'+r.value).join('\n')+'\n':'';}).join('')+'\nby slot-tools.jp\n解析出典:一撃・Re.design';
+    return '設定判別メモ｜'+title+'\n記録した通常G '+games(S)+'G／'+totals(S).map(({label,value})=>label+' '+value+'回').join('／')+'／確定演出 '+certainty(S)+'回\n'+
+      keys.map(k=>{const records=rows(S,k).filter(r=>r.value>0);return records.length?'\n■'+groups[k].label+'\n'+records.map(r=>r.label+' ×'+r.value).join('\n')+'\n':'';}).join('')+
+      hintKeys.map(k=>{const records=hintRows(S,k).filter(r=>r.value>0);return records.length?'\n■'+hintGroups[k].label+'\n'+records.map(r=>r.label+'（'+r.mean+'） ×'+r.value).join('\n')+'\n':'';}).join('')+
+      '\nby slot-tools.jp\n解析出典:一撃・Re.design・開発元・ちょんぼりすた';
   }
   window.CheckerConfigs.assaultlily={
-    uiV2:true,nanaCollab:false,storageKey:'assaultlily-checker-v1',defaults,mergeKeys:keys,sourceUrl:source,normalizeState,
+    uiV2:true,nanaCollab:false,storageKey:'assaultlily-checker-v1',defaults,mergeKeys:allKeys,sourceUrl:source,normalizeState,
     actions:{
       addGameLog(ctx){
         const field=document.getElementById('gameLogIn'), warning=document.getElementById('gameLogWarning');
@@ -137,7 +200,7 @@
     share:{title:title+' 設定判別メモ',hashtags:'#アサルトリリィ #設定判別'},
     card:{title,metaText:(ctx,date)=>date+'  記録した通常G '+games(ctx.S)+'G',titleFitMax:650,
       footerTags:'#アサルトリリィ #設定判別',downloadName:'assaultlily_check.png',detailDownloadName:'assaultlily_check_detail.png',
-      blocks:({S})=>totals(S).map(({label,value})=>[label,value+'回']),
+      blocks:({S})=>totals(S).map(({label,value})=>[label,value+'回']).concat([['確定演出',certainty(S)+'回']]),
       chart:({S})=>({title:'通常時のCZ',x:130,step:240,width:80,items:rows(S,'cz').map(r=>({...r,label:r.label.replace('シュッツエンゲルCZ','シュッツエンゲル')}))}),
       bottom:({S})=>{
         const [cz,bonus,rush]=totals(S).map(({label,value})=>({text:label+' '+value+'回',value}));
@@ -147,7 +210,44 @@
           {x:560,items:[rush,{text:'SUPER復帰 '+value+'回',value}]}
         ]};
       },
-      detail:({S})=>keys.map(k=>({title:groups[k].label,items:rows(S,k).filter(r=>r.value>0).map(r=>({label:r.label,value:r.value,hot:false}))}))
+      detail:({S})=>keys.map(k=>({title:groups[k].label,items:rows(S,k).filter(r=>r.value>0).map(r=>({label:r.label,value:r.value,hot:false}))})).concat(hintKeys.map(k=>({title:hintGroups[k].label,items:hintRows(S,k).filter(r=>r.value>0).map(r=>({label:r.label,value:r.value,hot:r.hot}))})))
     }
   };
 })();
+
+(function(config){
+  const pages=config.pages, opened=new Set();
+  config.pages=(ctx,card)=>pages(ctx,card).map((render,tab)=>()=>{
+    const html=render();
+    if(typeof document==='undefined'||render===card)return html;
+    const template=document.createElement('template');
+    template.innerHTML=html;
+    template.content.querySelectorAll('section.sec').forEach((section,index)=>{
+      const header=section.querySelector(':scope > .sec-h');
+      if(!header)return;
+      const key=tab+'-'+index;
+      const box=document.createElement('details'),title=document.createElement('summary');
+      box.className='sec trio-fold';
+      if(section.id)box.id=section.id;
+      box.dataset.trio=key;
+      box.open=opened.has(key);
+      title.append(...header.childNodes);
+      header.remove();
+      box.append(title,...section.childNodes);
+      section.replaceWith(box);
+    });
+    return template.innerHTML;
+  });
+  if(typeof document!=='undefined'){
+    document.addEventListener('toggle',event=>{
+      const box=event.target,key=box.dataset?.trio;
+      if(key&&box.isConnected)box.open?opened.add(key):opened.delete(key);
+    },true);
+    // ＋直後の再描画でも最新状態を復元
+    document.addEventListener('click',()=>{
+      document.querySelectorAll('#main [data-trio]').forEach(box=>{
+        if(box.open)opened.add(box.dataset.trio);else opened.delete(box.dataset.trio);
+      });
+    },true);
+  }
+})(window.CheckerConfigs.assaultlily);
