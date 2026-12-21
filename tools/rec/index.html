@@ -915,7 +915,7 @@ const MACHINES={
     rares:["巻物","弱チェリー","強チェリー","強ベル","チャンス目","特殊リプレイ","その他"].map((label,i)=>({key:"b4r"+i,label})),
     hits:[{label:"開眼チャレンジ",kind:"cz"},{label:"破幻チャレンジ",kind:"cz"},{label:"BT",kind:"at",askGOnEnd:false}],
     grids:{normal:[["b:共通🔔","b:レア役","b:当選"],["b:共通🔔点滅","b:示唆","memo"]],
-      cz:[["b:成功","b:失敗","memo"]],at:[["b:セット継続","b:ボーナス"],["b:エンディング","memo"],["b:BT終了"]]},
+      cz:[["b:成功","b:失敗","memo"]],at:[["b:セット継続","b:ボーナス"],["b:開始画面","b:絆高確"],["b:終了画面","b:エンディング"],["memo","b:BT終了"]]},
     zenchou:{stages:["前兆ステージ"],stageIndex:[],endLabel:"前兆終了",outGroups:[]},
     atEnd:{credit:true,groups:[],numsBefore:[{key:"endG",label:"BT終了ゲーム数"},{key:"gain",label:"獲得枚数"},{key:"sets",label:"セット数"}]},
     ext:{decorate(ev,c){
@@ -2143,7 +2143,7 @@ function renderBadges(){
   if(d===MACHINES.basilisk4&&c.mode==="at")b.append(mk("div","badge on",b4Sets(c)+"セット目"));
   if(d===MACHINES.basilisk4&&c.mode==="normal"){
     const old=b4BellCount(c.events).unknown;
-    if(old)b.append(mk("div","badge","旧記録 🔔点滅不明 "+old+"回"));
+    if(old)b.append(mk("div","badge","共通🔔・点滅不明 "+old+"回"));
   }
   if(d.vivy&&c.vAc)b.append(mk("div","badge par","AC中"));
   d.parallel.forEach(p=>{ if(c.parallel[p.key]){const x=mk("div","badge par",p.label+"中");x.addEventListener("click",()=>parallelEnd(p));b.append(x)} });
@@ -2305,7 +2305,10 @@ function b4Button(label,mkb){
       record(category+"　"+name+"（"+hint+"）"+suffix,{extra:category,sel:{label:name}});
     };
     const stage=zenIdx()<0?"前兆ステージ":"前兆終了";
-    choose("示唆",["ステージ",stage,"液晶リールの出目","CZ失敗時のボイス","鷹の眼点滅","BET時に点灯","自由入力",shortcut],category=>{
+    choose("示唆",["ステージ",stage,"液晶リールの出目","CZ失敗時のボイス","鷹の眼点滅","BET時に点灯","2連炎🔔","単炎🔔","共通🔔・点滅不明",shortcut,"自由入力"],category=>{
+      if(category==="2連炎🔔"||category==="単炎🔔")
+        return logHint("液晶リールの出目",category,category==="2連炎🔔"?"通常🔔＋炎🔔":"炎🔔のみ");
+      if(category==="共通🔔・点滅不明")return record(category,{type:"b4Bell",extra:"共通🔔",flash:null});
       if(category===stage){if(zenIdx()<0)enterZen(0);else zenchouCut();return}
       if(category==="鷹の眼点滅")return logHint("鷹の眼",...b4Hints["鷹の眼"][0]);
       if(category==="BET時に点灯")return logHint("鷹の眼",...b4Hints["鷹の眼"][1]);
@@ -2361,6 +2364,55 @@ function b4Button(label,mkb){
     }));
 
     case "示唆":return mkb(label,"",hintMenu);
+    case "開始画面":case "ボーナス":case "終了画面":return mkb(label,"",()=>{
+      const options={
+        "開始画面":["弦之介","朧","その他"],
+        "ボーナス":["BC","追想ボーナス","PBB","不明"],
+        "終了画面":["白枠（駿府城）","青枠（朧）","金枠（朧＆弦之介）","その他"]
+      };
+      const setNo=b4Sets(c);
+      const saveChoice=value=>record(setNo+"セット目　"+label+"　"+value,{setNo,sel:{label:value}});
+      choose(setNo+"セット目・"+label,options[label],value=>{
+        if(value==="その他")note(label+"・その他",v=>saveChoice(v||"その他"));
+        else saveChoice(value);
+      });
+    });
+    case "絆高確":return mkb(label,"",()=>{
+      const setNo=b4Sets(c);
+      sheet(setNo+"セット目・絆高確",b=>{
+        const items=["縁","恋","想","絆","なし"];
+        const colors=["🟢","🟡","🔴","🟣",""];
+        const selected=new Set();
+        b.append(mk("div","hint","複数選択可。見逃したときは登録せず閉じてください。"));
+        const row=optRow(items.map((l,i)=>({l,disp:colors[i]+l})),({l})=>{
+          if(selected.has(l))selected.delete(l);
+          else{
+            if(l==="なし")selected.clear();
+            selected.delete("なし");
+            selected.add(l);
+          }
+          refresh();
+        },"q2");
+        b.append(row);
+        vivyGo("登録",()=>{
+          if(!selected.size)return;
+          const kizuna=items.filter(item=>selected.has(item));
+          const value=kizuna.join("＋");
+          record(setNo+"セット目　絆高確　"+value,{setNo,kizuna,sel:{label:value}});
+        });
+        const go=el("shFoot").lastElementChild;
+        function refresh(){
+          Array.from(row.children).forEach((btn,i)=>{
+            const on=selected.has(items[i]);
+            btn.classList.toggle("on",on);
+            btn.setAttribute("aria-pressed",String(on));
+          });
+          go.disabled=!selected.size;
+          go.textContent=selected.size?"登録":"項目を選択";
+        }
+        refresh();
+      });
+    });
     case "セット継続":return mkb("＋1セット（今 "+b4Sets(c)+"）","pri",()=>{
       const sets=b4Sets(c)+1;
       record("セット継続　"+sets+"セット目",{sets});
