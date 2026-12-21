@@ -29,6 +29,18 @@ async function test(browser,width){
    for(const name of ['共通🔔 '+off+'回 点滅なし','共通🔔 '+on+'回 点滅あり'])await p.getByRole('button',{name,exact:true}).waitFor();
  };
  await bell(1,0);
+ for(const name of ['2連炎🔔','単炎🔔']){
+   await tap('示唆',name);
+   const ev=(await cur()).events.at(-1);
+   assert.equal(ev.sel.label,name);assert.equal(ev.lcdG,10);
+   assert((await p.innerText('#scMain')).includes(name));
+ }
+ await tap('示唆','共通🔔・点滅不明');await p.reload();await bell(1,0);
+ assert.equal((await cur()).events.at(-1).flash,null);
+ await tap('示唆','BET時に点灯');await bell(0,0);
+ assert.match((await cur()).events.at(-1).text,/なし1回・あり0回・不明1回/);
+ await tap('#bUndo','#bUndo');await bell(1,0);
+ assert.equal((await cur()).events.at(-1).sel.label,'単炎🔔');
  await tap('共通🔔 0回 点滅あり','示唆','鷹の眼点滅');
  await bell(1,1);
  assert.equal((await cur()).events.at(-1).sel.label,'鷹の眼が点滅');
@@ -64,10 +76,29 @@ async function test(browser,width){
  assert.equal((await cur()).mode,'at');
  await p.reload();await tap('#bUndo');
  assert.equal((await cur()).hit.label,'破幻チャレンジ');
- await tap('成功','＋1セット（今 1）','＋1セット（今 2）');
+ await tap('成功','開始画面','朧','絆高確');
+ assert(await p.locator('#shFoot .go').isDisabled());
+ await tap('恋','絆','#shClose');
+ assert.equal((await cur()).events.at(-1).extra,'開始画面');
+ await tap('絆高確','恋','絆','登録');
+ assert.deepEqual((await cur()).events.at(-1).kizuna,['恋','絆']);
+ await tap('#bUndo','絆高確');
+ await tap('なし','想','縁','登録');await p.reload();
+ assert.deepEqual((await cur()).events.at(-1).kizuna,['縁','想']);
+ assert((await p.innerText('#scMain')).includes('1セット目　絆高確　縁＋想'));
+ await tap('＋1セット（今 1）','＋1セット（今 2）');
  await p.reload();await tap('#bUndo');
  await p.getByText('2セット目',{exact:true}).waitFor();
- await tap('ボーナス','エンディング','BT終了');
+ await tap('絆高確','恋','絆','なし','登録');
+ assert.deepEqual((await cur()).events.at(-1).kizuna,['なし']);
+ for(const choice of ['BC','追想ボーナス','PBB']){
+   await tap('ボーナス',choice);
+   const e=(await cur()).events.at(-1);
+   assert.equal(e.setNo,2);assert.equal(e.sel.label,choice);
+   await tap('#bUndo');
+ }
+ assert.deepEqual((await cur()).events.at(-1).kizuna,['なし']);
+ await tap('ボーナス','BC','エンディング','終了画面','青枠（朧）','BT終了');
  assert.equal(await p.inputValue('#sheet [data-field=sets]'),'2');
  const fields=p.locator('#sheet input.num');
  for(const [i,v] of ['123','450','3','21'].entries())await fields.nth(i).fill(v);
@@ -76,12 +107,15 @@ async function test(browser,width){
  const c=await cur();
  assert.equal(c.mode,'normal');assert.equal(c.c3,0);assert.equal(c.lcdG,0);
  assert.equal(c.money.credit,21);
+ assert.deepEqual(c.events.filter(e=>['開始画面','終了画面'].includes(e.extra)).map(e=>e.sel.label),['朧','青枠（朧）']);
  await bell(3,1);
  assert.equal(c.events.findLast(e=>e.type==='hitEnd').gain,450);
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await tap('当選','引き戻し');await p.getByText('4セット目',{exact:true}).waitFor();await tap('#bUndo','当選','BT直撃','強チェリー','#bUndo','当選','開眼チャレンジ','不明','成功');
  assert.equal((await cur()).mode,'at');
  await p.getByText('1セット目',{exact:true}).waitFor();
+ await tap('開始画面','弦之介','終了画面','金枠（朧＆弦之介）','#bUndo','終了画面','白枠（駿府城）');
+ assert.equal((await cur()).events.at(-1).setNo,1);
  await tap('BT終了','終了する','実戦メニュー','#umFinish');
  await p.locator('#sheet input.num').first().fill('71');
  await tap('終了する');
