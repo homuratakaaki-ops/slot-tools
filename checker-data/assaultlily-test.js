@@ -46,12 +46,12 @@
       ['p1','パターン1','デフォルト',false],['p2','パターン2','奇数示唆',false],['p3','パターン3','偶数示唆',false],
       ['p4','パターン4','高設定示唆（弱）',false],['p5','パターン5','高設定示唆（中）',false],['p6','パターン6','高設定示唆（強）',false],
       ['p7','パターン7','設定2以上!?',true],['p8','パターン8','設定4以上!?',true],['p9','パターン9','設定5以上!?',true],['p10','パターン10','設定6!?',true]],
-      note:'画面の絵柄とパターン番号の対応は、開発元の記事の画像で確認してください。'},
+      note:'色は写真の外側の背景です。髪や服の色は向かって左の人物を見てください。'},
     over:{label:'AT中｜獲得枚数のover表示',no:'043',url:trivia+'11006/',rows:[
       ['o246','246枚','設定2,4,6濃厚!?',true],['o456','456枚','設定4,5,6濃厚!?',true],['o555','555枚','設定5,6濃厚!?',true],['o666','666枚','設定6濃厚!?',true]]},
     bonusEnd:{label:'ボーナス終了時｜ボーナス終了画面',no:'041',url:trivia+'10983/',rows:[
       ['a','パターンA','デフォルト',false],['b','パターンB','高設定示唆（弱）',false],['c','パターンC','高設定示唆（強）',false]],
-      note:'梨璃と夢結の画面は、AT確定の「赤ずきんエピソード」発生時専用の終了画面です。AT終了画面（パターン1〜10）とは別に数えます。'},
+      note:'AT終了画面（パターン1〜10）とは別に数えます。'},
     ticket:{label:'通常時｜チケット（50Gごと）',no:'039',url:trivia+'10953/',rows:[
       ['other','白〜紫','白＝デフォルト、青・黄＝規定ゲーム数最大を否定、緑・赤・紫＝残り300・200・100G以内！？',false],
       ['black','黒','設定1否定！？',true],['rainbow','虹','最高設定！？',true]],
@@ -81,9 +81,36 @@
   const hintKeys=Object.keys(hintGroups);
   const hintRows=(S,k)=>hintGroups[k].rows.map(([id,label,mean,hot])=>({label,mean,hot,value:n(S,k,id)}));
   const certainty=S=>hintKeys.reduce((sum,k)=>sum+hintRows(S,k).filter(r=>r.hot).reduce((a,r)=>a+r.value,0),0);
+  // 目印は入力画面だけに表示。保存・出力には既存の番号を使う。
+  const atLooks={
+    p1:['白','青空で背中合わせ','#f1f3fa'],
+    p2:['青','2人で寝転ぶ','#99c8ff'],
+    p3:['青','顔のアップ・左がピンク髪','#99c8ff'],
+    p4:['赤','左がオレンジ髪・傘','#ff929c'],
+    p5:['赤','左が緑髪','#ff929c'],
+    p6:['赤','左が赤い服','#ff929c'],
+    p7:['紫','武器を持つ2人','#dbabff'],
+    p8:['金','ひまわり・麦わら帽子','#ffdc6d'],
+    p9:['ピンク','水着・浮き輪','#ffa7da'],
+    p10:['虹','ミニキャラ集合','#9fefdf']
+  };
+  const bonusLooks={
+    a:'背景に緑・ピンクの三角模様',
+    b:'水色のソファに座る',
+    c:'左に大きな金色の武器・右に手を伸ばす'
+  };
+  function hintRow(ctx,k,id,label,mean,hot){
+    if(k==='bonusEnd')return ctx.crow(k+'.'+id,label,'<span class="at-clue">'+bonusLooks[id]+'</span>'+mean,hot);
+    if(k!=='atEnd')return ctx.crow(k+'.'+id,label,mean,hot);
+    const [color,clue,tone]=atLooks[id];
+    const marker='<span class="at-bg" style="--tone:'+tone+'">'+color+'</span>';
+    return ctx.crow(k+'.'+id,label,'<span class="at-clue">'+clue+'</span>'+mean,hot)
+      .replace('class="nm">'+label+'<','class="nm">'+marker+label+'<');
+  }
   const hintSection=(ctx,k)=>{const g=hintGroups[k];return '<section class="sec"><div class="sec-h">'+g.label+'<span class="sub">計'+hintRows(ctx.S,k).reduce((sum,r)=>sum+r.value,0)+'回</span></div>'+
+    (k==='bonusEnd'?'<p class="hint warn">窓辺で2人が向かい合う画面は「赤ずきんエピソード」専用（AT確定）。A〜Cには数えません。</p>':'')+
     (k==='voice'||k==='eyecatch'?'<p class="hint warn">楓・二水・神琳・雨嘉は通常時とエンディングで奇偶の示唆が逆と掲載されています。正誤は未確認です。</p>':'')+'<div class="cgrid">'+
-    g.rows.map(([id,label,mean,hot])=>ctx.crow(k+'.'+id,label,mean,hot)).join('')+'</div>'+
+    g.rows.map(([id,label,mean,hot])=>hintRow(ctx,k,id,label,mean,hot)).join('')+'</div>'+
     (g.note?'<div class="hint">'+g.note+'</div>':'')+'<p class="hint ban-links">出典：<a href="'+g.url+'" target="_blank" rel="noopener">'+(g.no?'開発元 開発トリビア '+g.no:'ちょんぼりすた')+'</a></p></section>';};
   const keys=Object.keys(groups);
   // 示唆の記録（12/11 追加）。行IDは hintGroups から取る。
