@@ -226,6 +226,8 @@
   "message": {
     "label": "フリスペ!メッセージ",
     "rows": [
+      ["odd","奇数示唆","「奇」を含むメッセージ",0],
+      ["even","偶数示唆","「偶」を含むメッセージ",0],
       [
         "ka",
         "紫｜据え膳食わぬはってね",
@@ -251,7 +253,7 @@
         5
       ]
     ],
-    "hint": "紫は文言で区別。メニューの前回分を読み返した時は二重記録しないでください。「極」はメッセージに出現しません。奇・偶を含むメッセージは黒が基本、青はチャンス（弱）!?、赤はチャンス（弱）!?に加え次回CZ期待大。"
+    "hint": "紫は文言で区別。前回のメッセージはメニューからも確認できます。「極」はメッセージに出現しません。奇・偶を含むメッセージは黒が基本、青はチャンス（弱）!?、赤はチャンス（弱）!?に加え次回CZ期待大。"
   }
 };
   const inputKeys=[
@@ -330,7 +332,7 @@
   const totals=S=>totalDefs.map(([label,paths])=>({label,value:paths.reduce((sum,p)=>sum+readPath(S,p),0)}));
   const chartValue=(S,path)=>path.startsWith('@')?totals(S)[Number(path.slice(1))].value:path.split('+').reduce((sum,p)=>sum+readPath(S,p),0);
   const strongRank=S=>Math.max(0,...hintKeys.flatMap(k=>groups[k].rows.filter(r=>r[3]>0&&n(S,k,r[0])>0).map(r=>r[3])));
-  const best=S=>{const rank=strongRank(S);return rank?'設定'+rank+(rank===6?'':'以上')+'濃厚':'まだ記録なし';};
+  const best=S=>{const rank=strongRank(S);return rank?'設定'+rank+(rank===6?'':'以上')+'濃厚':(n(S,'message','odd')||n(S,'message','even')?'奇偶示唆あり・設定下限の示唆なし':'まだ記録なし');};
   const normalizeState=S=>{
     let sum=0;
     S.gameLog=log(S).map(integer).filter(v=>{if(v<=0||!Number.isSafeInteger(sum+v))return false;sum+=v;return true;});
@@ -370,7 +372,7 @@
   }
   function suggest(ctx){
     const S=ctx.S;
-    return css+foldCSS+'<section class="sec"><div class="sec-h">記録した設定示唆</div><div class="dec21-best" data-strongest>'+html(best(S))+'</div><p class="hint">出現した示唆のうち、最も高い設定下限（濃厚）を表示します。画面と枠色は出た場面を確認してそれぞれ記録してください。</p></section>'+
+    return css+foldCSS+'<section class="sec"><div class="sec-h">記録した設定示唆</div><div class="dec21-best" data-strongest>'+html(best(S))+'</div><p class="hint">出現した示唆のうち、最も高い設定下限（濃厚）を表示します。奇数・偶数の示唆は設定の下限に含めません。</p></section>'+
       hintKeys.map(k=>section(ctx,k)).join('')+'<p class="hint dec21-links">出典：'+links()+'</p>';
   }
   function refs(){
