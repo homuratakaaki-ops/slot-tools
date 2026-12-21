@@ -51,6 +51,15 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--pink);color:#fff;font-size:12px;font-weight:700;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99;box-shadow:0 0 18px rgba(255,61,143,.6)}.toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .basilisk-nana-option{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;cursor:pointer}.basilisk-nana-option input{inline-size:18px;block-size:18px;flex:none;accent-color:var(--pink)}
+.hd-links{position:relative;gap:3px}
+.hd-links .b4-reading summary{min-height:30px;font-size:11px;gap:0}
+.hd-links .b4-reading summary::after{display:none}
+.b4-reading summary{cursor:pointer;list-style:none}
+.b4-reading summary::-webkit-details-marker{display:none}
+.b4-reading div{position:absolute;z-index:1000;left:0;top:100%;width:min(230px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px #0008}
+.b4-reading a{display:block;padding:13px 10px;color:var(--cyan);font-size:13px}
+.b4-reading a+a{border-top:1px solid var(--line)}
+.hd-links .hd-link{padding-inline:2px}
 </style>
 <link rel="stylesheet" href="basilisk4-quick.css?v=20261220-cz-guide">
 <!-- Google tag (gtag.js) -->
@@ -64,7 +73,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6389066329814944" crossorigin="anonymous"></script>
 </head>
 <body>
-<header><div class="hd-row"><div class="hd-title">スマスロ バジリスク～甲賀忍法帖～Ⅳ<small>設定判別カウンター</small><div class="hd-links"><a class="hd-link" href="checkers.html">← 機種選択</a><a class="hd-link" href="basilisk4-guide.html">使い方</a></div></div><div class="hd-actions"><button class="hd-btn mode" id="modeBtn">＋加算</button><button class="hd-btn" id="undoBtn">↩ 取消</button></div></div><div class="feed" id="feed">記録はこのブラウザに保存されます。</div></header>
+<header><div class="hd-row"><div class="hd-title">スマスロ バジリスク～甲賀忍法帖～Ⅳ<small>設定判別カウンター</small><div class="hd-links"><a class="hd-link" href="checkers.html">← 機種選択</a><a class="hd-link" href="basilisk4-guide.html">使い方</a><details class="b4-reading"><summary class="hd-link">関連記事</summary><div><a href="basilisk4-bell.html">ベルポイントのヤメ時と炎ベル</a><a href="basilisk4-kaigan-mode.html">BT終了後の同色リプレイと開眼モードE</a></div></details></div></div><div class="hd-actions"><button class="hd-btn mode" id="modeBtn">＋加算</button><button class="hd-btn" id="undoBtn">↩ 取消</button></div></div><div class="feed" id="feed">記録はこのブラウザに保存されます。</div></header>
 <main id="main"></main>
 <div id="b4pad"></div><dialog id="b4sheet"></dialog>
 <nav id="nav"><button data-p="0" class="on">入力</button><button data-p="1">示唆</button><button data-p="2">参照</button><button data-p="3">カード</button></nav>
