@@ -136,7 +136,7 @@
     ]]
   ];
 
-  
+
   function rateBox(title, labels, data){
     return '<details class="hint"><summary>'+title+'（%）</summary><table style="width:100%;text-align:center;font-size:13px"><thead><tr><th>設定</th>'+
       labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+

@@ -17,7 +17,7 @@
     counts:"SJ中の報酬ボーナスは通常初当りに数えない。"
   };
   const REF_NOTES=['当ページの解析値は第三者の独自調査値です。'];
-  
+
   function rateBox(title, labels, data){
     return '<details class="hint"><summary>'+title+'（%）</summary><table style="width:100%;text-align:center;font-size:13px"><thead><tr><th>設定</th>'+
       labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+

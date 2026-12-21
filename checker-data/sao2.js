@@ -70,7 +70,7 @@
     ['wilderness','荒野','奇数設定で選ばれやすい（奇:60%/偶:40%）',0,'odd'],
     ['buggy','バギー','偶数設定で選ばれやすい（偶:60%/奇:40%）',0,'even']
   ];
-  
+
   function rateBox(title, labels, data){
     return '<details class="hint"><summary>'+title+'（%）</summary><table style="width:100%;text-align:center;font-size:13px"><thead><tr><th>設定</th>'+
       labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
