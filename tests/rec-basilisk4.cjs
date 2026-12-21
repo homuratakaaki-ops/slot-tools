@@ -18,19 +18,24 @@ async function test(browser,width){
  };
  await p.goto(url);
  await p.locator('#stMachine').fill('バジ4');
- await tap('#stCandidates button','朝一','#stStart','+10','共通🔔 0回','レア役','チャンス目');
+ await tap('#stCandidates button','朝一','#stStart','+10','共通🔔 0回 点滅なし','レア役','チャンス目');
  assert.equal((await cur()).setup.seatState,'morning');
  assert.equal(await p.innerText('#b4Chance b'),'1');
  assert.match(await p.innerText('#scMain'),/チャンス目/);
  await tap('#bUndo');
- assert.equal((await cur()).events.at(-1).text,'共通ベル');
+ assert.equal((await cur()).events.at(-1).text,'共通ベル　鷹の眼点滅なし');
  assert.equal(await p.innerText('#b4Chance b'),'0');
- await tap('共通🔔 1回','示唆','鷹の眼');
- await p.locator('#shBody button').filter({hasText:'鷹の眼が点滅'}).click();
+ const bell=async (off,on)=>{
+   for(const name of ['共通🔔 '+off+'回 点滅なし','共通🔔 '+on+'回 点滅あり'])await p.getByRole('button',{name,exact:true}).waitFor();
+ };
+ await bell(1,0);
+ await tap('共通🔔 0回 点滅あり','示唆','鷹の眼点滅');
+ await bell(1,1);
+ assert.equal((await cur()).events.at(-1).sel.label,'鷹の眼が点滅');
  await tap('示唆');
  await p.locator('#shBody button').filter({hasText:'ベル2ハズレ目'}).click();
  assert.match((await cur()).events.at(-1).text,/ベル2.*出現頻度/);
- await tap('共通🔔 2回','レア役');
+ await tap('共通🔔 1回 点滅なし','レア役');
  const roles=await p.locator('#shBody button').evaluateAll(bs=>bs.slice(0,6).map(b=>[b.innerText,b.offsetTop,b.offsetLeft,b.style.background]));
  assert.deepEqual(roles.map(r=>r[0]),['巻物','弱チェリー','チャンス目','強チェリー','特殊リプレイ','強ベル']);
  assert.equal(roles[0][1],roles[2][1]);assert.equal(roles[3][1],roles[5][1]);
@@ -38,22 +43,22 @@ async function test(browser,width){
  assert.equal(new Set(roles.map(r=>r[3])).size,5);
  await tap('特殊リプレイ');
  assert.equal((await cur()).events.at(-1).role,'特殊リプレイ');
- for(const [group,option] of [['ステージ','土岐峠'],['液晶リールの出目','同色リプレイ'],['鷹の眼','BET時に鷹の眼が点灯'],['CZ失敗時のボイス','万事心得ております']]){
+ for(const [group,option] of [['ステージ','土岐峠'],['液晶リールの出目','同色リプレイ'],['CZ失敗時のボイス','万事心得ております']]){
    await tap('示唆',group);
    await p.locator('#shBody button').filter({hasText:option}).click();
    const event=(await cur()).events.at(-1);
    assert.equal(event.extra,group);assert.equal(event.sel.label,option);assert.equal(event.lcdG,10);
  }
- await p.reload();await tap('#bUndo');
+ await tap('示唆','BET時に点灯');await p.reload();await bell(0,0);
  assert.equal((await cur()).events.at(-1).extra,'鷹の眼');
- await tap('共通🔔 0回','#bUndo','#bUndo');
+ await tap('共通🔔 0回 点滅あり','#bUndo','#bUndo');
  await p.reload();
- await tap('共通🔔 3回');
+ await bell(2,1);await tap('共通🔔 2回 点滅なし');
  await tap('当選','開眼チャレンジ','強ベル','失敗');
  await p.locator('#shBody button').filter({hasText:'毒消し'}).click();
  assert.equal((await cur()).events.at(-1).sel.voice,'毒消しをお持ちいたしましょうか');
  await tap('#bUndo','#bUndo');
- await tap('前兆ステージ','前兆終了','当選','開眼チャレンジ','巻物','失敗','ボイスなしで登録');
+ await tap('示唆','前兆ステージ','示唆','前兆終了','当選','開眼チャレンジ','巻物','失敗','ボイスなしで登録');
  assert.equal((await cur()).c3,1);
  await tap('当選','破幻チャレンジ','不明','失敗');
  assert.equal((await cur()).mode,'at');
@@ -71,7 +76,7 @@ async function test(browser,width){
  const c=await cur();
  assert.equal(c.mode,'normal');assert.equal(c.c3,0);assert.equal(c.lcdG,0);
  assert.equal(c.money.credit,21);
- await p.getByRole('button',{name:'共通🔔 4回',exact:true}).waitFor();
+ await bell(3,1);
  assert.equal(c.events.findLast(e=>e.type==='hitEnd').gain,450);
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await tap('当選','引き戻し');await p.getByText('4セット目',{exact:true}).waitFor();await tap('#bUndo','当選','BT直撃','強チェリー','#bUndo','当選','開眼チャレンジ','不明','成功');
