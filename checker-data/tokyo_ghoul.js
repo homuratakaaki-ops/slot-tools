@@ -38,6 +38,14 @@
     ['o666','666OVER','設定6濃厚',6],
     ['o1000m7','1000-7OVER','設定6濃厚（993枚獲得時に出現）',6]
   ];
+  const ED_NAMES={
+    "edWhiteW": "金木・霧嶋・笛口・永近・西尾・月山",
+    "edWhiteS": "芳村・四方・ウタ・イトリ・古間・入見",
+    "edBlueW": "金木・霧嶋・笛口・ナキ・西尾・月山",
+    "edBlueS": "亜門・篠原・滝澤・真戸（暁・呉緒）・丸手",
+    "edRedW": "金木・霧嶋（董香）・ヤモリ・霧嶋（絢都）",
+    "edRedS": "鯱・亜門・篠原・鈴屋"
+};
   const ED_CARDS=[
     ['edWhiteW','白・弱','奇数設定示唆(弱)',0],
     ['edWhiteS','白・強','奇数設定示唆(強)',0],
@@ -128,7 +136,41 @@
     ]]
   ];
 
-  const DEF={
+
+  function rateBox(title, labels, data){
+    return '<details class="hint"><summary>'+title+'（%）</summary><table style="width:100%;text-align:center;font-size:13px"><thead><tr><th>設定</th>'+
+      labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
+      data.map((row,i)=>'<tr><th>'+(i+1)+'</th>'+row.map(v=>'<td>'+(v==null?'－':v.toFixed(1))+'</td>').join('')+'</tr>').join('')+'</tbody></table></details>';
+  }
+
+  const heading='有馬貴将ジャッジメント';
+  const instructions='1回につき1行だけ入力。最終Gでリプレイ・斜めベル・レア役以外なら「その他」。成立役が不明なら全体のみへ。';
+  const choices=[
+    ['lastWin','最終G その他・突破','全体と最終Gに反映'],
+    ['lastLose','最終G その他・失敗','全体と最終Gに反映'],
+    ['win','ほかの突破','1〜4G・最終Gの対象外・役不明'],
+    ['lose','ほかの失敗','成立役不明など。全体のみ']
+  ];
+  function metrics(v){
+    const wins=v.lastWin+v.win;
+    return [['有馬 全体',wins,wins+v.lastLose+v.lose],['最終G その他',v.lastWin,v.lastWin+v.lastLose]];
+  }
+  const rates=rateBox('成功期待度と突破率',['全体','最終G その他'],[[61.2,14.1],[61.7,15.6],[63.2,18.8],[67.5,28.1],[69.4,32.8],[71.9,37.5]]);
+
+  function result(label,w,n){
+    return label+' '+w+'/'+n+'回（'+(n?(100*w/n).toFixed(1)+'%':'－')+'）';
+  }
+  function newText(S){
+    const lines=metrics(S.extra).filter(x=>x[2]).map(x=>result(...x));
+    return lines.length?'\n'+lines.join('\n')+'\n':'';
+  }
+  function newSection(ctx){
+    const v=ctx.S.extra;
+    return '<section class="sec"><div class="sec-h">'+heading+'</div><div class="hint">'+instructions+'</div>'+
+      '<div class="cgrid">'+choices.map(([id,label,hint])=>ctx.crow('extra.'+id,label,hint,0)).join('')+'</div>'+
+      '<div class="hint">'+metrics(v).map(x=>result(...x)).join('<br>')+'</div>'+rates+'</section>';
+  }
+  const DEF={schemaVersion:2,extra:Object.fromEntries(choices.map(c=>[c[0],0])),
     games:0,
     screens:Object.fromEntries(SCREENS.map(v=>[v[0],0])),
     trophies:Object.fromEntries(TROPHIES.map(v=>[v[0],0])),
@@ -233,7 +275,7 @@
     <div class="cgrid">${OVER.map(c=>ctx.crow('over.'+c[0],c[1],c[2],c[3])).join('')}</div>
     <div class="hint">AT中の特定の獲得枚数表示で設定を示唆。</div></section>
   <section class="sec"><div class="sec-h">エンディングカード（示唆）<span class="sub">計${sum(S.edCards)}回</span></div>
-    <div class="cgrid">${ED_CARDS.map(c=>ctx.crow('edCards.'+c[0],c[1],c[2],c[3],v=>ctx.pct(v,sum(S.edCards)))).join('')}</div>
+    <div class="cgrid">${ED_CARDS.map(c=>ctx.crow('edCards.'+c[0],c[1],(ED_NAMES[c[0]]?'<span class="ed-names">'+ED_NAMES[c[0]].replace(/・(?!呉緒)/g,'・<wbr>')+'</span>':'')+c[2],c[3],v=>ctx.pct(v,sum(S.edCards)))).join('')}</div>
     <div class="hint">カードの色とキャラで示唆が決まります。どのキャラがどの強さかは参照タブの一覧を確認。白・青・赤はキャラが多いため強弱でまとめています。</div></section>`;
   }
   function pageCounts(ctx){
@@ -281,12 +323,14 @@
     t+=section('EDカード（示唆）',sum(S.edCards)>0?ED_CARDS.filter(c=>n(S.edCards,c[0])>0).map(c=>`${c[1]}▶${pctLine(n(S.edCards,c[0]),sum(S.edCards))}`):[]);
     t+=section('カウント系',RATES.map(c=>`${c[1]}▶${rateText(S,c[0])}`));
     t+=section('AT初当たりの内訳',hitTotal(S)>0?AT_HITS.filter(c=>n(S.hits,c[0])>0).map(c=>`${c[1]}▶${pctLine(n(S.hits,c[0]),hitTotal(S))}`):[]);
+    t+=newText(S);
     t+=`\nby slot-tools.jp\n解析出典:ちょんぼりすた様`;
     return t;
   }
   function detail(ctx){
     const S=ctx.S;
     return [
+      {title:heading,items:metrics(S.extra).map(x=>({label:x[0],text:result(...x),value:x[2],show:x[2]>0}))},
       {title:'AT終了画面',items:detailItems(SCREENS,S.screens),percent:true},
       {title:'トロフィー',items:detailItems(TROPHIES,S.trophies),percent:true},
       {title:'招待状（設定示唆）',items:detailItems(INVITES,S.invites),percent:true},
@@ -305,7 +349,7 @@
     nanaCollab:false,
     storageKey:'tokyo-ghoul-checker-v1',
     defaults:DEF,
-    mergeKeys:['screens','trophies','invites','czCards','over','edCards','rates','spirit','hits'],
+    mergeKeys:['extra','screens','trophies','invites','czCards','over','edCards','rates','spirit','hits'],
     normalizeState:out=>{
       out.rates=Object.assign({},DEF.rates,out.rates||{});
       out.spirit=Object.assign({},DEF.spirit,out.spirit||{});
@@ -320,13 +364,18 @@
       ['weakCherryCz','atReturn','cz100'].forEach(id=>{if(out.rates[id+'w']>out.rates[id+'r'])out.rates[id+'r']=out.rates[id+'w'];});
       ['g13','g23','g33'].forEach(k=>{out.spirit[k]=Math.max(0,Number(out.spirit[k])||0);});
       Object.keys(out.hits||{}).forEach(k=>{out.hits[k]=Math.max(0,Number(out.hits[k])||0);});
+      out.schemaVersion=Math.max(2,Number(out.schemaVersion)||0);
+      for(const [id] of choices){
+        const n=Number(out.extra[id]);
+        out.extra[id]=Number.isSafeInteger(n)&&n>=0?n:0;
+      }
       return out;
     },
     sourceUrl:'https://chonborista.com/slot/spiky/226073/',
     share:{title:'L東京喰種 設定判別メモ',hashtags:'#東京喰種 #設定判別'},
     pages:(ctx,pageCard)=>[
       ()=>pageSuggest(ctx),
-      ()=>pageCounts(ctx),
+      ()=>newSection(ctx)+pageCounts(ctx),
       ()=>pageReference(ctx),
       pageCard
     ],
@@ -394,3 +443,42 @@
     }
   };
 })();
+
+
+// バジリスクⅣと同様、開閉は画面内だけで保持する。
+(function(config){
+  const pages=config.pages, opened=new Set();
+  config.pages=(ctx,card)=>pages(ctx,card).map((render,tab)=>()=>{
+    const html=render();
+    if(typeof document==='undefined'||render===card)return html;
+    const template=document.createElement('template');
+    template.innerHTML=html;
+    template.content.querySelectorAll('section.sec').forEach((section,index)=>{
+      const header=section.querySelector(':scope > .sec-h');
+      if(!header)return;
+      const key=tab+'-'+index;
+      const box=document.createElement('details'),title=document.createElement('summary');
+      box.className='sec trio-fold';
+      if(section.id)box.id=section.id;
+      box.dataset.trio=key;
+      box.open=opened.has(key);
+      title.append(...header.childNodes);
+      header.remove();
+      box.append(title,...section.childNodes);
+      section.replaceWith(box);
+    });
+    return template.innerHTML;
+  });
+  if(typeof document!=='undefined'){
+    document.addEventListener('toggle',event=>{
+      const box=event.target,key=box.dataset?.trio;
+      if(key&&box.isConnected)box.open?opened.add(key):opened.delete(key);
+    },true);
+    // ＋直後の再描画でも最新状態を復元
+    document.addEventListener('click',()=>{
+      document.querySelectorAll('#main [data-trio]').forEach(box=>{
+        if(box.open)opened.add(box.dataset.trio);else opened.delete(box.dataset.trio);
+      });
+    },true);
+  }
+})(window.CheckerConfigs.tokyo_ghoul);
