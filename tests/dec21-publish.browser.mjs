@@ -50,7 +50,7 @@ async function load(id,width,guide=false){
  await send('Page.navigate',{url:origin+pathname});
  let ready=false;
  for(let i=0;i<150;i++){
-  ready=await run('return location.pathname==='+JSON.stringify(pathname)+'&&d.readyState==="complete"&&!!d.querySelector('+JSON.stringify(guide?'main.container':'#main .sec')+');').catch(()=>false);
+  ready=await run('return location.pathname==='+JSON.stringify(pathname)+'&&d.readyState==="complete"&&!!d.querySelector('+JSON.stringify(guide?'main #start':'#main .sec')+');').catch(()=>false);
   if(ready)break;await pause(40);
  }
  assert.ok(ready,'page not ready: '+pathname);assert.equal(await run('return innerWidth;'),width);
@@ -93,7 +93,7 @@ try{
    const keys=await run('return [...d.querySelectorAll("[data-c]")].map(e=>e.dataset.c);');
    for(const key of keys){await plus(key);const [group,field]=key.split('.');assert.equal((await state())[group][field],1,key);total++;if(p===0)inputs.push(key);}
   }
-  assert.equal(total,{bluereflection:29,majotoyaju:36}[id]);pass(id+' 全'+total+'カウント操作');
+  assert.equal(total,{bluereflection:31,majotoyaju:36}[id]);pass(id+' 全'+total+'カウント操作');
   await tab(0);const first=inputs[0];const [g,k]=first.split('.');
   await click('#modeBtn');await plus(first);assert.equal((await state())[g][k],0);
   assert.equal(await run('return d.getElementById("gameLogIn").disabled;'),true);
