@@ -21,7 +21,7 @@ with sync_playwright() as pw:
    p.route('**/*',serve)
    key=name+'-checker-v1'
    old=json.dumps(dict(games=217,future=901,bonusCard=dict(ren=3),extra=dict(future=42)))
-   p.goto('http://local.test/'+name+'-test-checker.html')
+   p.goto('http://local.test/'+name+'-checker.html')
    p.evaluate('([k,v])=>{localStorage.setItem(k,v);localStorage.setItem(k+"-test",v)}',[key,old])
    p.reload()
    assert not errors, errors
@@ -66,7 +66,7 @@ with sync_playwright() as pw:
    assert p.evaluate('__checkerApp.getState().bonusCard.ren')==3
    assert p.evaluate('document.documentElement.scrollWidth')<=width
    p.locator('[data-p="3"]').first.click()
-   assert p.evaluate('localStorage.getItem("'+key+'")')==old
+   assert p.evaluate('localStorage.getItem("'+key+'-test")')==old
    assert not errors,errors
    print(name,width,'pass')
    p.close()

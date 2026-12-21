@@ -9,6 +9,7 @@
     const atEnd=S.atcz.atEnd||0;
     const over2=(S.atcz.set2||0)+(S.atcz.set3||0)+(S.atcz.set4||0);
     return [
+      {title:heading,items:metrics(S.extra).map(x=>({label:x[0],text:result(...x),value:x[2],show:x[2]>0}))},
       {title:'初当り・小役',items:[detailItem('CZ当選',S.cz.cz,0),detailItem('AT当選',S.atCount,0),{label:'AT直撃',value:S.cz.atDirect,hot:false,text:S.cz.atDirect>0?'AT直撃 '+rateCount(S.games,S.cz.atDirect):'',show:S.cz.atDirect>0},detailItem('確定CZ',S.cz.end,1),{label:'共通ベル',value:appRate(S,'bellRate')>0?1:0,hot:false,text:'共通ベル '+appRateText(S,'bellRate'),show:appRate(S,'bellRate')>0},{label:'強チャンス目B',value:appRate(S,'chanceBRate')>0?1:0,hot:false,text:'強チャンス目B '+appRateText(S,'chanceBRate'),show:appRate(S,'chanceBRate')>0}]},
       {title:'CZ失敗後',items:[detailItem('CZ失敗',S.atcz.fail,0),detailRatio('CZ失敗後のアイテム獲得',S.atcz.item,S.atcz.fail,1),detailRatioRate('曠野の決闘',S.cz.duel,S.atcz.fail,1),detailItem('SC1・2戦目デスガン',S.atcz.deathgun,1)]},
       {title:'AT終了後・継続セット',items:[detailItem('AT終了',atEnd,0)].concat(SETS.map(c=>Object.assign(detailItem(c[1],S.atcz[c[0]],c[3]),{denominator:atEnd})),[detailRatio('AT後50G以内の引き戻し',S.atcz.return50,atEnd,1),detailRatio('2セット以上継続',over2,atEnd,0)])},
@@ -69,7 +70,40 @@
     ['wilderness','荒野','奇数設定で選ばれやすい（奇:60%/偶:40%）',0,'odd'],
     ['buggy','バギー','偶数設定で選ばれやすい（偶:60%/奇:40%）',0,'even']
   ];
-  const DEF={
+  
+  function rateBox(title, labels, data){
+    return '<details class="hint"><summary>'+title+'（%）</summary><table style="width:100%;text-align:center;font-size:13px"><thead><tr><th>設定</th>'+
+      labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
+      data.map((row,i)=>'<tr><th>'+(i+1)+'</th>'+row.map(v=>'<td>'+(v==null?'－':v.toFixed(1))+'</td>').join('')+'</tr>').join('')+'</tbody></table></details>';
+  }
+
+  const heading='上位AT・次回ATの振り分け';
+  const instructions='上位AT開始時は特化ゾーンを1つ選択。デス・ガンは前回ATでSC2戦突破・次回対戦濃厚示唆・死銃モードのいずれかで対戦予定となり、対戦前に終了した場合だけ。次のATのSC1・2戦での出現を1回記録。今回が死銃モード、または結果不明なら除外。従来の出現回数とは別集計です。';
+  const choices=[
+    ['zekken','絶剣','上位AT開始時'],['ultima','ウルティマナイトバトル','上位AT開始時'],
+    ['yes','次回デス・ガンあり','条件を満たす次回ATのSC1・2戦目のどちらか'],
+    ['no','次回デス・ガンなし','条件を満たし、2戦とも非出現を確認']
+  ];
+  function metrics(v){
+    return [['絶剣',v.zekken,v.zekken+v.ultima],['未到達後デス・ガン',v.yes,v.yes+v.no]];
+  }
+  const rates=rateBox('設定別の選択率・短縮率',['絶剣','デス・ガン','350G短縮'],[[5,12.5,8.2],[5.2,7.5,10.2],[5.4,15,8.6],[5.9,8,15.2],[8.2,25,9.4],[12.5,12,20.3]])+
+    '<div class="hint">350G短縮はAT終了時に液晶天井が350G以上の場合の抽選。実際に350Gで当たっても短縮成功か分からないため、参考値です。</div>';
+
+  function result(label,w,n){
+    return label+' '+w+'/'+n+'回（'+(n?(100*w/n).toFixed(1)+'%':'－')+'）';
+  }
+  function newText(S){
+    const lines=metrics(S.extra).filter(x=>x[2]).map(x=>result(...x));
+    return lines.length?'\n'+lines.join('\n')+'\n':'';
+  }
+  function newSection(ctx){
+    const v=ctx.S.extra;
+    return '<section class="sec"><div class="sec-h">'+heading+'</div><div class="hint">'+instructions+'</div>'+
+      '<div class="cgrid">'+choices.map(([id,label,hint])=>ctx.crow('extra.'+id,label,hint,0)).join('')+'</div>'+
+      '<div class="hint">'+metrics(v).map(x=>result(...x)).join('<br>')+'</div>'+rates+'</section>';
+  }
+  const DEF={schemaVersion:2,extra:Object.fromEntries(choices.map(c=>[c[0],0])),
     games:0,
     zones:{},
     // bell / chanceB は旧方式（タップ回数）のキー。保存値は残すが表示・カード・テンプレでは使わない。
@@ -219,6 +253,7 @@
     // ダイトモ入力の2項目は未入力なら行ごと省略する
     if(appRate(S,'bellRate')>0)t+=`共通ベル▶︎ ${appRateText(S,'bellRate')}\n`;
     if(appRate(S,'chanceBRate')>0)t+=`強チャンス目B▶︎ ${appRateText(S,'chanceBRate')}\n`;
+    t+=newText(S);
     t+=`\nby slot-tools.jp\n${ctx.nanaCreditText('text')?ctx.nanaCreditText('text')+'\n':''}解析出典:ちょんぼりすた様`;
     return t;
   }
@@ -246,6 +281,7 @@
     if(appRate(S,'bellRate')>0)yuugu.push(`共通ベル▶︎ ${appRateText(S,'bellRate')}`);
     if(appRate(S,'chanceBRate')>0)yuugu.push(`強チャンス目B▶︎ ${appRateText(S,'chanceBRate')}`);
     t+=sec('優遇項目',yuugu);
+    t+=newText(S);
     t+=`\nby slot-tools.jp\n${ctx.nanaCreditText('text')?ctx.nanaCreditText('text')+'\n':''}解析出典:ちょんぼりすた様`;
     return t;
   }
@@ -257,7 +293,7 @@
     nanaCollab:true,
     storageKey:'sao2-checker-v1',
     defaults:DEF,
-    mergeKeys:['zones','cz','atcz','screens','ed','icons','coins','stage'],
+    mergeKeys:['extra','zones','cz','atcz','screens','ed','icons','coins','stage'],
     sourceUrl:'https://chonborista.com/slot/daito-slot/256112/',
     normalizeState:(out)=>{
       out.cz=Object.assign({},DEF.cz,out.cz||{});
@@ -268,6 +304,11 @@
       });
       // 旧方式の回数は state に残すだけ（表示・カード・テンプレからは除外済み）。
       ['cz','atDirect','end','duel','bell','chanceB'].forEach(k=>{out.cz[k]=Math.max(0,Number(out.cz[k])||0);});
+      out.schemaVersion=Math.max(2,Number(out.schemaVersion)||0);
+      for(const [id] of choices){
+        const n=Number(out.extra[id]);
+        out.extra[id]=Number.isSafeInteger(n)&&n>=0?n:0;
+      }
       return out;
     },
     share:{
@@ -276,7 +317,7 @@
     },
     pages:(ctx,pageCard)=>[
       ()=>pageHatsu(ctx),
-      ()=>pageYuugu(ctx),
+      ()=>newSection(ctx)+pageYuugu(ctx),
       ()=>pageShisa(ctx),
       pageCard
     ],
@@ -351,3 +392,42 @@
     }
   };
 })();
+
+
+// バジリスクⅣと同様、開閉は画面内だけで保持する。
+(function(config){
+  const pages=config.pages, opened=new Set();
+  config.pages=(ctx,card)=>pages(ctx,card).map((render,tab)=>()=>{
+    const html=render();
+    if(typeof document==='undefined'||render===card)return html;
+    const template=document.createElement('template');
+    template.innerHTML=html;
+    template.content.querySelectorAll('section.sec').forEach((section,index)=>{
+      const header=section.querySelector(':scope > .sec-h');
+      if(!header)return;
+      const key=tab+'-'+index;
+      const box=document.createElement('details'),title=document.createElement('summary');
+      box.className='sec trio-fold';
+      if(section.id)box.id=section.id;
+      box.dataset.trio=key;
+      box.open=opened.has(key);
+      title.append(...header.childNodes);
+      header.remove();
+      box.append(title,...section.childNodes);
+      section.replaceWith(box);
+    });
+    return template.innerHTML;
+  });
+  if(typeof document!=='undefined'){
+    document.addEventListener('toggle',event=>{
+      const box=event.target,key=box.dataset?.trio;
+      if(key&&box.isConnected)box.open?opened.add(key):opened.delete(key);
+    },true);
+    // ＋直後の再描画でも最新状態を復元
+    document.addEventListener('click',()=>{
+      document.querySelectorAll('#main [data-trio]').forEach(box=>{
+        if(box.open)opened.add(box.dataset.trio);else opened.delete(box.dataset.trio);
+      });
+    },true);
+  }
+})(window.CheckerConfigs.sao2);
