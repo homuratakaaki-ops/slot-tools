@@ -11,11 +11,10 @@
     "https://www.heiwanet.co.jp/products/pachislot/sbr1/"
   ],
   [
-    "AT設定別表（Re.design）",
-    "https://www.redesign777.tokyo/Spec/SlotView?flag=True&id=S2026090315094301"
+    "必勝本（AT初当たり）",
+    "https://p.hisshobon.jp/machine/4856/1/1"
   ]
 ];
-  const replaySource=source+"#index-17";
   const lockRef='<table class="dec21-table" data-blue-lock-reference><thead><tr><th scope="col">段階</th><th scope="col">スイカ</th><th scope="col">チャンス目</th></tr></thead><tbody><tr><th scope="row">なし</th><td>87.1%</td><td>73.9%</td></tr><tr><th scope="row">1段階</th><td>12.9%</td><td>16.8%</td></tr><tr><th scope="row">2段階</th><td>—</td><td>6.9%</td></tr><tr><th scope="row">3段階</th><td>—</td><td>2.5%</td></tr></tbody></table>';
   const headers=[
   "設定",
@@ -35,14 +34,14 @@
   [
     2,
     161,
-    353,
+    353.6,
     98.8,
     22363.2
   ],
   [
     3,
     158.1,
-    335,
+    335.3,
     100.8,
     17024
   ],
@@ -56,19 +55,19 @@
   [
     5,
     152,
-    298,
+    298.6,
     106.4,
     9315.3
   ],
   [
     6,
     150.1,
-    280,
+    280.3,
     110.6,
     8003.8
   ]
 ];
-  const refNote="公表初当りはCZ＋直ATの合算で、通常CZ単独とは異なります。AT列はRe.design掲載値、リプレイ直撃は12/18時点の解析掲載値です。通常Gの範囲と引き戻しの扱いは調査中です。";
+  const refNote="公表初当りはCZ＋直ATの合算で、通常CZ単独とは異なります。AT列はちょんぼりすた・必勝本の掲載値です。通常Gの範囲と引き戻しの扱いは調査中です。";
   const blueRefTable="<table class=\"dec21-table\" data-blue-reference><thead><tr><th scope=\"col\">設定</th><th scope=\"col\">変身チャレンジ<br>高確以外</th><th scope=\"col\">AT引き戻し<br>平均期待度</th></tr></thead><tbody><tr><th scope=\"row\">1</th><td>1/341.5</td><td>11.3%</td></tr><tr><th scope=\"row\">2</th><td>1/333.2</td><td>12.9%</td></tr><tr><th scope=\"row\">3</th><td>1/333.2</td><td>15.9%</td></tr><tr><th scope=\"row\">4</th><td>1/325.3</td><td>20.1%</td></tr><tr><th scope=\"row\">5</th><td>1/325.3</td><td>21.4%</td></tr><tr><th scope=\"row\">6</th><td>1/317.8</td><td>22.8%</td></tr></tbody></table>";
   const extraRef="通常CZは全設定共通で1/177.1。変身チャレンジ突入率は高確以外の値です。AT引き戻しの平均期待度とは、対象区間が異なります。液晶Gはワープするので実消化Gとは区別してください。";
   const groups={
@@ -320,7 +319,7 @@
   const configId="bluereflection";
   const storageKey="bluereflection-checker-v1";
   const tags="#ブルリフ #設定判別";
-  const creditExtra="・Re.design";
+  const creditExtra="・必勝本";
 
   const keys=Object.keys(groups);
   const defaults={gameLog:[],...Object.fromEntries(keys.map(k=>[k,Object.fromEntries(groups[k].rows.map(r=>[r[0],0]))])),img:null,iconChoice:null};
@@ -344,7 +343,7 @@
     return S;
   };
   const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const links=()=>[['ちょんぼりすた（12/18解析）',source],...extraSources].map(([label,url])=>'<a href="'+html(url)+'" target="_blank" rel="noopener">'+html(label)+'</a>').join('・');
+  const links=()=>[['ちょんぼりすた（12/22確認）',source],...extraSources].map(([label,url])=>'<a href="'+html(url)+'" target="_blank" rel="noopener">'+html(label)+'</a>').join('・');
   const css='<style>.dec21-actions{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}.dec21-actions button,#gameLogIn+button{min-height:44px}.dec21-table{width:100%;font-size:12px;border-collapse:collapse;table-layout:fixed}.dec21-table td,.dec21-table th{padding:8px 2px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}.dec21-table td:first-child,.dec21-table th:first-child{text-align:left;width:40px}.dec21-links a{color:var(--cyan);text-decoration:underline}.dec21-warning:not(:empty){margin-top:6px;font-size:13px;color:#ffc94d}.dec21-summary{font-size:14px;line-height:1.8}.dec21-best{font-size:18px;color:var(--gold);font-weight:700}.dec21 .crow .nm{font-size:16px}.dec21 .crow .mn{font-size:13px}.dec21 .crow .plus{min-width:44px;min-height:44px}.dec21 .inrow{flex-wrap:wrap}.dec21 .inrow input{width:100px}.dec21 .sub{overflow-wrap:anywhere}</style>';
   const openSections=new Set();
   const foldCSS='<style>.blue-fold{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--panel,#181b25);overflow:hidden}.blue-fold summary{cursor:pointer;min-height:48px;padding:12px;line-height:1.55;overflow-wrap:anywhere;font-weight:700}.blue-fold summary .blue-count{font-weight:500;color:var(--cyan);font-size:13px;margin-left:.5em;white-space:nowrap}.blue-fold-body{padding:0 10px 10px}.blue-fold .mn:empty{display:none}.blue-lock-role{margin:12px 0 6px;font-size:14px;color:var(--cyan)}.blue-fold .cgrid{min-width:0}</style>';
@@ -376,10 +375,29 @@
       hintKeys.map(k=>section(ctx,k)).join('')+'<p class="hint dec21-links">出典：'+links()+'</p>';
   }
   function refs(){
-    return css+'<section class="sec"><div class="sec-h">設定別確率・出玉率</div><table class="dec21-table"><thead><tr>'+headers.map(h=>'<th scope="col">'+html(h)+'</th>').join('')+'</tr></thead><tbody>'+
-      reference.map(r=>'<tr><th scope="row">'+r[0]+'</th>'+r.slice(1).map((v,i)=>'<td>'+(i===2?v.toFixed(1)+'%':'1/'+(i===1?String(v):v.toFixed(1)))+'</td>').join('')+'</tr>').join('')+
-      '</tbody></table><p class="hint">'+html(refNote)+'</p><p class="hint dec21-links">出典：'+links()+'</p></section>'+
-      '<section class="sec"><div class="sec-h">追加解析</div><p class="hint">'+html(extraRef)+'</p>'+blueRefTable+'<p class="hint dec21-links"><a href="'+html(replaySource)+'">出典：ちょんぼりすた「リプレイ直撃」</a></p></section><section class="sec"><div class="sec-h">リールロック発生率</div>'+lockRef+'<p class="hint">ゲーム数前兆中・引き戻し区間中を除く通常時の値。設定推測には使いません。</p>'+'<p class="hint">フリスペ!の奇・偶を含むメッセージ：黒＝基本、青＝チャンス（弱）!?、赤＝チャンス（弱）!?＋次回CZ期待大。</p></section>';
+    const {render,table,panel,hints}=window.CheckerReference;
+    const spec=table(headers.slice(0,4),reference.map(([s,cz,at,pay])=>
+      [s,'1/'+cz.toFixed(1),'1/'+at.toFixed(1),pay.toFixed(1)+'%']));
+    const basic=panel('初当たり・出玉率',spec+'<p>'+html(refNote)+'</p>',true);
+    const signs=hints(groups,hintKeys,html);
+    const ceiling=panel('天井・設定変更',table(['条件','CZ間','AT濃厚のCZ'],[
+      ['通常','300G＋α','7回目'],['設定変更後','200G＋α','5回目']
+    ])+'<p>CZ間天井の恩恵はCZ。通常は最大6回、設定変更後は最大4回スルー。50枚で約25.3G、純増は約4.0枚または約7.5枚/G。</p>');
+    const rewrite=['19.8','22.6','30.8','34.1','47.6','48.5'];
+    const rates=panel('リプレイ直撃・駆け抜け後',table(['設定',headers[4],'天国A書き換え'],reference.map(r=>
+      [r[0],'1/'+r[4].toFixed(1),rewrite[r[0]-1]+'%']))+
+      '<p>通常リプレイからのAT直撃は打-WIN LITEで契機を確認。右列は帝乗せ0回でATが終わった場合の書き換え率です。</p>',true);
+    const transform=panel('変身チャレンジ・AT引き戻し',blueRefTable+'<p>'+html(extraRef)+'</p>');
+    const modes=panel('液晶G数と次回モード',table(['モード','最大規定G数','次回の特徴'],[
+      ['通常A','300G＋α','全モードに移行可能'],['通常B','200G＋α','通常B以上'],
+      ['通常C','300G＋α','天国へ'],['天国A','100G＋α','約56%で天国A'],['天国B','100G＋α','約80%で天国B']
+    ])+'<p>液晶左下のG数が基準です。ワープを含むため実消化Gとは異なります。設定変更後は「???」表示で内部加算があります。</p>',true);
+    const message=panel('フリスペ！の文字色・チャージ中の背景',
+      table(['「奇」「偶」の文字色','次回CZの示唆'],[['黒','基本'],['青','チャンス（弱）!?'],['赤','チャンス（弱）!?＋次回CZ期待大']])+
+      '<p>奇偶の意味は「設定示唆」で確認できます。</p>'+
+      '<p>リフレクションチャージの赤背景は通常B以上の可能性。ココロトープなら即前兆へ。</p>');
+    const locks=panel('リールロック発生率',lockRef+'<p>ゲーム数前兆中・引き戻し区間中を除く通常時の値。設定推測には使いません。</p>');
+    return css+render([basic+ceiling,rates+transform,signs,modes+message+locks],links().replaceAll('</a>・<a','</a><a'));
   }
   function template(ctx){
     const S=ctx.S;

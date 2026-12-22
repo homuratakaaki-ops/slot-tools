@@ -478,7 +478,7 @@
     return S;
   };
   const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const links=()=>[['ちょんぼりすた（12/18解析）',source],...extraSources].map(([label,url])=>'<a href="'+html(url)+'" target="_blank" rel="noopener">'+html(label)+'</a>').join('・');
+  const links=()=>[['ちょんぼりすた（12/22確認）',source],...extraSources].map(([label,url])=>'<a href="'+html(url)+'" target="_blank" rel="noopener">'+html(label)+'</a>').join('・');
   const css='<style>.dec21-actions{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}.dec21-actions button,#gameLogIn+button{min-height:44px}.dec21-table{width:100%;font-size:12px;border-collapse:collapse;table-layout:fixed}.dec21-table td,.dec21-table th{padding:8px 2px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}.dec21-table td:first-child,.dec21-table th:first-child{text-align:left;width:40px}.dec21-links a{color:var(--cyan);text-decoration:underline}.dec21-warning:not(:empty){margin-top:6px;font-size:13px;color:#ffc94d}.dec21-summary{font-size:14px;line-height:1.8}.dec21-best{font-size:18px;color:var(--gold);font-weight:700}.dec21 .crow .nm{font-size:16px}.dec21 .crow .mn{font-size:13px}.dec21 .crow .plus{min-width:44px;min-height:44px}.dec21 .inrow{flex-wrap:wrap}.dec21 .inrow input{width:100px}.dec21 .sub{overflow-wrap:anywhere}</style>';
   const openSections=new Set();
   const foldCSS='<style>.witch-fold{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--panel,#181b25);overflow:hidden}.witch-fold summary{cursor:pointer;min-height:48px;padding:12px;line-height:1.55;overflow-wrap:anywhere;font-weight:700}.witch-fold summary .witch-count{font-weight:500;color:var(--cyan);font-size:13px;margin-left:.5em;white-space:nowrap}.witch-fold-body{padding:0 10px 10px}.witch-fold .mn:empty{display:none}.witch-fold .cgrid{min-width:0}.witch-fold [data-c="stEnd.weak"] .nm,.witch-fold [data-c="stEnd.strong"] .nm{color:#82bfff;font-weight:800}.witch-fold [data-c="stEnd.hal"] .nm{color:#83e2ad;font-weight:800}.witch-fold [data-c="stEnd.helga"] .nm,.witch-fold [data-c="stEnd.gido"] .nm{color:#ff9d9f;font-weight:800}.witch-fold [data-c="stEnd.angela"] .nm{color:#ffe091;font-weight:800}</style>';
@@ -513,10 +513,27 @@
       hintKeys.filter(k=>k!=='stFrame'&&k!=='bonusFrame').map(k=>section(ctx,k)).join('')+'<p class="hint dec21-links">出典：'+links()+'</p>';
   }
   function refs(){
-    return css+'<section class="sec"><div class="sec-h">設定別確率・出玉率</div><table class="dec21-table"><thead><tr>'+headers.map(h=>'<th scope="col">'+html(h)+'</th>').join('')+'</tr></thead><tbody>'+
-      reference.map(r=>'<tr><th scope="row">'+r[0]+'</th>'+r.slice(1).map((v,i)=>'<td>'+(i===2?v.toFixed(1)+'%':'1/'+v.toFixed(1))+'</td>').join('')+'</tr>').join('')+
-      '</tbody></table><p class="hint">'+html(refNote)+'</p><p class="hint dec21-links">出典：'+links()+'</p></section>'+
-      '<section class="sec"><div class="sec-h">追加解析</div><p class="hint">'+html(extraRef)+'</p></section>';
+    const {render,table,panel,hints}=window.CheckerReference;
+    const spec=table(headers.slice(0,4),reference.map(([s,cz,at,pay])=>
+      [s,'1/'+cz.toFixed(1),'1/'+at.toFixed(1),pay.toFixed(1)+'%']));
+    const basic=panel('初当たり・出玉率',spec+'<p>'+html(refNote)+'</p>',true);
+    const signs=hints(groups,hintKeys,html);
+    const ceiling=panel('CZ間・ST間の天井',table(['条件','CZ間','ST間'],[
+      ['通常','600G＋α','999G'],['設定変更後・ST駆け抜け後','400G＋α','666G']
+    ])+'<p>CZ間はCZ当選、ST間はエピソードボーナスからSTへ。電源の入れ直しだけでも液晶は0Gに戻り、内部の天井G数は引き継ぎます。</p><p>50枚で約29.9G、純増は約9.0枚/G。</p>');
+    const rates=panel('ST継続率とボーナスの選択率',table(['項目','設定2','設定3〜6'],[
+      ['ST継続率','約70%','調査中'],['チャレンジボーナス選択率','約70%','調査中']
+    ])+'<p>'+html(extraRef)+'</p><p>後者の分母は3・6・9…セット目でボーナスに当選した回数です。設定別のCZ・ST初当たりは基本スペックを参照。</p>',true);
+    const letter=panel('50G目の手紙とCZ天井',
+      '<p>CZ・ST終了後50G目に開封。表は文面の一部です。右列はCZ間の上限で、開封後の残りG数ではありません。</p>'+
+      table(['手紙の目印','CZ天井の目安'],[
+        ['問題はなさそう','最大600G＋α'],['最悪の展開は','600G＋αを否定'],['踏ん張りどころ','最大600G＋α'],
+        ['可能性は','最大400G＋α'],['道は','最大250G＋α'],['すぐそば','100G＋α']
+      ])+'<p>設定変更後・ST駆け抜け後は最大400G＋α。「夢か現か幻か。」は設定4以上濃厚。</p>',true);
+    const modes=panel('モード別CZ天井・前兆',table(['モード','CZ天井'],[
+      ['A','600G＋α'],['B','400G＋α'],['C','250G＋α'],['D','100G＋α']
+    ])+'<p>規定G数に達すると液晶のG数表示が変色。設定変更後は内部加算により、前兆開始が区切りのG数からずれることがあります。</p>');
+    return css+render([basic+ceiling,rates,signs,letter+modes],links().replaceAll('</a>・<a','</a><a'));
   }
   function template(ctx){
     const S=ctx.S;
