@@ -396,7 +396,7 @@
       table(['「奇」「偶」の文字色','次回CZの示唆'],[['黒','基本'],['青','チャンス（弱）!?'],['赤','チャンス（弱）!?＋次回CZ期待大']])+
       '<p>奇偶の意味は「設定示唆」で確認できます。</p>'+
       '<p>リフレクションチャージの赤背景は通常B以上の可能性。ココロトープなら即前兆へ。</p>');
-    const locks=panel('リールロック発生率',lockRef+'<p>ゲーム数前兆中・引き戻し区間中を除く通常時の値。設定推測には使いません。</p>');
+    const locks=panel('リールロック発生率',lockRef+'<p>ゲーム数前兆中・引き戻し区間中を除く通常時の値。</p>');
     return css+render([basic+ceiling,rates+transform,signs,modes+message+locks],links().replaceAll('</a>・<a','</a><a'));
   }
   function template(ctx){
