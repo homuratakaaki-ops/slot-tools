@@ -47,6 +47,19 @@ with sync_playwright() as pp:
    }
    for section,label in zip(root.locator('section').all(),markers[m]):
     assert label in section.text_content(),(m,label)
+   content=root.text_content()
+   assert '分母' not in content
+   if m=='toaru2':
+    assert all(x in content for x in ['残り500G','残り300G','残り150G','カエル顔の医者','持ち越し分','恩恵なし'])
+    assert 'その他（残りG示唆等）' not in content
+   if m=='yoshimune':
+    headings=root.locator('summary').all_text_contents()
+    assert '御白洲ビジョンのキャラ' in headings
+    assert all(x+'（示唆内容は予想）' in headings for x in ['メニュー画面のキャラ','コパンダトロフィー'])
+   if m=='monkey5':
+    rows=root.locator('tr').all_text_contents()
+    assert all(x in rows for x in ['青メダル偶数設定期待度UP','黄メダル高設定期待度UP（弱）','黒メダル高設定期待度UP（強）'])
+    assert all(x in content for x in ['黒メダル出現後','今の周期の期待度は50%','継続ストックなし時','設定5・6で37.5%'])
    assert root.locator('section').count()==4
    assert root.locator('footer').count()==1
    assert root.locator('footer a:visible').count()>=1
