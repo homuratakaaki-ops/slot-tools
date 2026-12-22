@@ -22,7 +22,7 @@ const CFG=process.env.CFG||'ricorico';
 const BASE='08ec446';
 const errors=[];const measures=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'};
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'};
 // /__main/ 以下は本件の直前の main（08ec446）の版をそのまま返す（旧版との突き合わせ用）
 const server=http.createServer((req,res)=>{
   const url=decodeURIComponent(req.url.split('?')[0]);
@@ -67,7 +67,12 @@ async function clear(page=PAGE,width=390){await evaluate(`localStorage.removeIte
 const overflow=()=>frame(`const m=d.getElementById('main');const W=w.innerWidth;
   const bad=[...m.querySelectorAll('*')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>W+0.5||r.left<-0.5)&&!e.closest('details:not([open])')&&!(e.parentElement&&e.parentElement.closest('.jump-nav'));}).map(e=>(e.className||e.tagName)+":"+(e.textContent||"").trim().slice(0,12));
   return {scroll:m.scrollWidth-m.clientWidth,bad:bad.slice(0,5),count:bad.length};`);
-const tplText=async()=>{await tab(2);await pause(80);return frame('return d.getElementById("tpl").value;');};
+async function cardTab(){
+  const index=await frame("return [...d.querySelectorAll('#nav button')].find(b=>b.textContent.trim()==='カード')?.dataset.p;");
+  assert.ok(index!==undefined,'カードタブが必要');
+  await tab(index);
+}
+const tplText=async()=>{await cardTab();await pause(80);return frame('return d.getElementById("tpl").value;');};
 const WEAK_WIN='[data-bump-many="weakLyco.d,weakLyco.n"]';
 const WEAK_MISS='[data-label="弱ﾘｺﾘｽ目変換高確 失敗"]';
 
@@ -148,6 +153,7 @@ try{
       const base=await overflow();
       const baseRows=await frame('return [...d.querySelectorAll(".cycle-row")].map(e=>Math.round(e.getBoundingClientRect().right));');
       await seed(data,PAGE,width);
+      await frame("d.querySelectorAll('details.trio-fold').forEach(e=>e.open=true);");
       const rows=await frame('return [...d.querySelectorAll(".cycle-row")].filter(e=>!e.querySelector("[data-bump-many^=\\"weakLyco\\"]")).map(e=>Math.round(e.getBoundingClientRect().right));');
       // 説明を行下へ移した150G行は縮む。既存行の件数と旧版を越えない幅を守る。
       assert.equal(rows.length,baseRows.length);
@@ -163,7 +169,7 @@ try{
       await frame(`d.querySelector('[data-label="400g ハズレ"]').closest(".crow").scrollIntoView({block:"center"});`);await pause(50);
       const shot2=await send('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width,height:740,scale:1}});
       fs.writeFileSync(path.join(artifacts,`zones-${width}-${label}.png`),Buffer.from(shot2.data,'base64'));
-      await tab(2);await pause(150);
+      await cardTab();await pause(150);
       const ovCard=await overflow();
       const m={width,label,overflow:[ov,ovCard],taps,sub};measures.push(m);console.log('MEASURE '+JSON.stringify(m));
       assert.ok(ov.scroll<=base.scroll,'横スクロールが旧版以下 '+ov.scroll+' / '+base.scroll);assert.equal(base.count,0);

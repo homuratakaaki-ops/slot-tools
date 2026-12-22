@@ -89,15 +89,29 @@ check('詳細カード・率書式・23全角字・確定演出本番一致',()=
  assert.equal(c.pages(ctx(S),()=>'').length,4);
  const input=c.pages(ctx(S),()=>'')[0]();assert.ok(input.includes('Ａ2~6・Ｂ2.3・天国1周期'));assert.ok(input.includes('>EX昇格</button>'));assert.ok(input.includes('>昇格なし</button>'));
 });
-check('本番 js はテスト版との差が3か所だけ・HTML は ?v だけ・テスト版削除・NEW欄・導線なし',()=>{
+check('公開時の差分と現行の参照・折り畳み以外を照合・テスト版削除・NEW欄・導線なし',()=>{
   // 反映（PR #88、c004ff7）時点の本番で見る。以降の PR は他機種の更新で index.html などを変えるため（11/6 追加解析で NEW欄が動いた）。
   const RELEASED='c004ff7';
   const testJs=git('show',BASE+':checker-data/vivy-test.js');
-  assert.equal(read('checker-data/vivy.js'),withAtEndUpdate(git('show',RELEASED+':checker-data/vivy.js')),'vivy.js はAT終了画面の指定差分のみ');
+  const current=read('checker-data/vivy.js');
+  const prior=withAtEndUpdate(git('show',RELEASED+':checker-data/vivy.js'));
+  // 参照を組み立てる範囲以外は従来どおり全文を比較する。
+  function withoutReference(src,start){
+    const from=src.indexOf(start),to=src.indexOf('  // 正本ファイル',from);
+    assert.ok(from>=0&&to>from);
+    return src.slice(0,from)+src.slice(to);
+  }
+  assert.equal(withoutReference(current,'  function pageReference('),withoutReference(prior,'  const REF_SECTIONS='));
+  assert.ok(current.includes('return render([spec,diff,signs,play]'));
   const reverted=git('show',RELEASED+':checker-data/vivy.js').replace(/^\/\/ 出典: [^\n]*\n\/\/ [^\n]*\n/,'').replace('window.CheckerConfigs.vivy={','window.CheckerConfigs["vivy-test"]={').replace('storageKey:"vivy-checker-v1"','storageKey:"vivy-checker-v1-test"');
   assert.equal(reverted,testJs.replace(/^(\/\/ [^\n]*\n){3}/,''),'先頭コメント・設定名・保存キー以外はテスト版と同じ');
   assert.equal(c.storageKey,'vivy-checker-v1');assert.equal(c.nanaCollab,true);
-  assert.equal(read('vivy-checker.html'),git('show',RELEASED+':vivy-checker.html').replace('vivy.js?v=20261102-nana','vivy.js?v=20261128'));
+  const html=read('vivy-checker.html');
+  const extras=['checker-reference.css','checker-fold-reference.css','checker-reference.js','checker-fold-reference.js','CheckerFoldReference(CheckerConfigs.vivy);'];
+  const lines=html.split('\n');
+  for(const tag of extras)assert.equal(lines.filter(l=>l.includes(tag)).length,1,tag);
+  const originalHtml=lines.filter(l=>!extras.some(tag=>l.includes(tag))).join('\n');
+  assert.equal(originalHtml,git('show',RELEASED+':vivy-checker.html').replace('vivy.js?v=20261102-nana','vivy.js?v=20261222-ref'));
   assert.equal(git('show',RELEASED+':vivy-checker.html'),git('show',BASE+':vivy-checker.html').replace('checker-data/vivy.js?v=20261102-suggest"','checker-data/vivy.js?v=20261102-nana"'));
   for(const p of ['vivy-test-checker.html','checker-data/vivy-test.js'])assert.ok(!fs.existsSync(path.join(root,p)),p+' は削除');
   for(const p of fs.readdirSync(root).filter(p=>p.endsWith('.html')))assert.doesNotMatch(read(p),/(?:href|src)=["'][^"']*vivy-test/,p);

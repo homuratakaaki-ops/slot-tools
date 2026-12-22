@@ -13,7 +13,7 @@ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'slot-vivy-nana-profile-'));
 const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 let KEY='vivy-checker-v1',PAGE='/vivy-checker.html';const errors=[],measures=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
 const server=http.createServer((req,res)=>{
   const url=decodeURIComponent(req.url.split('?')[0]);
   if(url==='/favicon.ico'){res.writeHead(204);return res.end();}
@@ -108,7 +108,7 @@ try{
   await unchanged();
   assert.equal(await run(`return d.querySelector('[data-c="counts.at"] .num').textContent;`),'7');
 
-  const hints=await run('return [...d.querySelectorAll(".sec")].slice(2,7).map(s=>({count:s.querySelectorAll(".hint summary").length,label:s.querySelector("summary")?.textContent}));');
+  const hints=await run('return [...d.querySelectorAll(".sec")].slice(2,7).map(s=>({count:s.querySelectorAll(".hint summary").length,label:s.querySelector(".hint summary")?.textContent}));');
   assert.equal(hints.length,5);for(const h of hints)assert.deepEqual(h,{count:1,label:'説明を見る'});
   const rates=[...['c1','c2','c3','c4','c5','c6'].map(k=>['cycle',k]),...['weak','chance'].map(k=>['access',k]),...['k1','k2'].map(k=>['cont',k])];
   const counts=[...[111,222,333,444,555].map(p=>'pt.p'+p),...[111,222,333].map(p=>'pt555.p'+p),'access.weakEx','access.chanceEx'];
@@ -140,11 +140,11 @@ try{
   pass('minus counts / wins / misses / lower bounds / reload / existing values unchanged');
   for(const [label,S] of [['empty',{}],['filled',saved]]){
     await seed(S);
-    for(let p=0;p<4;p++){await tab(p);await layout(360,label,p);await shot('vivy-'+label+'-tab'+p,360);}
+    for(let p=0;p<4;p++){await tab(p);await run('d.querySelectorAll("details.trio-fold").forEach(e=>e.open=true);');await layout(360,label,p);await shot('vivy-'+label+'-tab'+p,360);}
     await tab(0);
-    await run('d.querySelectorAll(".sec .hint details").forEach(e=>e.open=true);');await layout(360,label+'-hints-open',0);
+    await run('d.querySelectorAll("details.trio-fold, .sec .hint details").forEach(e=>e.open=true);');await layout(360,label+'-hints-open',0);
     for(const title of ['規定周期','規定ポイント(2周期以降)','規定ポイント(前回555pt選択)','レア役からのアクセスチャンス(EX)','アクセスチャンスの継続回数']){
-      await run(`const sec=[...d.querySelectorAll('.sec')].find(e=>e.querySelector('.sec-h')?.childNodes[0]?.textContent===${JSON.stringify(title)});d.getElementById('main').scrollTop=sec.offsetTop-d.getElementById('main').offsetTop;`);
+      await run(`const sec=[...d.querySelectorAll('.sec')].find(e=>e.querySelector(':scope > summary')?.childNodes[0]?.textContent===${JSON.stringify(title)});d.getElementById('main').scrollTop=sec.offsetTop-d.getElementById('main').offsetTop;`);
       await shot('vivy-'+label+'-'+title.replaceAll(/[^a-zA-Z0-9一-龯]/g,''),360);
     }
   }
@@ -195,7 +195,7 @@ try{
     const detail=await canvas('detailCanvas','vivy-atend-four-detail');
     for(const label of ['クマ','手を伸ばす','ミニキャラ','全員集合'])assert.ok(detail.texts.some(t=>t.text.includes(label+' ×1')&&t.color==='#ffc94d'),label+' hot');
     for(const width of [360,390]){
-      await load(width);await tab(1);await layout(width,'atend-four',1);await shot('vivy-atend-suggest-'+width,width);
+      await load(width);await tab(1);await run('d.querySelectorAll("details.trio-fold").forEach(e=>e.open=true);');await layout(width,'atend-four',1);await shot('vivy-atend-suggest-'+width,width);
       await run(`d.querySelector('[data-c="atEnd.all"]').scrollIntoView({block:"center"});`);await shot('vivy-atend-suggest-lower-'+width,width);
       await load(width,'/vivy-guide.html');
       assert.equal(await run('return d.documentElement.scrollWidth-d.documentElement.clientWidth;'),0);
