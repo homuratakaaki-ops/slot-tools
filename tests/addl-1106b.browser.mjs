@@ -12,7 +12,7 @@ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'slot-addl-1106b-profile-'));
 const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const IDS=['godzieva2','mhsunbreak'];let KEY='',PAGE='';const errors=[],measures=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
+const types={'.css':'text/css','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
 const server=http.createServer((req,res)=>{
   const url=decodeURIComponent(req.url.split('?')[0]);
   if(url==='/favicon.ico'){res.writeHead(204);return res.end();}
@@ -39,7 +39,13 @@ const run=code=>evaluate(`(async()=>{const d=document,w=window;${code}})()`);
 const state=()=>run(`return JSON.parse(localStorage.getItem(${JSON.stringify(KEY)}));`);
 const click=selector=>run(`const el=d.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing '+${JSON.stringify(selector)});el.click();`);
 const plus=key=>click(`[data-c="${key}"] .plus`);
-async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);}
+async function tab(label){
+  const index=await run('return [...d.querySelectorAll("#nav button")].find(b=>b.textContent.trim()==='+JSON.stringify(label)+')?.dataset.p;');
+  assert.ok(index!==undefined,'タブがありません '+label);
+  await click('#nav [data-p="'+index+'"]');
+  await pause(80);
+  await run("for(const el of d.querySelectorAll('details.trio-fold:not([open])'))el.querySelector('summary').click();");
+}
 async function load(width=360,page=PAGE){
   await send('Emulation.setDeviceMetricsOverride',{width,height:740,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:origin+page});
@@ -112,7 +118,7 @@ try{
     await seed(old);
     // 起動だけでは保存文字列を変えない。
     assert.equal(await run('return localStorage.getItem('+JSON.stringify(KEY)+');'),production);
-    await tab(1);
+    await tab('示唆');
     const newKeys=id==='godzieva2'?['endVoice.shinji','endVoice.asuka','endVoice.misato','endVoice.ritsuko','endVoice.mari','edVoice.mari','edVoice.rei','edVoice.kaji']:['kareCut.entalion'];
     for(const key of newKeys)assert.equal(await run('return d.querySelector('+JSON.stringify('[data-c="'+key+'"] .num')+').textContent;'),'0');
     for(const key of newKeys){await plus(key);const one=await state();await plus(key);await click('#undoBtn');assert.deepEqual(await state(),one);await click('#modeBtn');await plus(key);assert.equal(key.split('.').reduce((o,k)=>o[k],await state()),0);await click('#undoBtn');assert.deepEqual(await state(),one);await click('#modeBtn');}
@@ -120,7 +126,7 @@ try{
     for(const g of groups.filter(k=>old[k]&&k!=='bzBase'))for(const k of Object.keys(defaults[g]))if(k in old[g])assert.equal((await state())[g][k],old[g][k],g+'.'+k);
     if(id==='mhsunbreak'){const cur=await state();for(const [k,v] of Object.entries(unknown)){assert.deepEqual(cur.bzBase[k],v);for(const g of ['bzT1','bzT2','questN1','questN2'])assert.deepEqual(cur.bzBase[g][k],v);}}
     pass(id+' old data / unknown types / new zero / plus / minus / undo');
-    await tab(0);
+    await tab('入力');
     const rate=id==='godzieva2'?['suika.normalD','suika.normalW']:['bz.weakNormalD','bz.weakNormalN'];
     const before=await state();
     await click('[data-bump-many="'+rate.join(',')+'"]');await click('#undoBtn');assert.deepEqual(await state(),before);
@@ -129,16 +135,22 @@ try{
     for(const key of newKeys)assert.equal(key.split('.').reduce((o,k)=>o[k],await state()),1);
     await click('#modeBtn');await click('[data-bump-many="'+rate.join(',')+'"]');await click('#undoBtn');assert.deepEqual(await state(),before);await click('#modeBtn');
     await load();assert.deepEqual(await state(),before);
-    for(let p=0;p<4;p++){
+    const tabs=id==='mhsunbreak'?['入力','示唆','BZ','参照','カード']:['入力','示唆','参照','カード'];
+    assert.deepEqual(await run('return [...d.querySelectorAll("#nav button")].map(b=>b.textContent.trim());'),tabs);
+    for(const p of tabs){
       await tab(p);
+      if(p==='参照'){
+        assert.equal(await run('return d.querySelectorAll("checker-reference section").length;'),4);
+        await run('for(const e of d.querySelectorAll("checker-reference details"))e.open=true;');
+      }
       if(id==='mhsunbreak'){
-        assert.equal(await run('return d.querySelectorAll("#nav [data-p]").length;'),4);
         const count=await run('return [...d.querySelectorAll("details.hint-fold")].filter(e=>e.querySelector(".analysis-table")).length;');
-        assert.equal(count,p===0?3:p===2?1:0);
+        assert.equal(count,p==='入力'?3:p==='BZ'?1:0);
         await run('for(const e of d.querySelectorAll("details.hint-fold"))if(e.querySelector(".analysis-table")&&!e.open)e.querySelector("summary").click();');
         const cells=await run('return [...d.querySelectorAll(".analysis-table td")].filter(e=>e.scrollWidth>e.clientWidth).map(e=>e.textContent);');assert.deepEqual(cells,[]);
-        const styles=await run('return [...d.querySelectorAll(".analysis-table")].map(e=>({layout:getComputedStyle(e).tableLayout,border:getComputedStyle(e).borderCollapse,width:e.getBoundingClientRect().width,parent:e.parentElement.getBoundingClientRect().width}));');
-        assert.ok(styles.every(s=>s.layout==='fixed'&&s.border==='collapse'&&Math.abs(s.width-s.parent)<1));
+        // 参照表は枠線の内側いっぱいに表示。入力とBZは従来の固定レイアウトを照合。
+        const styles=await run('return [...d.querySelectorAll(".analysis-table")].map(e=>({layout:getComputedStyle(e).tableLayout,border:getComputedStyle(e).borderCollapse,width:e.getBoundingClientRect().width,parent:e.closest("checker-reference")?e.parentElement.clientWidth:e.parentElement.getBoundingClientRect().width}));');
+        assert.ok(styles.every(s=>(p==='参照'?s.layout==='auto':s.layout==='fixed')&&s.border==='collapse'&&Math.abs(s.width-s.parent)<1),JSON.stringify({p,styles}));
         const tableCount=await run('return d.querySelectorAll(".analysis-table").length;');
         for(let t=0;t<tableCount;t++){await run('d.querySelectorAll(".analysis-table")['+t+'].scrollIntoView({block:"start"});');await shot('mhsunbreak-table-'+p+'-'+t+'-360',360);}
       }
@@ -147,13 +159,13 @@ try{
     }
     if(id==='mhsunbreak'){
       // 本番名の引き継ぎ控え（-bztransfer-backup）を読んで、取り消しの導線を出す。
-      await tab(2);assert.ok((await run('return d.getElementById("main").textContent;')).includes('直前の引き継ぎを確認・取り消す'));
+      await tab('BZ');assert.ok((await run('return d.getElementById("main").textContent;')).includes('直前の引き継ぎを確認・取り消す'));
       const toggle=await run('return !!d.querySelector("[data-action=tplAtLog]");');
       if(toggle)await click('[data-action=tplAtLog]');
       // 拡張前の形の保存は、本番名の -pre-ext に読んだ文字列のまま1回だけ控える。
       assert.equal(await run('return localStorage.getItem("mhsunbreak-checker-v1-pre-ext");'),production);
     }
-    await tab(0);
+    await tab('入力');
     if(id==='mhsunbreak'){
       await run('d.querySelector(".bz-row").scrollIntoView({block:"start"});');await pause(1800);await shot('mhsunbreak-bz-guide-360',360);
       const wraps=await run('return [...d.querySelectorAll(".bz-row .ct small, .cz-row .mn")].filter(el=>el.querySelector("wbr")).map(el=>({text:el.textContent,parts:[...el.querySelectorAll("span")].map(span=>{const range=d.createRange();range.selectNodeContents(span);return {text:span.textContent,lines:range.getClientRects().length,nowrap:getComputedStyle(span).whiteSpace};})}));');
@@ -163,14 +175,14 @@ try{
     }
     if(id==='godzieva2'){
       for(const [group,label] of [['endScreen','終了カヲル'],['edVoice','EDカヲル']]){
-        const only=structuredClone(defaults);await seed(only);await tab(1);await plus(group+'.kaworu');await tab(3);await pause(250);
+        const only=structuredClone(defaults);await seed(only);await tab('示唆');await plus(group+'.kaworu');await tab('カード');await pause(250);
         const card=await canvas('cardCanvas',id+'-'+group);assert.ok(card.texts.some(t=>t.text.includes(label+'(6濃厚)')));
       }
     }
-    await tab(3);await pause(250);await canvas('cardCanvas',id+'-summary');
+    await tab('カード');await pause(250);await canvas('cardCanvas',id+'-summary');
     // 全項目入りは共通エンジンの40行上限で省略される。新項目単独でも実描画を確認する。
     const focused=structuredClone(defaults);if(id==='godzieva2'){focused.endVoice.mari=1;focused.edVoice.rei=1;}else focused.kareCut.entalion=1;
-    await seed(focused);await tab(3);
+    await seed(focused);await tab('カード');
     await click('#detailBtn');await pause(250);const detail=await canvas('detailCanvas',id+'-detail');
     assert.ok(detail.texts.some(x=>x.text.includes(id==='godzieva2'?'終了ボイス':'狩れカットイン')));
     assert.deepEqual(await run('return window.__errors;'),[]);
@@ -179,7 +191,7 @@ try{
     assert.deepEqual(Object.keys(after).filter(k=>k.startsWith(id+'-checker-v1-test')).sort(),Object.keys(leftovers).sort(),'-test 付きのキーを新しく作らない');
     pass(id+' production key / related keys by production name / test keys untouched / count rollback / card pixels');
     await seed({});
-    for(let p=0;p<4;p++){await tab(p);try{await layout(360,'empty',p);}catch(e){failures++;console.error('LAYOUT empty '+id+' tab '+p+': '+e.message);process.exitCode=1;}}
+    for(const p of tabs){await tab(p);try{await layout(360,'empty',p);}catch(e){failures++;console.error('LAYOUT empty '+id+' tab '+p+': '+e.message);process.exitCode=1;}}
     pass(id+' empty tabs');
   }
   assert.deepEqual(errors,[]);

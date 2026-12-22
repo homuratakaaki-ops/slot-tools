@@ -34,7 +34,7 @@ const server=http.createServer((req,res)=>{
   if(url.startsWith('/__before/')){base=beforeRoot;url=url.slice('/__before'.length);}
   const file=path.resolve(base,'.'+url);
   if(!file.startsWith(base+path.sep)){res.writeHead(403);return res.end();}
-  try{res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'})[path.extname(file)]||'text/plain');res.end(fs.readFileSync(file));}
+  try{res.setHeader('Content-Type',({'.css':'text/css','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'})[path.extname(file)]||'text/plain');res.end(fs.readFileSync(file));}
   catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -61,17 +61,24 @@ const click=async selector=>{
   await frame(`const el=d.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing '+${JSON.stringify(selector)});if(el.disabled)throw Error('Disabled '+${JSON.stringify(selector)});el.click();`);
   await pause(30);
 };
-async function tab(index){await click(`#nav [data-p="${index}"]`);await pause(60);}
+async function tab(label){
+  const index=await frame('return [...d.querySelectorAll("#nav button")].find(b=>b.textContent.trim()==='+JSON.stringify(label)+')?.dataset.p;');
+  assert.ok(index!==undefined,'タブがありません '+label);
+  await click('#nav [data-p="'+index+'"]');
+  await pause(60);
+  await frame("for(const el of d.querySelectorAll('details.trio-fold:not([open])'))el.querySelector('summary').click();");
+}
 async function load(width=390,height=740,before=false){
   await evaluate(`new Promise(resolve=>{const f=document.getElementById('frame');f.onload=()=>resolve(true);f.style.width='${width}px';f.style.height='${height}px';f.src=${JSON.stringify(origin+(before?'/__before':'')+'/mhsunbreak-checker.html')};})`);
   for(let i=0;i<100;i++){
     if(await frame(`return d.querySelector('#hitIn')&&w.CheckerConfigs?.mhsunbreak?true:false;`).catch(()=>false))break;
     await pause(40);
   }
+  await frame("for(const el of d.querySelectorAll('details.trio-fold:not([open])'))el.querySelector('summary').click();");
   assert.equal(await frame('return w.innerWidth;'),width);
 }
 async function seed(data){await evaluate(data===null?`localStorage.removeItem(${JSON.stringify(KEY)})`:`localStorage.setItem(${JSON.stringify(KEY)},${JSON.stringify(JSON.stringify(data))})`);}
-async function template(){await tab(3);const t=await frame('return d.getElementById("tpl").value;');await tab(0);return t;}
+async function template(){await tab('カード');const t=await frame('return d.getElementById("tpl").value;');await tab('入力');return t;}
 function pass(name,detail){results.push({name,status:'PASS',detail});console.log('PASS '+name+(detail!==undefined?' '+JSON.stringify(detail):''));}
 const rowText=label=>frame(`const b=[...d.querySelectorAll('.cyc3 .ct b')].find(e=>e.textContent===${JSON.stringify(label)});return b?[...b.parentElement.querySelectorAll('small')].map(s=>s.textContent):null;`);
 // 旧データ（新キーなし）。cycle・czType・レア役BZ に値があり、結果アイコン付きのBZ記録もある
@@ -220,7 +227,7 @@ try{
       row[tag+'Input']=await mainHeight();
       if(!before)row.inputLayout=await layout('input '+width,width);
       if(!before){await click('#modeBtn');row.minusLayout=await layout('input minus '+width,width);await click('#modeBtn');}
-      await tab(2);
+      await tab('BZ');
       row[tag+'Bz']=await mainHeight();
       await openTotals();
       row[tag+'BzTotalsOpen']=await mainHeight();
@@ -235,12 +242,12 @@ try{
         row.qiGap=Math.min(...qi.map(r=>Math.round(r.gap)));
       }
       if(width===390||width===320){
-        await tab(0);row[tag+'InputShot']=await shot(`input-${tag}-${width}`,width);
-        await tab(2);await openTotals();row[tag+'BzShot']=await shot(`bz-totals-${tag}-${width}`,width);
+        await tab('入力');row[tag+'InputShot']=await shot(`input-${tag}-${width}`,width);
+        await tab('BZ');await openTotals();row[tag+'BzShot']=await shot(`bz-totals-${tag}-${width}`,width);
         if(!before){
           await shotPart(`part-quest-icon-${width}`,width,`[...d.querySelectorAll('details.bz-fold>summary')].find(e=>e.textContent.startsWith('集計'))`,`[...d.querySelectorAll('.hint')].find(e=>e.textContent.startsWith('結果アイコン未記録のBZ'))`);
-          await tab(0);
-          await shotPart(`part-cycle-cz-${width}`,width,`[...d.querySelectorAll('.sec-h')].find(e=>e.textContent==='規定リプレイ周期')`,`[...d.querySelectorAll('.cz-row')].pop()`);
+          await tab('入力');
+          await shotPart(`part-cycle-cz-${width}`,width,`[...d.querySelectorAll('.trio-fold>summary')].find(e=>e.textContent==='規定リプレイ周期')`,`[...d.querySelectorAll('.cz-row')].pop()`);
         }
       }
     }

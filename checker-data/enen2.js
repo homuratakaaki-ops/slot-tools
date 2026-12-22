@@ -137,7 +137,7 @@
     <div class="cgrid">${BONUS_SCREENS.map(c=>ctx.crow('zonesReg.'+c[0],c[1],'',0,n=>ctx.pct(n,regN))).join('')}</div></section>
   <section class="sec"><div class="sec-h">BIG後 ボーナス終了画面<span class="sub">計${bigN}回</span></div>
     <div class="cgrid">${BONUS_SCREENS.map(c=>ctx.crow('zonesBig.'+c[0],c[1],'',0,n=>ctx.pct(n,bigN))).join('')}</div>
-    <div class="hint">黒枠＜赤枠＜金枠の順で上位ほど高設定に期待。⚠店長カスタム搭載機（カスタム報知機能あり）。</div></section>
+    <div class="hint">⚠店長カスタム搭載機（カスタム報知機能あり）。</div></section>
   <section class="sec"><div class="sec-h">RB中のキャラ紹介シナリオ<span class="sub">計${scenarioN}回</span></div>
     <div class="cgrid">${SCENARIOS.map(c=>ctx.crow('screens.'+c[0],c[1],c[2],c[3],n=>ctx.pct(n,scenarioN))).join('')}</div>
     <div class="hint">REG中のキャラ紹介順でシナリオ判別。1〜2キャラ目の組み合わせで特定（例：シンラ→リヒト系は伝導者系）。詳細は出典参照。</div></section>
@@ -227,7 +227,7 @@
     const signs=signTables([
       ['RB中のキャラ紹介',SCENARIOS,'アイリス①〜⑤はそれぞれ同じ番号の設定を否定。'],
       ['キャラ紹介の特殊パターン',SPECIALS],['まもるくん出現位置',MAMORU],['獲得枚数表示',OVER],['ED中のミニキャラ',ED_CHARS]
-    ])+panel('ボーナス終了画面','<p>黒枠、赤枠、金枠の順で高設定への期待が高まります。枠色と解析表の番号の対応は未確認です。</p>');
+    ])+panel('ボーナス終了画面','<p>REG後とBIG後を分けて記録します。デフォルト画面の出現率はBで確認できます。</p>');
     const play=pair('通常モード別のボーナス天井','モード','上限',[['A','850G＋α'],['B','650G＋α'],['C','450G＋α'],['D','250G＋α'],['E','88G＋α']],
       'モードはボーナスごとに抽選。連チャン中は最後の終了画面の黒シルエット・帽子・119に注目。',true)+
       pair('アイキャッチ','表示','示唆',[['ロゴ','基本'],['シンラ','通常B以上濃厚'],['アーサー','通常C以上濃厚'],['マキ＆タマキ','通常D以上濃厚'],['119','通常E濃厚'],['アイリス','礼拝堂（超高確）へ移行']])+

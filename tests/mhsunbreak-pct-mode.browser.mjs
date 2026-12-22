@@ -25,7 +25,7 @@ const server=http.createServer((req,res)=>{
   }
   const file=path.resolve(root,'.'+decodeURIComponent(req.url.split('?')[0]));
   if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
-  try{res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'})[path.extname(file)]||'text/plain');res.end(fs.readFileSync(file));}
+  try{res.setHeader('Content-Type',({'.css':'text/css','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'})[path.extname(file)]||'text/plain');res.end(fs.readFileSync(file));}
   catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -62,7 +62,12 @@ async function undoRecord(){
  await click('#undoBtn');
  if(await frame('return !!d.getElementById("lampDialog");'))await click('[data-action="cancelFailure"]');
 }
-async function tab(index){await click(`#nav [data-p="${index}"]`);await pause(60);}
+async function tab(label){
+  const index=await frame('return [...d.querySelectorAll("#nav button")].find(b=>b.textContent.trim()==='+JSON.stringify(label)+')?.dataset.p;');
+  assert.ok(index!==undefined,'タブがありません '+label);
+  await click('#nav [data-p="'+index+'"]');
+  await pause(60);
+}
 async function load(width=390,height=740){
   await evaluate(`new Promise(resolve=>{const f=document.getElementById('frame');f.onload=()=>resolve(true);f.style.width='${width}px';f.style.height='${height}px';f.src=${JSON.stringify(origin+'/mhsunbreak-checker.html')};})`);
   for(let i=0;i<100;i++){
@@ -142,7 +147,7 @@ try{
   `});
   await send('Page.navigate',{url:origin+'/harness'});await pause(100);
   for(const width of [360,390,412]){
-    await evaluate('localStorage.clear();');await load(width);await tab(2);
+    await evaluate('localStorage.clear();');await load(width);await tab('BZ');
     // 既定は「自動」。prefs に scenarioPctMode はまだ無い
     await expectPressed('auto');
     assert.equal('scenarioPctMode' in await prefs(),false);
@@ -155,7 +160,7 @@ try{
     const plain=await raw();
     const denied=JSON.parse(plain);denied.trophy.bronze=1;
     await frame(`w.localStorage.setItem(${JSON.stringify(KEY)},${JSON.stringify(JSON.stringify(denied))});`);
-    await load(width);await tab(2);
+    await load(width);await tab('BZ');
     const before=await raw();
     t=await screenText();
     assert.equal(t.sc,'候補：A・B・C・D・E・F・G・H・I','自動で否定ありなのに％が出ている');
@@ -183,7 +188,7 @@ try{
     assert.equal(await raw(),before,'candidates で記録が変わった');
     await layout('candidates-'+width);await shot('pct-mode-candidates-'+width,width);
     // 再読み込みしても候補のみのまま。取消でモードは戻らない（取消の履歴に積まない）
-    await load(width);await tab(2);
+    await load(width);await tab('BZ');
     await expectPressed('candidates');
     await click('[data-action="scenarioPctMode"][data-value="p1"]');
     await click('[data-action="bzPick"][data-q="t2"]');await click('[data-action="bzPickPos"][data-pos=""]');await click('[data-action="bzFailure"][data-r="miss"]');
@@ -195,9 +200,9 @@ try{
     await expectPressed('p1');
     assert.equal(await raw(),before,'2回目の取消で記録が動いた');
     // シナリオカード：作ったあとにモードを切り替えると、注記と％が追随して描き直される
-    await tab(3);await click('[data-action="scenarioCard"]');await pause(150);
+    await tab('カード');await click('[data-action="scenarioCard"]');await pause(150);
     for(const [mode] of [['p1'],['candidates'],['auto']]){
-      await tab(2);await click(`[data-action="scenarioPctMode"][data-value="${mode}"]`);await tab(3);await pause(150);
+      await tab('BZ');await click(`[data-action="scenarioPctMode"][data-value="${mode}"]`);await tab('カード');await pause(150);
       const image=await canvas('scenarioCanvas');
       const texts=image.text.map(x=>x.text);
       assert.ok(texts.includes(NOTE[mode]),mode+': カードの注記が追随していない '+JSON.stringify(texts.filter(x=>x.startsWith('％')||x.startsWith('候補のみ'))));
