@@ -60,7 +60,13 @@ const frame=code=>evaluate(`(async()=>{const w=document.getElementById('frame').
 const getState=(key=KEY)=>frame(`return JSON.parse(w.localStorage.getItem(${JSON.stringify(key)}));`);
 const click=sel=>frame(`const el=d.querySelector(${JSON.stringify(sel)});if(!el)throw Error('Missing '+${JSON.stringify(sel)});el.click();`);
 const plus=key=>click(`[data-c="${key}"] .plus`);
-async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(60);}
+async function tab(i){
+  await click(`#nav [data-p="${i}"]`);await pause(60);
+  if(i===0||i===1){
+    await frame('for(const s of d.querySelectorAll("#main details.trio-fold:not([open]) > summary"))s.click();');
+    await pause(60);
+  }
+}
 async function load(page=PAGE,width=390,height=740,cfg=CFG){
   await evaluate(`new Promise(resolve=>{const f=document.getElementById('frame');f.onload=()=>resolve(true);f.style.width='${width}px';f.style.height='${height}px';f.src=${JSON.stringify(origin)}+${JSON.stringify(page)};})`);
   for(let i=0;i<100;i++){if(await frame(`return !!(d.querySelector("#main .sec")&&w.CheckerConfigs?.[${JSON.stringify(cfg)}]);`).catch(()=>false))break;await pause(40);}
@@ -101,7 +107,7 @@ try{
 
   // a. ステージチェンジ4行の加算・取消・減算（0止まり）・再読込
   await clear();await tab(1);
-  assert.equal((await frame('return d.querySelector("#main .sec-h").textContent;')),'ステージチェンジ演出計0回');
+  assert.equal((await frame('return d.querySelector("#main .trio-fold > summary, #main .sec-h").textContent;')),'ステージチェンジ演出計0回');
   for(const k of STAGE){
     const key='stageChange.'+k;
     await plus(key);await plus(key);let S=await getState();assert.equal(S.stageChange[k],2,key);
@@ -154,7 +160,7 @@ try{
           assert.equal(ov.scroll,0,`横スクロール0 ${width} ${label} tab${p}`);assert.equal(ov.count,0,'はみ出し0 '+JSON.stringify(ov));
           if(p===1){
             const taps=await frame('return [...d.querySelectorAll("[data-c^=\\"stageChange.\\"]")].map(e=>{const r=e.getBoundingClientRect(),b=e.querySelector(".plus").getBoundingClientRect();return [Math.round(r.height),Math.round(b.width),Math.round(b.height)];});');
-            assert.equal(await frame('return [...d.querySelectorAll(".jump-nav button")][0]?.textContent;'),'ステージチェンジ演出');
+            assert.equal(await frame('return d.querySelector("#main .trio-fold[open] > summary")?.firstChild.textContent.trim() ?? d.querySelector(".jump-nav button")?.textContent;'),'ステージチェンジ演出');
             assert.equal(taps.length,4);assert.ok(taps.every(t=>t.every(v=>v>=44)),'44px以上 '+JSON.stringify(taps));
             await shot(`suggest-${width}-${label}.png`,width);
           }else{
