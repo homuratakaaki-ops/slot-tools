@@ -32,7 +32,7 @@ const server=http.createServer((req,res)=>{
   if(req.url.startsWith('/baseline/')){const file=req.url.slice('/baseline/'.length).split('?')[0];res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');return res.end(execFileSync('git',['-c','safe.directory='+root,'show','6d1f3e0:'+file]));}
   const file=path.resolve(root,'.'+decodeURIComponent(req.url.split('?')[0]));
   if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
-  try{res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'})[path.extname(file)]||'text/plain');res.end(fs.readFileSync(file));}
+  try{res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'})[path.extname(file)]||'text/plain');res.end(fs.readFileSync(file));}
   catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -140,7 +140,7 @@ try{
   await click('#detailBtn');const oldDetail=await canvas('detailCanvas');
   await load('magireco',390,530);
   assert.equal(await frame(`return typeof w.CheckerBayes;`),'undefined');
-  assert.deepEqual(await frame(`return [...d.querySelectorAll('#nav button')].map(e=>[e.dataset.p,e.textContent]);`),[['0','入力'],['1','示唆'],['2','カード']]);
+  assert.deepEqual(await frame(`return [...d.querySelectorAll('#nav button')].map(e=>[e.dataset.p,e.textContent]);`),[['0','入力'],['1','示唆'],['2','参照'],['3','カード']]);
   const newItems=[];
   for(const source of ['unimemo','real']){await tab(0);await click(`[data-src="${source}"]`);newItems.push(await snapshot());}
   await tab(1);newItems.push(await snapshot());
@@ -151,7 +151,7 @@ try{
   for(const g of await frame('return w.CheckerConfigs.magireco.mergeKeys;'))assert.deepEqual(saved[g],legacy[g]);
   assert.deepEqual(saved.legacyExtra,legacy.legacyExtra);
   pass('legacy counters and unknown keys survive reload',{counterKeys:Object.values(legacy).filter(v=>v&&typeof v==='object').reduce((a,v)=>a+Object.keys(v).length,0),saved});
-  await tab(2);await pause(150);
+  await tab(3);await pause(150);
   const summary=await canvas('cardCanvas');assert.ok(summary.bright>1000&&summary.opaque===summary.width*summary.height);
   assert.ok(!summary.text.some(t=>t.text.startsWith('除外')));
   const bottom=await frame(`return w.CheckerConfigs.magireco.card.bottom({S:JSON.parse(w.localStorage.getItem(w.__key))});`);
@@ -182,14 +182,14 @@ try{
   await tab(0);const before=await state();await bump('counts.at');assert.equal((await state()).counts.at,before.counts.at+1);await click('#undoBtn');assert.deepEqual(await state(),before);
   await reset();assert.equal((await state()).counts.at,0);await click('#undoBtn');assert.deepEqual(await state(),before);
   pass('count, undo, double reset and undo restore');
-  for(let p=0;p<3;p++){
+  for(let p=0;p<4;p++){
     await tab(p);const value=await frame(`const m=d.getElementById('main');m.scrollTop=${83+p*21};m.dispatchEvent(new w.Event('scroll'));return m.scrollTop;`);
-    await tab((p+1)%3);await tab(p);assert.equal(await frame('return d.getElementById("main").scrollTop;'),value);
+    await tab((p+1)%4);await tab(p);assert.equal(await frame('return d.getElementById("main").scrollTop;'),value);
   }
-  pass('three tabs retain scroll with explicit event');
+  pass('four tabs retain scroll with explicit event');
   for(const width of [360,390]){
     await load('magireco',width,530);
-    for(let p=0;p<3;p++){
+    for(let p=0;p<4;p++){
       await tab(p);await measure('magireco-'+width+'-tab'+p);
       const shot=await send('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width,height:530,scale:1}});fs.writeFileSync(path.join(artifacts,'magireco-'+width+'-tab'+p+'.png'),Buffer.from(shot.data,'base64'));
     }
