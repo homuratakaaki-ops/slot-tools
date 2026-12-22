@@ -12,7 +12,7 @@ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'slot-godzieva2-nana-profile-
 const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const IDS=['godzieva2'];let KEY='',PAGE='';const errors=[],measures=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
+const types={'.css':'text/css','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
 const server=http.createServer((req,res)=>{
   const url=decodeURIComponent(req.url.split('?')[0]);
   if(url==='/favicon.ico'){res.writeHead(204);return res.end();}
@@ -39,7 +39,9 @@ const run=code=>evaluate(`(async()=>{const d=document,w=window;${code}})()`);
 const state=()=>run(`return JSON.parse(localStorage.getItem(${JSON.stringify(KEY)}));`);
 const click=selector=>run(`const el=d.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing '+${JSON.stringify(selector)});el.click();`);
 const plus=key=>click(`[data-c="${key}"] .plus`);
-async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);}
+async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);
+  if(i<2)await run("d.querySelectorAll('details.trio-fold').forEach(el=>el.open=true);");
+}
 async function load(width=360,page=PAGE){
   await send('Emulation.setDeviceMetricsOverride',{width,height:740,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:origin+page});
@@ -152,7 +154,7 @@ try{
       await seed(S);
       for(let p=0;p<4;p++){await tab(p);await layout(360,label,p);await shot(id+'-'+['input','suggest','reference','card'][p]+'-360-'+label,360);}
     }
-    await tab(0);for(const title of ['G侵食役','ボーナス当選率'])assert.ok(await run(`return [...d.querySelectorAll('.sec-h')].some(e=>e.textContent===${JSON.stringify(title)});`));assert.equal(await run(`return d.querySelector('[data-c="${keys[0]}"] .pct').textContent;`),'1/190.5');
+    await tab(0);for(const title of ['G侵食役','ボーナス当選率'])assert.ok(await run(`return [...d.querySelectorAll('summary')].some(e=>e.textContent===${JSON.stringify(title)});`));assert.equal(await run(`return d.querySelector('[data-c="${keys[0]}"] .pct').textContent;`),'1/190.5');
     await tab(3);await pause(150);
     assert.equal(await run(`return d.getElementById('tpl').value;`),await run(`return CheckerConfigs.godzieva2.template({S:JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})),nanaCreditText:()=> 'ﾃﾝﾌﾟﾚ:鈴白なな様 @nana_szsr'});`));
     const card=await canvas('cardCanvas',id+'-summary-card');

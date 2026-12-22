@@ -13,7 +13,7 @@ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'slot-godzieva2-mothra-test-p
 const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 let KEY='godzieva2-checker-v1',PAGE='/godzieva2-checker.html';const errors=[],measures=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
+const types={'.css':'text/css','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
 const server=http.createServer((req,res)=>{
   const url=decodeURIComponent(req.url.split('?')[0]);
   if(url==='/favicon.ico'){res.writeHead(204);return res.end();}
@@ -40,7 +40,9 @@ const run=code=>evaluate(`(async()=>{const d=document,w=window;${code}})()`);
 const state=()=>run(`return JSON.parse(localStorage.getItem(${JSON.stringify(KEY)}));`);
 const click=selector=>run(`const el=d.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing '+${JSON.stringify(selector)});el.click();`);
 const plus=key=>click(`[data-c="${key}"] .plus`);
-async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);}
+async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);
+  if(i<2)await run("d.querySelectorAll('details.trio-fold').forEach(el=>el.open=true);");
+}
 async function load(width=360,page=PAGE){
   await send('Emulation.setDeviceMetricsOverride',{width,height:530,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:origin+page});
@@ -137,7 +139,7 @@ try{
   pass('reload values / endScreen mothra independence');
   for(const width of [390,360]){
     await load(width);await tab(1);await layout(width,'mothra-voices',1);
-    const supplement=await run(`const e=d.querySelector('[data-c="mothraG.g44"]').closest('.sec').querySelector('.sec-h .sub');const range=d.createRange();range.selectNodeContents(e);const r=e.getBoundingClientRect(),rects=[...range.getClientRects()];return {text:e.textContent,lines:rects.length,left:r.left,right:r.right,width:r.width,height:r.height,font:getComputedStyle(e).fontSize};`);
+    const supplement=await run(`const e=d.querySelector('[data-c="mothraG.g44"]').closest('.sec').querySelector('summary .sub');const range=d.createRange();range.selectNodeContents(e);const r=e.getBoundingClientRect(),rects=[...range.getClientRects()];return {text:e.textContent,lines:rects.length,left:r.left,right:r.right,width:r.width,height:r.height,font:getComputedStyle(e).fontSize};`);
     measures.push({width,supplement});assert.equal(supplement.text,'終了画面のモスラとは別');assert.equal(supplement.lines,1);assert.ok(supplement.left>=0&&supplement.right<=width);
     for(const [name,selector] of [['mothra','[data-c="mothraG.g44"]'],['voices','[data-c="endVoice.shinji"]'],['voices-last','[data-c="endVoice.gendo"]']]){
       await run(`d.querySelector(${JSON.stringify(selector)}).closest('.sec').scrollIntoView({block:'start'});`);

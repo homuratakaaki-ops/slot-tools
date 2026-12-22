@@ -13,7 +13,7 @@ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'slot-godzieva2-v02-profile-'
 const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 let KEY='godzieva2-checker-v1',PAGE='/godzieva2-checker.html';const errors=[],measures=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
+const types={'.css':'text/css','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
 const server=http.createServer((req,res)=>{
   const url=decodeURIComponent(req.url.split('?')[0]);
   if(url==='/favicon.ico'){res.writeHead(204);return res.end();}
@@ -40,7 +40,9 @@ const run=code=>evaluate(`(async()=>{const d=document,w=window;${code}})()`);
 const state=()=>run(`return JSON.parse(localStorage.getItem(${JSON.stringify(KEY)}));`);
 const click=selector=>run(`const el=d.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing '+${JSON.stringify(selector)});el.click();`);
 const plus=key=>click(`[data-c="${key}"] .plus`);
-async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);}
+async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);
+  if(i<2)await run("d.querySelectorAll('details.trio-fold').forEach(el=>el.open=true);");
+}
 async function load(width=360,page=PAGE){
   await send('Emulation.setDeviceMetricsOverride',{width,height:530,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:origin+page});
@@ -144,7 +146,7 @@ try{
     for(let p=0;p<4;p++){await tab(p);await layout(360,label,p);await shot('godzieva2-'+label+'-tab'+p,360);}
     await tab(0);
     for(const title of ['G侵食役','ボーナス当選率']){
-      await run(`const sec=[...d.querySelectorAll('.sec')].find(e=>e.querySelector('.sec-h')?.textContent===${JSON.stringify(title)});d.getElementById('main').scrollTop=sec.offsetTop-d.getElementById('main').offsetTop;`);
+      await run(`const sec=[...d.querySelectorAll('.sec')].find(e=>e.querySelector('summary')?.textContent===${JSON.stringify(title)});d.getElementById('main').scrollTop=sec.offsetTop-d.getElementById('main').offsetTop;`);
       await shot('godzieva2-'+label+'-'+(title==='G侵食役'?'gRole':'bonusRate'),360);
     }
   }

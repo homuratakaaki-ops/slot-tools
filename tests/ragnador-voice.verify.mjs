@@ -36,7 +36,8 @@ const EXPECTED={
 };
 const TITLES=['エンディング中ボイス','AT終了時ボイス','CZ終了時ボイス'];
 const HINTS=['エンディング中にレア役が成立したとき、サブ液晶をタッチすると発生します。','AT終了時にサブ液晶をタッチすると発生します。高設定期待度UPのボイスはAT終了時のみ発生します。','CZ終了時にサブ液晶をタッチすると発生します。次回CZの対戦相手の示唆で、設定示唆ではありません。'];
-const box={window:{}};vm.createContext(box);vm.runInContext(read('checker-data/ragnador.js'),box);
+const box={window:{},customElements:{define(){}},HTMLElement:class {}};for(const file of ['checker-reference.js','checker-fold-reference.js'])vm.runInNewContext(read(file),box);
+vm.createContext(box);vm.runInContext(read('checker-data/ragnador.js'),box);
 const c=box.window.CheckerConfigs.ragnador,fresh=()=>c.normalizeState(clone(c.defaults));
 const ctx=S=>({S,pct:(v,d)=>d>0?`${v}/${d} ${(100*v/d).toFixed(0)}%`:`${v}/0 —`,crow:(key,label,sub,hot,pct)=>{
   const [g,k]=key.split('.');return JSON.stringify([key,label,sub,hot,pct?pct(S[g][k]):null]);
@@ -75,7 +76,8 @@ check('詳細カード短縮名・母数・全項目25行（11/6 確定CZ）・�
   assert.deepEqual(clone(c.card.chart(cx).items),[{label:'CZ',value:1},{label:'AT初当り',value:1}]);
   assert.equal(c.card.bottom(cx).columns[0].items.length,3);
   assert.equal(c.card.detail(ctx(fresh()))[1].denominator,0);
-  const ref=c.pages(cx,()=>'')[2]();assert.ok(ref.includes('CZ・AT初当り・出玉率'));assert.ok(!ref.includes('ボイス'));
+  const ref=c.pages(cx,()=>'')[2]();assert.match(ref,/初当り確率・出玉率.*>CZ<.*>AT<.*>出玉率</);
+  assert.match(ref,/設定示唆<.*AT終了時ボイス.*エンディング中ボイス.*実戦示唆<.*次回の対戦相手を示すボイス/);
 });
 check('normalize旧データ補完・整数化・未知キーは型ごと保持（§9-108-4）・冪等',()=>{
   assert.deepEqual(clone(c.mergeKeys),['counts','edVoice','atVoice','czVoice']);assert.deepEqual(clone(c.normalizeState({})),clone(c.defaults));
@@ -90,7 +92,7 @@ check('HTML4タブ・noindex・クエリ・ガイド・LF・後読みなし・�
   assert.equal(c.storageKey,'ragnador-checker-v1');assert.equal(c.pages(ctx(fresh()),()=>'').length,4);
   const html=read('ragnador-checker.html'),guide=read('ragnador-guide.html');
   assert.deepEqual([...html.matchAll(/<button data-p="\d"[^>]*>(.*?)<\/button>/g)].map(m=>m[1]),['入力','示唆','参照','カード']);
-  for(const t of ['repeat(4,1fr)','checker-data/ragnador.js?v=20261106-addl'])assert.ok(html.includes(t));
+  for(const t of ['repeat(4,1fr)','checker-data/ragnador.js?v=20261222-ref'])assert.ok(html.includes(t));
   for(const kind of ['name="description"','property="og:description"'])assert.ok(html.split(kind)[1].split('>')[0].includes('ボイス示唆'));
   for(const t of [...TITLES,'2026年11月6日','母数','確定演出'])assert.ok(guide.includes(t));
   assert.ok(!c.pages(ctx(fresh()),()=>'')[0]().includes('調査中'));assert.ok(!guide.includes('調査中'));

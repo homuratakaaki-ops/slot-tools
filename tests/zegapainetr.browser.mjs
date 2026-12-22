@@ -12,7 +12,7 @@ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'slot-zegapainetr-profile-'))
 const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const KEY='zegapainetr-checker-v1',errors=[],measures=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
+const types={'.css':'text/css','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
 const server=http.createServer((req,res)=>{
   const url=decodeURIComponent(req.url.split('?')[0]);
   if(url==='/favicon.ico'){res.writeHead(204);return res.end();}
@@ -39,7 +39,9 @@ const run=code=>evaluate(`(async()=>{const d=document,w=window;${code}})()`);
 const state=()=>run(`return JSON.parse(localStorage.getItem(${JSON.stringify(KEY)}));`);
 const click=selector=>run(`const el=d.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing '+${JSON.stringify(selector)});el.click();`);
 const plus=key=>click(`[data-c="${key}"] .plus`);
-async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);}
+async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);
+  if(i<2)await run("d.querySelectorAll('details.trio-fold').forEach(el=>el.open=true);");
+}
 async function load(width=390,page='/zegapainetr-checker.html'){
   await send('Emulation.setDeviceMetricsOverride',{width,height:740,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:origin+page});
@@ -130,9 +132,15 @@ try{
   assert.match(await run(`return d.querySelector('[data-c="trophy.kerot"]').textContent;`),/ケロット柄/);
   assert.doesNotMatch(await run('return d.getElementById("main").textContent;'),/通常CZ|番長番付/);
   await tab(2);
-  const rows=await run('return [...d.querySelectorAll("section:not(#episode-hints) tbody tr")].map(x=>[...x.cells].map(y=>y.textContent));');
+  const rows=await run(`
+    const [a,b]=d.querySelectorAll('checker-reference section');
+    const read=section=>[...section.querySelector('table').tBodies[0].rows].map(r=>[...r.cells].map(c=>c.textContent));
+    const odds=read(a),episodes=read(b);
+    if(episodes.length!==6||episodes.some(([setting],i)=>setting!==odds[i][0]))throw Error('設定行の不一致');
+    return odds.map((row,i)=>[...row,episodes[i][1]]);
+  `);
   assert.deepEqual(rows,[['1','1/159.4','1/323.9','97.5%','1/28,150'],['2','1/156.8','1/313.6','98.8%','1/18,766'],['3','1/150.1','1/296.0','100.7%','1/18,766'],['4','1/144.9','1/276.8','104.5%','1/9,025'],['5','1/138.9','1/256.9','109.4%','1/7,778'],['6','1/136.0','1/248.8','112.5%','1/6,834']]);pass('24 reference cells');
-  const episodes=await run('return [...d.querySelectorAll("#episode-hints tbody tr")].map(x=>[...x.cells].map(y=>y.textContent));');
+  const episodes=await run('return [...d.querySelectorAll("checker-reference section:nth-of-type(3) details:nth-of-type(2) tbody tr")].map(x=>[...x.cells].map(y=>y.textContent));');
   assert.deepEqual(episodes,[
     ['01','エンタングル','基本'],['06','幻体','偶数期待度アップ'],
     ['09','ウェットダメージ','設定3・5期待度アップ'],['11','残るまぼろし','設定4・6期待度アップ'],
