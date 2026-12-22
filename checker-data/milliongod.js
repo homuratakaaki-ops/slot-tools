@@ -326,14 +326,6 @@
     <section class="sec"><div class="sec-h">設定推測</div>
       <div class="hint">記録した内容から、各設定である可能性を%で表示します。</div>${body}</section>`;
   }
-  function pageReference(){
-    return pageStyle()+`<div class="jump-grid">${REF_SECTIONS.map((s,i)=>`<a href="#ref${i+1}">${s[0]}</a>`).join('')}</div>`+
-      REF_SECTIONS.map((sec,i)=>`<section class="sec" id="ref${i+1}"><div class="sec-h">${sec[0]}</div>
-      <table class="ref-table"><tbody>${sec[1].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
-      ${sec[0]==='裏ボタンLED'?'<div class="hint">ユニメモでカスタムをONにしておく必要があります。Z-GAME中は白のみ点灯します。</div>':''}
-      ${sec[0]==='ガイア・G-ZONE・出目'?'<div class="hint">フラッシュとガイアモードの見方です。上段青7や下段黄7(3枚)で対応フラッシュが出ればGG前兆濃厚。ガイアモードはGG当選でもクリアされません（有利区間リセット時を除く）。</div>':''}
-    </section>`).join('');
-  }
   function tplText(ctx){
     const S=ctx.S;
     let t=`設定判別メモ｜スマスロ ミリオンゴッド\n通常回転 ${freeText(S)} / 確定演出${strongCount(S)}回\n_______\n`;
@@ -362,6 +354,27 @@
     ];
   }
 
+  function pageReference(){
+    const {render,table,panel,pair,signTables}=window.checkerRefTools();
+    const spec=panel('GG初当り・出玉率',table(['設定','GG初当り','出玉率'],[
+      [1,'1/532.8','97.2%'],[2,'1/420.4','99.1%'],[3,'1/495.9','102.1%'],
+      [4,'1/338.4','106.9%'],[5,'1/455.4','111.7%'],[6,'1/294.8','114.6%']
+    ])+'<p>全設定共通で赤7揃いは1/6900、GOD揃いは1/16384。</p>',true)+
+      pair('天井・狙い目','項目','内容',REF_SECTIONS[0][1],'狙い目は出典の目安です。');
+    const diff=panel('青7連続時のGG当選率',table(['設定','3連','4連','5連以上'],[
+      [1,'1.2%','33.2%','100%'],[2,'10.2%','50.0%','100%'],['3〜6','調査中','調査中','100%']
+    ])+'<p>履歴当選の前兆は9〜12G。青7の3連・4連後は告知までのG数も確認します。</p>',true)+
+      panel('Z-ZONE昇格と謎GG',table(['設定','Z昇格','低確A・B／天国準備','通常'],BAYES_SETTINGS.map((s,i)=>[
+        s,(100*ZZONE_PROBS[s]).toFixed(1)+'%',[1,1,1,2,1,4][i]*0.01+'%',[1,2,1,3,1,4][i]*0.01+'%'
+      ]))+'<p>Z昇格はGG当選で最初に前兆G数をセットするときの抽選。右2列はハズレ・上段青7・押し順黄7・ガイアベル・赤7フェイクでのGG当選率。天国は3.4%、超天国は5.4%で共通です。</p>')+
+      pair('通常時の押し順ナビ（出典の実戦値）','設定','出現率の目安',[['4','約1/170'],['5','約1/270'],['6','約1/110']],'朝一の初回AT当選まではナビが出やすいため除外します。');
+    const signs=signTables([['ユニバプレート',PLATES,'GG終了画面で色を確認します。']]);
+    const play=REF_SECTIONS.slice(1).map(([title,rows],i)=>pair(title,'場面','示唆',rows,[
+      'ユニメモでカスタムをONにしてください。Z-GAME中は白のみ点灯します。','',
+      '上段青7や下段黄7（3枚）で対応フラッシュが出るとGG前兆濃厚。有利区間リセットを除き、GG当選後もガイアモードは継続します。'
+    ][i],i===0)).join('');
+    return render([spec,diff,signs,play],'<a href="'+window.CheckerConfigs.milliongod.sourceUrl+'" target="_blank" rel="noopener">ちょんぼりすた様（12/22確認）</a>');
+  }
   window.CheckerConfigs.milliongod={
     // 実戦中のUI（タブごとのスクロール位置・説明の折りたたみ・データリセット・
     // 44pxのタップ領域・入力欄のラベル）。2026-09-24 に全機種へ展開。
