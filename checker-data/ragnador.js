@@ -96,13 +96,26 @@
       <div class="hint">${HINTS.games}</div>
     </section><section class="sec"><div class="sec-h">カウント系</div><div class="cgrid">${COUNTS.map(c=>ctx.crow('counts.'+c[0],c[1],c[3],0,v=>oneIn(v,g))+(c[0]==='cz'?ctx.crow('counts.czKakutei','確定CZ','設1〜3:0.4%⇔設6:1.2%',0,()=>kakuteiPct(S)):'')).join('')}</div>${n(S.counts,'czKakutei')>n(S.counts,'cz')?'<div class="hint warn" data-fold="no">確定CZの回数がCZ回数を超えています。</div>':''}<div class="hint">${HINTS.counts}<details class="hint-fold"><summary>説明を見る</summary><div class="hint-body">CZ突入時の抽選で選ばれると、BGMが歌付きになり、勝敗にかかわらずATに当選します。CZ回数にも数えたうえで、確定CZだった回数をここで数えます。</div></details></div></section>`;
   }
-  const REF_SECTIONS=[
-    [COUNTS.map(c=>c[1]).join('・')+'・出玉率',SETTINGS.map(s=>['設定'+s,COUNTS.map(c=>c[1]+' 1/'+c[2][s].toFixed(1)).join(' ／ ')+' ／ 出玉率 '+PAYOUT[s].toFixed(1)+'%']).concat(REF_NOTES.map(t=>['補足',t]))],
-    ['確定CZ当選率',SETTINGS.map((s,i)=>['設定'+s,['0.4%','0.4%','0.4%','0.8%','1.2%','1.2%'][i]]).concat([['補足','CZ突入時に抽選。当選するとCZの結果にかかわらずATに突入します。']])],
-    ['玄武選択率（通常テーブル）',SETTINGS.map((s,i)=>['設定'+s,['1.6%','2.0%','2.3%','4.7%','5.5%','6.3%'][i]]).concat([['補足','設定差があるのは通常テーブルだけで、どのテーブルかは見た目では分かりません。']])]
-  ];
   function pageReference(){
-    return pageStyle()+REF_SECTIONS.map((sec,i)=>`<section class="sec" id="ref${i+1}"><div class="sec-h">${sec[0]}</div><table class="ref-table"><tbody>${sec[1].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table></section>`).join('');
+    const {render,panel,pair,signTables,pct,odds}=window.checkerRefTools();
+    const spec=odds(['CZ','AT'],SETTINGS.map(s=>[...COUNTS.map(c=>c[2][s]),PAYOUT[s]]))+
+      pair('天井と設定変更','区間','規定G数',[['CZ間','500G＋α'],['AT間','999G＋α'],['設定変更後のAT間','500G＋α']],'通常時のみを数えます。CZ中は除外。')+
+      pair('サブ液晶の遊技情報','表示','読み方',[['RUSH後通常G','AT間'],['BATTLE後通常G','CZ間'],['RUSH後BATTLE回数','AT後のCZ回数']]);
+    const diff=panel('確定CZ・玄武・敵選択テーブル',pct(['確定CZ','玄武','テーブル7'],[
+      [0.4,1.6,4.7],[0.4,2,5.5],[0.4,2.3,6.3],[0.8,4.7,7.8],[1.2,5.5,8.6],[1.2,6.3,9.4]
+    ])+'<p>確定CZはCZ突入時に抽選し、勝敗にかかわらずAT当選。玄武選択率は通常テーブル限定。AT終了時に選ばれるテーブル7は初回チャンス、2回目が朱雀。</p>',true)+
+      panel('通常滞在中の弱チェリー',pct(['昇格なし','高確','超高確'],[
+        [40.6,50,9.4],[37.5,51.6,10.9],[34.4,53.1,12.5],[25,58.6,16.4],[19.5,62.5,18],[17.2,64.1,18.8]
+      ]))+panel('通常滞在中のCZ・AT当選率',pct(['チャンス目→CZ','強チェリー→CZ','強チェリー→AT'],[
+        [19.9,32.8,0.4],[21.1,35.2,0.4],[22.3,37.5,0.8],[23.4,43,1.6],[23.4,43,2],[23.4,43,2.3]
+      ]));
+    const signs=signTables(['atVoice','edVoice'].map(k=>[TITLES[k],GROUPS[k],VOICE_HINTS[k]]))+
+      pair('ユニバプレート','表示','示唆',[['銅','設定2以上濃厚'],['銀','設定3以上濃厚'],['金','設定4以上濃厚'],['花火柄','設定5以上濃厚'],['虹','設定6濃厚']]);
+    const play=pair('次回の対戦相手を示すボイス','キャラ','内容',GROUPS.czVoice.map(([,a,b])=>[a,b]),
+      'CZ終了時はBET後、AT終了時は終了画面でサブ液晶をタッチ。イヅナの高設定示唆はAT後のみ（C参照）。',true)+
+      pair('発展失敗の次Gのアイキャッチ','表示','次回CZ',[['白虎','白虎以上'],['玄武','玄武以上'],['朱雀','朱雀濃厚']])+
+      pair('カケジクの確認','場面','確認点',[['通常・上位AT終了後','「猫又商店高確中」の表示が消えるまで確認。獲得時はその効果終了まで確認'],['通常時の小役連','3連で50%、4連以降は毎G獲得']]);
+    return render([spec,diff,signs,play],'<a href="'+window.CheckerConfigs.ragnador.sourceUrl+'" target="_blank" rel="noopener">ちょんぼりすた様（12/22確認）</a>');
   }
   function tplText(ctx){
     const S=ctx.S,g=freeGames(S);

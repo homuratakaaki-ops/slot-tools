@@ -64,7 +64,7 @@
   const MERGE_KEYS=['counts','gRole','bonusRate','suika','kitei','endScreen','edVoice','endVoice','mothraG'];
   const zeroCounts=rows=>Object.fromEntries(rows.map(c=>[c[0],0]));
   const zeroRates=rows=>Object.fromEntries(rows.flatMap(c=>[[c[0]+'D',0],[c[0]+'W',0]]));
-  const SUIKA_HINT='表はスイカ成立時の当選率です。小役変異の緑アイコンからの当選が表に含まれるかは出典に書かれていません。\nAT中：設定別の数値は出典で確認できていないため、記録のみです。';
+  const SUIKA_HINT='通常時のスイカ成立時と小役変異の緑アイコン出現時に集結バトルを抽選します。\nAT中：設定別の数値は出典で確認できていないため、記録のみです。';
   const END_HINT='ボーナス後のAT非当選時と、AT終了時に出ます。ATを獲得したボーナスの後は出ません。';
   const KITEI_HINT='その規定ゲーム数に到達したとき、当選したら当選、しなかったらハズレを押します。設定差は公表されていないため記録のみです。';
   // v02正本から承認済み3か所だけを機械置換。空白も保持。
@@ -128,12 +128,28 @@
     <section class="sec"><div class="sec-h">終了画面のボイス<span class="sub">計${endVoices}回</span></div><div class="cgrid">${END_VOICE.map(c=>ctx.crow('endVoice.'+c[0],c[1],c[2],false,v=>ctx.pct(v,endVoices))).join('')}</div><div class="hint">ボーナス・AT終了画面でPUSHボタンを押すと発生します。<details class="hint-fold"><summary>説明を見る</summary><div class="hint-body">示唆内容は各行に表示しています。天井や次回ボーナスについての示唆で、設定の示唆ではありません。</div></details></div></section>
     <section class="sec"><div class="sec-h">エンディング中ボイス<span class="sub">計${voices}回</span></div><div class="cgrid">${ED_VOICE.map(c=>ctx.crow('edVoice.'+c[0],c[1],c[2],c[3]>0,v=>ctx.pct(v,voices))).join('')}</div><div class="hint">エンディング中にレア役が成立したときPUSHボタンを押すと発生します。<details class="hint-fold"><summary>説明を見る</summary><div class="hint-body">出現率は公表されていません。％は記録した回数の内訳です。</div></details></div></section>`;
   }
-  const REF_SECTIONS=[
-    [COUNTS.map(c=>c[1]).join('・')+'・出玉率',SETTINGS.map(s=>['設定'+s,COUNTS.map(c=>c[1]+' 1/'+c[2][s].toFixed(1)).join(' ／ ')+' ／ 出玉率 '+PAYOUT[s].toFixed(1)+'%']).concat(REF_NOTES.map(t=>['補足',t]))],
-    ['スイカ成立時のCZ当選率',SETTINGS.map((s,i)=>['設定'+s,SUIKA_CZ[i].toFixed(1)+'%']).concat([['補足',SUIKA_HINT.split('\n')[0]]])]
-  ];
   function pageReference(){
-    return pageStyle()+REF_SECTIONS.map((sec,i)=>`<section class="sec" id="ref${i+1}"><div class="sec-h">${sec[0]}</div><table class="ref-table"><tbody>${sec[1].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table></section>`).join('');
+    const {render,table,panel,pair,signTables,odds}=window.checkerRefTools();
+    const spec=odds(['ボーナス','AT'],SETTINGS.map(s=>[...COUNTS.map(c=>c[2][s]),PAYOUT[s]]))+
+      pair('天井と設定変更','区間','規定G数',[
+        ['ボーナス間','850G＋α'],['AT間','500・1000・1500G＋α'],['設定変更後','ボーナス間400G＋α／AT間750G＋α']
+      ],'AT間天井は到達後の次のボーナスでAT濃厚。非遊技時にPUSHを押し、メニュー右下で確認。');
+    const diff=panel('集結バトル・月蝕変異・超高確',table(['設定','集結バトル','月蝕変異','超高確'],SETTINGS.map((s,i)=>[
+      s,SUIKA_CZ[i].toFixed(1)+'%','1/'+[5333,4367,3734,3156,2720,2399][i],[0.2,0.2,0.8,1.6,2,3.1][i].toFixed(1)+'%'
+    ]))+'<p>集結バトルは通常時のスイカ・小役変異の緑アイコンで抽選。月蝕変異は通常時のみ。超高確は設定変更・ボーナス終了・AT終了後の移行率で、火山上空が目印。</p>',true)+
+      panel('設定1のボーナス当選率',table(['契機','通常','高確','超高確'],[['弱チェリー・ベル3連','0.1%','0.4%','14.1%'],['強レア役・ベル4連・弱レア役2連・強→弱レア役','18.7%','38.2%','100%'],['弱→強レア役','23.7%','44.9%','100%'],['リーチ目役・ベル5連以上・弱レア役3連以上・強レア役2連以上','100%','100%','100%']])+'<p>設定2〜6の数値は調査中。</p>');
+    const signs=signTables([['ボーナス・AT終了画面',END_SCREEN,END_HINT],['エンディングボイス',ED_VOICE],['モスラ初期G数',MOTHRA_G,'基本は50G。52Gは100G以上の上乗せ濃厚。']])+
+      pair('獲得枚数表示','OVER','示唆',[['222枚','設定2以上濃厚'],['456枚','設定4以上濃厚'],['666枚','設定6濃厚']])+
+      pair('エンディング履歴','順番・特殊映像','示唆',[
+        ['①→②→③','奇数寄り'],['①→③→②','奇数・高設定寄り（弱）'],['②→①→③','偶数寄り'],['②→③→①','偶数・高設定寄り（弱）'],['③→①→②','奇数・高設定寄り（強）'],['③→②→①','偶数・高設定寄り（強）'],
+        ['ひとときの休暇','偶数設定濃厚'],['大花火大会','設定4以上濃厚'],['救いし者、渚カヲル','設定6濃厚']
+      ],'①二人のゲンドウ、②奪われた3式機龍、③真相に近づく男。通常時を挟んでも3種が出るまで順番を引き継ぎます。');
+    const play=pair('終了画面でPUSH','ボイス','示唆',END_VOICE.map(([,a,b])=>[a,b]),'上位AT後は50Gの引き戻しを確認。',true)+
+      pair('メニュー画面','キャラ','示唆',[
+        ['アスカ・マリ・レイ','基本'],['ミサト','次回ゴジラボーナス約50%'],['リツコ','ボーナス間850G否定'],['マヤ','AT間750G以内濃厚'],
+        ['シンジ','次回ゴジラボーナスかボーナス間400G以内'],['加持','次回ゴジラボーナスかAT間750G以内'],['ゲンドウ','AT間250G以内濃厚'],['ゴジラ','次回ゴジラボーナス濃厚'],['Xレイ','AT間500G以内かボーナス間250G以内']
+      ])+pair('アイキャッチ','キャラ','示唆',[['Xレイ','AT間天井到達濃厚'],['ゲンドウ','AT間1500G否定示唆（1500Gの報告あり）。2回で500G濃厚'],['シンジ','次回G連鎖約50%。同じG因子区間で2回なら濃厚']]);
+    return render([spec,diff,signs,play],'<a href="'+window.CheckerConfigs.godzieva2.sourceUrl+'" target="_blank" rel="noopener">ちょんぼりすた様（12/22確認）</a>');
   }
   function tplText(ctx){
     const S=ctx.S,g=freeGames(S);

@@ -185,8 +185,24 @@
     ]]
   ];
   function pageReference(){
-    return pageStyle()+`<div class="jump-grid">${REF_SECTIONS.map((s,i)=>`<a href="#ref${i+1}">${s[0]}</a>`).join('')}</div>`+
-      REF_SECTIONS.map((sec,i)=>`<section class="sec" id="ref${i+1}"><div class="sec-h">${sec[0]}</div><table class="ref-table"><tbody>${sec[1].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table></section>`).join('');
+    const {render,table,panel,pair,signTables,odds}=window.checkerRefTools();
+    const spec=odds(['CZ合算','AT'],SETTINGS.map(s=>[DENOMS.cz[s],DENOMS.at[s],PAYOUT[s]]))+
+      panel('G数と周期の天井',table(['条件','CZ間','AT間'],[['通常','600G＋α','1200G'],['短縮','300G＋α','900G']])+
+        '<p>短縮は設定変更・サガバトル失敗・千日戦争終了後。通常は最大6周期でCZ。千日戦争終了後は3周期以内のCZ濃厚で、紫の引き戻し表示に注目。</p><p>'+REF_SECTIONS[3][1][0][1]+'</p>')+
+      pair(REF_SECTIONS[1][0],'小役','確率',REF_SECTIONS[1][1]);
+    const diff=[4,5,6,8,9].map((index,i)=>{
+      const [label,rows]=REF_SECTIONS[index];
+      return panel(label,table(['項目','内容'],rows,true),i===0);
+    }).join('');
+    const signs=signTables(Object.keys(GROUPS).map(k=>[TITLES[k],GROUPS[k],HINTS[k]]));
+    const play=pair('火時計とCZ間の節目','タイミング','抽選・示唆',[
+      ['火時計12pt','1周期。通常時とATの間で持ち越し。赤表示はチャンス'],['100G','超高確濃厚'],['200G','超高確25%'],['300G','ヒロインチャージのストック50%'],['400・500G','超高確12.5%']
+    ],'周期数とCZ間のG数は別々に確認します。',true)+
+      pair('周期進行時・CZ後・AT後のアイキャッチ','キャラ','規定周期の示唆',[
+        ['青銅聖闘士4人','次の3回は6周期なし'],['魔鈴・シャイナ','次の3回は3周期以内濃厚'],['アフロディーテ・デスマスク','1周期目当選が1回以上に期待'],['サガ・ジェミニ','1周期目当選が1回以上濃厚'],['アルデバラン・ムウ','1周期目当選が1回以上濃厚。近い回に期待'],['アイオリア・カシオス','1周期目当選が2回以上濃厚'],['老師・天秤聖衣','1周期目当選が2回以上濃厚。近い回に期待'],['アイオロス・星矢','今の周期で当選＋1周期目当選が2回以上濃厚']
+      ],'今の周期と次の5回分の規定周期が対象。')+
+      pair('PUSHで加護を確認','色・キャラ','示唆',[['白・星矢（弱）','基本'],['白・魔鈴','いずれかの加護を示唆'],['青・星矢／黄・氷河／緑・紫龍／桃・瞬／赤・一輝','対応する加護濃厚']],'Vゲットチャレンジや鳳凰Vゲットチャレンジ失敗時、EX終了時にPUSH。');
+    return render([spec,diff,signs,play],'<a href="'+window.CheckerConfigs.seiya12.sourceUrl+'" target="_blank" rel="noopener">ちょんぼりすた様（12/22確認）</a><br><a href="https://nana-press.com/kaiseki/machine/1193/39943/" target="_blank" rel="noopener">なな徹（EX）</a><br><a href="https://1geki.jp/slot/l_seiya_ougon/0/" target="_blank" rel="noopener">一撃</a><br><a href="https://nana-press.com/kaiseki/machine/1193/40123/" target="_blank" rel="noopener">なな徹（千日戦争）</a>');
   }
   function tplText(ctx){
     const S=ctx.S,g=freeGames(S),known=czTotal(S);
