@@ -65,7 +65,7 @@ body.minus .crow:active{border-color:#7a3040}
 .feed b{color:var(--cyan);font-weight:700}
 /* ===== tabs ===== */
 nav{
-  flex:none;display:grid;grid-template-columns:repeat(5,1fr);
+  flex:none;display:grid;grid-template-columns:repeat(6,1fr);
   border-top:1px solid var(--line);background:#120d1a;
   padding-bottom:env(safe-area-inset-bottom);
 }
@@ -183,6 +183,13 @@ textarea#tpl{
 </script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6389066329814944"
      crossorigin="anonymous"></script>
+<link rel="stylesheet" href="checker-reference.css?v=20261222-2">
+<link rel="stylesheet" href="checker-fold-reference.css?v=20261222">
+<style>
+checker-reference caption{padding:10px 8px;font-weight:bold}
+checker-reference .analysis-table :is(td,th){white-space:nowrap;padding-inline:1px;font-size:clamp(11px,3.45vw,14px)}
+.trio-fold>summary .sub{display:inline-block;max-width:96%}
+</style>
 </head>
 <body>
 
@@ -204,14 +211,17 @@ textarea#tpl{
   <button data-p="1">初当り</button>
   <button data-p="2">示唆</button>
   <button data-p="3">設定推測</button>
-  <button data-p="4">カード</button>
+  <button data-p="4">参照</button><button data-p="5">カード</button>
 </nav>
 
 <div class="toast" id="toast"></div>
 
 <script src="checker-engine.js?v=20261102-orphan"></script>
 <script src="checker-bayes.js?v=20260827-2"></script>
-<script src="checker-data/toaru2.js?v=20261005"></script>
+<script src="checker-reference.js?v=20261222-2"></script>
+<script src="checker-fold-reference.js?v=20261222-2"></script>
+<script src="checker-data/toaru2.js?v=20261222-ref"></script>
+<script>CheckerFoldReference(CheckerConfigs.toaru2,[0,1,2]);</script>
 <script>CheckerEngine.mount(CheckerConfigs.toaru2);</script>
 </body>
 </html>
