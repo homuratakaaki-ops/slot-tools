@@ -80,8 +80,7 @@
       ['ボーナス後','RT0'],
       ['通常時','RT1〜3'],
       ['解放の刻','RT4 or 5'],
-      ['ART準備中(ベルナビなし)','RT0'],
-      ['ART準備中(ベルナビあり)','RT1 or 2'],
+      ['ART準備中(ベルナビなし)','RT0〜2'],
       ['ART','RT3'],
       ['殺生石RUSH','RT5'],
       ['殺生石RUSHロング','RT4'],
@@ -103,12 +102,12 @@
       ['朝一 設定5','高確 31.3% ／ 超高確 1.2%'],
       ['朝一 設定6','高確 32.8% ／ 超高確 1.6%'],
       ['ART終了時 設定1','高確 13.0% ／ 超高確 24.0%'],
-      ['ART終了時 設定2','高確 13.2% ／ 超高確 25.4%'],
+      ['ART終了時 設定2','高確 13.2% ／ 超高確 25.3%'],
       ['ART終了時 設定3','高確 13.4% ／ 超高確 26.6%'],
       ['ART終了時 設定4','高確 13.7% ／ 超高確 27.7%'],
       ['ART終了時 設定5','高確 14.0% ／ 超高確 28.9%'],
       ['ART終了時 設定6','高確 14.4% ／ 超高確 29.9%'],
-      ['補足','有利区間開始時（朝一）とART終了時の移行率。遊技中に滞在状態を判定できないため、カウント対象外の参考情報です。']
+      ['補足','有利区間開始時（朝一）とART終了時の移行率です。']
     ]],
     ['ボーナス当選契機（WINランプ）',[
       ['白','単独'],
@@ -423,7 +422,15 @@
 
   function pageReference(){
     const {render,table,panel,pair,signTables,pct,freq}=window.checkerRefTools();
-    const oldPanel=i=>pair(REF_SECTIONS[i][0],'項目','内容',REF_SECTIONS[i][1]);
+    const oldPanel=i=>{
+      const [title,rows]=REF_SECTIONS[i];
+      const note=rows.find(([label])=>label==='補足');
+      return pair(title,'項目','内容',rows.filter(([label])=>label!=='補足'),note?note[1]:'',i===1);
+    };
+    const bonusHints=SPECIAL_BONUS.filter(([id])=>id!=='strongCherryRb').concat([
+      ['red','強チェリー＋赤REG','設定5以上濃厚'],
+      ['blue','強チェリー＋青REG','設定4・6濃厚']
+    ]);
     const spec=panel('ボーナス確率',freq(['BIG','REG','合算'],SETTINGS.map(s=>[DENOMS.big[s],DENOMS.reg[s],[199.8,198.6,195,189.4,186.2,182][s-1]])),true)+
       panel('CZ・ART確率と出玉率',table(['設定','災害モード','ART','出玉率'],[
         [1,'1/287.2','1/468.6','97.8%'],[2,'1/277.6','1/451.2','98.9%'],[3,'1/255.6','1/408.8','101.0%'],
@@ -432,8 +439,8 @@
     const diff=panel('通常時の小役確率',freq(['スイカ','弱チェリー'],SETTINGS.map(s=>[DENOMS.watermelon[s],DENOMS.weakCherry[s]])),true)+
       panel('通常状態｜超自然災害モード当選率',pct(['弱チェリー','強チェリー','強チャンス目'],SETTINGS.map(s=>[RATE_PROBS.weakCz[s],RATE_PROBS.strongCz[s],RATE_PROBS.strongChance[s]].map(v=>v*100))))+
       panel('超自然災害モード当選時のART直撃率',pct(['直撃率'],[[0.8],[1.2],[1.6],[2.3],[2.7],[3.1]]))+oldPanel(3);
-    const signs=signTables([['通常時のステージチェンジ',STAGE_CHANGE],['BB終了画面',BB_SCREENS],['ART終了画面',ART_SCREENS],['RB中のキャラ紹介',RB_CHARS],['獲得枚数',OVER],['エンディングの殺生石ランプ',ED_LAMP,'レア役入賞後にPUSHを押して色を確認。'],['特定ボーナス',SPECIAL_BONUS]]);
-    const play=REF_SECTIONS.map(([title,rows],i)=>i===0||i===3?'':pair(title,'項目','内容',rows,'',i===1)).join('');
+    const signs=signTables([['通常時のステージチェンジ',STAGE_CHANGE],['BB終了画面',BB_SCREENS],['ART終了画面',ART_SCREENS],['RB中のキャラ紹介',RB_CHARS],['獲得枚数',OVER],['エンディングの殺生石ランプ',ED_LAMP,'レア役入賞後にPUSHを押して色を確認。'],['特定ボーナス',bonusHints]]);
+    const play=REF_SECTIONS.map((_,i)=>i===0||i===3?'':oldPanel(i)).join('');
     return render([spec,diff,signs,play],'<a href="'+window.CheckerConfigs.garei_zero_re.sourceUrl+'" target="_blank" rel="noopener">ちょんぼりすた様（12/22確認）</a>');
   }
   window.CheckerConfigs.garei_zero_re={

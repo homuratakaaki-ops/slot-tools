@@ -54,6 +54,11 @@ with sync_playwright() as pp:
     assert root.get_by_text('CZ最終G').count()==4
    if m=='garei-zero-re':
     assert all(x in root.text_content() for x in ['通常時の高確移行率','フリーズ・特化ゾーン','ボーナス当選契機'])
+    rows=root.locator('tr').all_text_contents()
+    assert 'ART終了時 設定2高確 13.2% ／ 超高確 25.3%' in rows
+    assert 'ART準備中(ベルナビなし)RT0〜2' in rows
+    assert not any(x.startswith('補足') or 'ベルナビあり' in x for x in rows)
+    assert '強チェリー＋赤REG設定5以上濃厚' in rows and '強チェリー＋青REG設定4・6濃厚' in rows
    assert root.locator('section').count()==4
    assert root.locator('footer').count()==1
    assert root.locator('footer a:visible').count()>=1
@@ -70,6 +75,11 @@ with sync_playwright() as pp:
    assert root.locator('td').evaluate_all(r'''cells=>cells.filter(c=>/^(?:1\/)?[0-9.,]+%?$/.test(c.textContent)).every(c=>{
     const r=document.createRange();r.selectNodeContents(c);return r.getClientRects().length===1
    })'''),(m,w,'wrap')
+   if m=='aobuta':
+    cz=root.locator('details').filter(has_text='CZ最終G')
+    assert cz.locator('td,thead th').evaluate_all('''xs=>xs.length>0 && xs.every(x=>{
+     const r=document.createRange();r.selectNodeContents(x);return r.getClientRects().length===1
+    })'''),(m,w,'CZ wrap')
    tab(n+1)
    assert t.locator('#cardCanvas').count()==1
    assert before==t.evaluate('JSON.stringify(localStorage)')
