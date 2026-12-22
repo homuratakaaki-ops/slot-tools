@@ -373,12 +373,6 @@
     return pageStyle()+`<section class="sec"><div class="sec-h">設定推測</div>
     <div class="hint">記録した内容から、各設定である可能性を%で表示します。</div>${body}</section>`;
   }
-  function pageReference(){
-    return pageStyle()+`<div class="jump-grid">${REF_SECTIONS.map((s,i)=>`<a href="#ref${i+1}">${s[0]}</a>`).join('')}</div>`+
-      REF_SECTIONS.map((sec,i)=>`<section class="sec" id="ref${i+1}"><div class="sec-h">${sec[0]}</div>
-      <table class="ref-table"><tbody>${sec[1].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
-    </section>`).join('');
-  }
   function tplText(ctx){
     const S=ctx.S,g=freeGames(S);
     let t=`設定判別メモ｜Lパチスロ喰霊-零-Re\n通常回転 ${freeText(S)} / 確定演出${strongCount(S)}回\n_______\n`;
@@ -427,6 +421,21 @@
     ];
   }
 
+  function pageReference(){
+    const {render,table,panel,pair,signTables,pct,freq}=window.checkerRefTools();
+    const oldPanel=i=>pair(REF_SECTIONS[i][0],'項目','内容',REF_SECTIONS[i][1]);
+    const spec=panel('ボーナス確率',freq(['BIG','REG','合算'],SETTINGS.map(s=>[DENOMS.big[s],DENOMS.reg[s],[199.8,198.6,195,189.4,186.2,182][s-1]])),true)+
+      panel('CZ・ART確率と出玉率',table(['設定','災害モード','ART','出玉率'],[
+        [1,'1/287.2','1/468.6','97.8%'],[2,'1/277.6','1/451.2','98.9%'],[3,'1/255.6','1/408.8','101.0%'],
+        [4,'1/230.3','1/351.5','104.4%'],[5,'1/212.6','1/314.2','106.9%'],[6,'1/197.8','1/279.8','110.0%']
+      ])+'<p>CZ「解放の刻」は全設定1/1200.0。</p>')+oldPanel(0);
+    const diff=panel('通常時の小役確率',freq(['スイカ','弱チェリー'],SETTINGS.map(s=>[DENOMS.watermelon[s],DENOMS.weakCherry[s]])),true)+
+      panel('通常状態｜超自然災害モード当選率',pct(['弱チェリー','強チェリー','強チャンス目'],SETTINGS.map(s=>[RATE_PROBS.weakCz[s],RATE_PROBS.strongCz[s],RATE_PROBS.strongChance[s]].map(v=>v*100))))+
+      panel('超自然災害モード当選時のART直撃率',pct(['直撃率'],[[0.8],[1.2],[1.6],[2.3],[2.7],[3.1]]))+oldPanel(3);
+    const signs=signTables([['通常時のステージチェンジ',STAGE_CHANGE],['BB終了画面',BB_SCREENS],['ART終了画面',ART_SCREENS],['RB中のキャラ紹介',RB_CHARS],['獲得枚数',OVER],['エンディングの殺生石ランプ',ED_LAMP,'レア役入賞後にPUSHを押して色を確認。'],['特定ボーナス',SPECIAL_BONUS]]);
+    const play=REF_SECTIONS.map(([title,rows],i)=>i===0||i===3?'':pair(title,'項目','内容',rows,'',i===1)).join('');
+    return render([spec,diff,signs,play],'<a href="'+window.CheckerConfigs.garei_zero_re.sourceUrl+'" target="_blank" rel="noopener">ちょんぼりすた様（12/22確認）</a>');
+  }
   window.CheckerConfigs.garei_zero_re={
     // 実戦中のUI（タブごとのスクロール位置・説明の折りたたみ・データリセット・
     // 44pxのタップ領域・入力欄のラベル）。2026-09-24 に全機種へ展開。
