@@ -10,7 +10,12 @@
   const colors=[['White','白'],['Blue','青'],['Yellow','黄'],['Green','緑'],['Red','赤'],['Rainbow','虹']];
   const challengeColors=[...colors,['Unknown','色不明']];
   const voices=[['copanda','コパンダ（キュー！）','設定2以上濃厚',2],['mai','舞衣（ゴーゴー！その調子だよ！）','設定5期待度UP',0],['misao','操（応援するね！）','設定4以上濃厚',4],['kongou','鋼鉄（ぐわ〜っはっはっは！）','設定6濃厚',6]];
-  const cards=[['shatei','舎弟'],['botan','牡丹'],['mai','舞衣'],['rival','轟＆ライバル'],['todoroking','トドロキング'],['cheer','チアリーダー'],['kongou','鋼鉄']];
+  const cards=[
+    ['shatei','舎弟','基本',0],['botan','牡丹','偶数設定期待度UP',0],
+    ['mai','舞衣','設定5期待度UP',0],['rival','轟＆ライバル','高設定期待度UP',0],
+    ['todoroking','トドロキング','設定4以上濃厚',4],
+    ['cheer','チアリーダー','設定5以上濃厚',5],['kongou','鋼鉄','設定6濃厚',6]
+  ];
   const screens=[['day','昼（デフォルト）','基本',0],['evening','夕方','偶数設定期待度UP',0],['cheer','応援団','高設定期待度UP',0],['botan','牡丹とサキの舎弟','設定4以上濃厚',4],['maiBotan','舞衣と牡丹','設定5期待度UP',0],['misaoShizuku','操と雫','設定6濃厚',6],['lightning','稲妻','残り250pt以内・引き戻しの示唆',0]];
   const direct=[['banzone','番番ゾーン強レア役'],['special','特殊契機'],['unknown','不明']];
   const pair=[['success','成功'],['failure','失敗']];
@@ -43,7 +48,7 @@
   }
   const ratio=(S,k,a,b)=>n(S,k+'.'+a)+'/'+(n(S,k+'.'+a)+n(S,k+'.'+b));
   const directTotal=S=>direct.reduce((v,[id])=>v+n(S,'direct.'+id),0);
-  const strong=S=>[['voice',voices],['screen',screens]].flatMap(([k,rows])=>rows.filter(r=>r[3]>0).map(([id,label,,rank])=>({label,rank,value:n(S,k+'.'+id)}))).filter(r=>r.value>0).sort((a,b)=>b.rank-a.rank);
+  const strong=S=>[['voice',voices],['screen',screens],['card',cards]].flatMap(([k,rows])=>rows.filter(r=>r[3]>0).map(([id,label,,rank])=>({label,rank,value:n(S,k+'.'+id)}))).filter(r=>r.value>0).sort((a,b)=>b.rank-a.rank);
   const section=(label,body,hint='')=>'<section class="sec"><div class="sec-h">'+label+'</div>'+(hint?'<p class="hint">'+hint+'</p>':'')+'<div class="cgrid">'+body+'</div></section>';
   function row(ctx,k,label,options,summary='',linked){
     return '<div class="bs-row"><div class="bs-label">'+label+(summary?'<small>'+summary+'</small>':'')+'</div><div class="bs-buttons">'+options.map(([id,text])=>'<button type="button" data-'+(linked?'bump-many':'bump')+'="'+[k+'.'+id,...(linked?linked(id):[])].join(',')+'" data-label="'+label+' '+text+'">'+text+'<span>'+n(ctx.S,k+'.'+id)+'</span></button>').join('')+'</div></div>';
@@ -71,7 +76,7 @@
     return section('規定ポイント（押忍ポイント）ゾーン','','その帯を通過したら1回。前兆がなくても通過は数える。見ていない帯は押さない。不明は記録に残すが、当選率（当選/確認）には含めない')+
       section('通常時（設定変更・AT後以外）',rows('Usual'))+'<details id="bs-opening" class="sec"'+(open?' open':'')+'><summary>設定変更・AT後</summary><div class="cgrid">'+rows('Opening')+'</div></details>';
   }
-  function hints(ctx){return section('AT終了画面',singles(ctx,'screen',screens),'星空・花火は復活・エンディング専用の画面')+section('番長カード（設定示唆カード）',singles(ctx,'card',cards),'個別の示唆内容は調査中')+section('番番ゾーン終了ボイス（設定示唆のみ）',singles(ctx,'voice',voices));}
+  function hints(ctx){return section('AT終了画面',singles(ctx,'screen',screens),'星空・花火は復活・エンディング専用の画面')+section('番長カード（設定示唆カード）',singles(ctx,'card',cards))+section('番番ゾーン終了ボイス（設定示唆のみ）',singles(ctx,'voice',voices));}
   function during(ctx){return section('CCCジャッジメント突入抽選（500枚）',row(ctx,'ccc','500枚',[['yes','突入'],['no','突入せず']]),'伍王像を突破して500枚に到達したときの抽選。設定1で約33%')+
     section('伍王像 継続',[1,2,3,4].map(id=>row(ctx,'level'+id,'レベル'+['①','②','③','④'][id-1],levelOptions)).join('')+ctx.crow('level5','レベル⑤',''))+
     section('ビクトリーチャージ 金パネル（初期パネル）',[['Shodo','書道'],['Robo','ロボコン']].map(([id,label])=>row(ctx,'gold'+id,label,goldOptions)).join(''),'昇格後ではなく、開始時の初期パネル')+

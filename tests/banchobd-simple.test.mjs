@@ -61,7 +61,7 @@ test('all counts and games normalize to nonnegative safe integers; unknown field
 test('configuration, guaranteed minimum ranks, reference cells and positive-only detail',()=>{
   assert.equal(c.storageKey,'banchobd-simple-checker-v1');assert.equal(c.nanaCollab,true);assert.equal(c.actions,undefined);
   const S=fresh(),calls=[];const pages=c.pages({S,crow:(...args)=>{calls.push(args);return '';}});
-  pages[2]();assert.deepEqual(calls.filter(r=>r[3]).map(r=>r[0]),['screen.botan','screen.misaoShizuku','voice.copanda','voice.misao','voice.kongou']);
+  pages[2]();assert.deepEqual(calls.filter(r=>r[3]).map(r=>r[0]),['screen.botan','screen.misaoShizuku','card.todoroking','card.cheer','card.kongou','voice.copanda','voice.misao','voice.kongou']);
   assert.deepEqual([...pages[0]().matchAll(/<td>([^<]+)<\/td>/g)].map(m=>m[1]),[
     '1/224.7','1/365.1','97.6%','1/207.4','1/315.6','98.6%','1/223.4','1/359.7','100.1%',
     '1/199.6','1/282.1','105.0%','1/220.8','1/344.1','113.0%','1/194.8','1/272.3','114.0%'
@@ -78,7 +78,7 @@ test('page keeps analytics and ads, indexable, five tabs and isolated config',()
   assert.doesNotMatch(html,/noindex/i);assert.match(html,/repeat\(5,1fr\)/);
   assert.match(html,/<title>押忍！番長番付 簡易型カウンター/);assert.doesNotMatch(html,/ツインエンジェル|\?\?/);
   assert.match(html,/CheckerEngine.mount\(CheckerConfigs.banchobdSimple\)/);assert.doesNotMatch(html,/banchobd-test\.js|banchobd-v05/);
-  assert.match(html,/checker-data\/banchobd-simple\.js\?v=20261208-pub/);
+  assert.match(html,/checker-data\/banchobd-simple\.js\?v=20261222-card/);
 });
 test('normal games use entered endpoints; zero, missing, reversed and legacy states are distinct',()=>{
   for(const [start,end,startSet,endSet,expected,warn] of [
