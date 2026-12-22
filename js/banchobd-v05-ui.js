@@ -1,26 +1,109 @@
-import CounterData from '../checker-data/banchobd-v05.mjs';
+import CounterData from '../checker-data/banchobd-v05.mjs?v=20261222-ref';
 import CounterModel from './banchobd-v05-model.mjs?v=20261208-typo';
 (function(){
 'use strict';
 
 function renderReference(){
-  const source='https://chonborista.com/slot/daito-slot/268978/';
-  const dmm='https://p-town.dmm.com/machines/5127';
-  const table=(heads,rows)=>'<div class="table-wrap"><table><thead><tr>'+heads.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
-  const block=(title,content,open=false,link=source)=>'<details class="card ref-block"'+(open?' open':'')+'><summary>'+title+'</summary>'+content+'<p class="source-note">出典：<a href="'+link+'" target="_blank" rel="noopener">解析ページで詳しく確認</a></p></details>';
-  document.getElementById('referenceContent').innerHTML=
-  block('設定別の初当り・出玉率',table(['設定','CZ','AT初当り','出玉率'],CounterData.settings.map(([s,cz,at,rate])=>[s,'1/'+cz,'1/'+at,rate.toFixed(1)+'%']))+'<p>通常CZはチャレンジとバトルの合算。初当りCCC、引き戻し、AT中の昇格・継続は、記録上で区別しています。</p>',true)+
-  block('天井・設定変更・引き戻し',table(['項目','内容'],[['CZのポイント天井','最大900pt。モードごとに上限が異なります。'],['ATのG数天井','AT間999G＋α'],['AT天井の短縮','599G＋α：設定変更後／対決未勝利のAT後／上位AT後'],['設定変更後','通常Cの選択率は約50%。'],['AT後','規定ptは約60%で250pt以内。'],['引き戻し','AT終了時に抽選し、当選時は70G以内に告知。上位AT後は上位へ復帰。']])+'<p>G数と押忍ポイントは別管理。天井付近の当選でも、実際の契機が分からなければ「不明」で記録します。</p>',false,dmm)+
-  block('規定ポイント・モード',table(['pt','A','B','C','D'],CounterData.modes)+'<p>△より○の帯が選ばれやすく、「天井」は各モードの上限。前兆を経由するため、告知時点のポイントだけで当選帯やモードを断定しません。</p>')+
-  block('番記者モード',table(['モード','主な特徴','マチ子出現時'],[['ろっきー','番番ゾーンに入りやすい','さらに優遇'],['仁王','青Vでの初当り・ループに期待','ループに期待が増す'],['宗次郎','規定ptの上限450pt','上限250pt'],['パンダ','CZ当選時にバトルが選ばれやすい','バトル濃厚'],['鏡','初当りにCCCへ','成功が濃厚なCCCへ']])+'<p>設定変更やAT終了時に抽選。複数のモードが重なることもあります。写真での示唆と実際の当選契機は分けて確認します。</p>',false,dmm)+
-  block('当選ルートとCZの確認',table(['場面','記録するときの確認'],[['CZ当選','規定pt／強レア役／不明を選択。'],['CZの結果','チャレンジは後半開始時の色と成否。上位ATへ直行した場合もCZ経由。'],['番番ゾーン','強レア役のAT直撃は、天井や特殊契機と区別。'],['初当りCCC','AT中の500枚契機CCCとは区別して記録。通常CZ（チャレンジ・バトル）の回数には含めない。'],['特殊契機','確定役・フリーズと、超番長の有無を確認して記録。'],['当選せず終了','見た帯の結果を残し、未確認の帯は不明に。']])+'<p>CZの目安はチャレンジ約50%（設定1）、バトル約72%。レア役による成功や上位への移行もあるので、色だけで結果を決めません。</p>',false,dmm)+
-  block('AT終了画面の示唆',table(['画面','内容'],Object.entries(CounterData.screens).filter(([k])=>k!=='unknown').map(([,v])=>[v.name,v.hint]))+'<p>画面名は元カウンターの表記を基本にしています。DMMぱちタウンと、なな徹の最新記事では画面の名前・組み合わせが一致しないものがあるため、候補を別々に残しました。稲妻・星空・花火は設定示唆として数えません。</p>')+
-  block('番番ゾーン終了ボイス',table(['キャラ・区分','内容'],Object.entries(CounterData.voices).filter(([k])=>k!=='unknown').map(([,v])=>[v.name,v.hint]))+'<p>番番ゾーン終了時、獲得ポイントの表示中にPUSH。AT終了時のボイスと取り違えないように確認します。実際のセリフは出典で確認できます。</p>',false,dmm)+
-  block('番長カード・番記者モード写真',table(['カードの区分','記録する候補'],Object.entries(CounterData.cards).filter(([k])=>k!=='unknown').map(([,v])=>[v.group,v.name+'：'+v.hint]))+table(['舞衣の写真','記録する候補'],Object.entries(CounterData.reporterModes).map(([,v])=>[v.name,v.hint]))+'<p>番長カードはゲーム数の下2桁が50Gのところ（50G、150G、250G…）で出現。残りpt示唆3種、ゾーン示唆3種、設定示唆カード7種を記録します。設定示唆カードは種類が公表されていますが、個別の示唆内容は調査中のため、設定推測へ加算しません。</p><p>番記者モードは写真の種類と色を別々に選びます。写真色は青＜緑＜赤の順で滞在期待度が上がり、マチ子は各モードの性能を強化。シルエットは、いずれかのモード滞在が濃厚です。</p>',false,'https://nana-press.com/kaiseki/machine/1270/41291/')+
-  block('このほかの設定差と記録のしかた',table(['項目','確認できている内容','このカウンターでの記録'],[['漢磨きチャレンジ成功率','設定1で約50%。偶数設定が優遇','後半開始時の色ごとに、成功／成否確認済みの回数を集計（入力タブの集計とテンプレ）'],['CCCジャッジメント','500枚到達時の設定1突入率は約33%。他設定は調査中','「AT終了時の入力」で、伍王像を突破した500枚契機ごとに突入の有無を記録（突入／確認済み）'],['設定5の特徴','書道・ロボコンの金パネル、上位AT中の鏡対決、絶拳インパクトが注目点','「AT終了時の入力」で、金パネル（書道・ロボコンの初期パネル）、上位ATの対決（2戦目以降の鏡）、絶拳インパクトを記録'],['番長カードの設定示唆','該当7パターン。個別内容は調査中','種類と回数のみ記録']])+'<p>AT初当り・CZ確率、AT終了画面、番番ゾーン終了ボイスは別欄で確認できます。判明していない数値を補って設定推測へ加えることはしません。</p>',false,'https://nana-press.com/kaiseki/machine/1270/40402/')+
-  '<p class="source-note">公開解析を参照して整理しています。未判明の振り分けや、実際のゾーン境界を独自に確定したものではありません。<a href="'+dmm+'" target="_blank" rel="noopener">DMMぱちタウン</a> ／ <a href="'+source+'" target="_blank" rel="noopener">ちょんぼりすた</a></p>';
+  // This checker scrolls the document, unlike the engine's scrollable main.
+  const root=$('referenceContent');
+  const labels=['A　基本スペック','B　設定差','C　設定示唆','D　実戦示唆'];
+  const table=(heads,rows)=>'<table'+(heads.length===2?' class="ref-short-labels"':'')+'><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+
+    '</tr></thead><tbody>'+rows.map(([name,...cells])=>'<tr><th scope="row">'+name+'</th>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  const block=(title,html,open=false)=>'<details class="ref-block"'+(open?' open':'')+'><summary>'+title+'</summary>'+html+'</details>';
+  const rows=(group,keys)=>keys.map(k=>[group[k].name,group[k].hint]);
+  const cards=keys=>rows(D.cards,keys);
+  const spec=block('設定別の初当り・出玉率',table(['設定','CZ','AT初当り','出玉率'],
+    D.settings.map(([s,cz,at,rate])=>[s,'1/'+cz,'1/'+at,rate.toFixed(1)+'%']))+
+    '<p>50枚で約32G。AT純増は約7.0枚/G。通常CZの集計は漢磨きチャレンジと漢磨きバトルの合算です。</p>',true)+
+    block('天井・設定変更',table(['区間','上限・条件'],[
+      ['CZ間','最大900ptでCZ。モード別の上限はDを参照'],
+      ['AT間','999G＋αでAT'],
+      ['短縮時','599G＋α。設定変更後、対決で一度も勝てずにATが終了した後、上位AT後'],
+      ['設定変更後','50%でモードC。初当りの約半数が青V揃い']
+    ])+'<p>押忍ポイントとAT間G数は別管理です。電源の入れ直しでも表示は0に戻りますが、内部の進行状況は引き継ぎます。</p>')+
+    block('通常時の小役確率',table(['小役','出現率'],[['弱チェリー','1/65.5'],['弁当','1/80.0'],['強チェリー','1/744.7'],['チャンス目','1/819.2']]));
+  const differences=block('偶数・奇数と設定5の特徴',table(['設定','優遇される抽選'],[
+    ['偶数','モードB以上、強レア役からのCZ、漢磨きチャレンジの成功'],
+    ['奇数','初期の金パネル、上位ATの鏡対決、絶拳インパクト'],
+    ['設定5','奇数の特徴が最も強い。出玉率113.0%でもAT初当りは1/344.1']
+  ])+'<p>CZとATの初当りはどちらも偶数設定が軽く、最も軽いのは設定6です。設定別の確率はAで確認できます。</p>',true)+
+    block('AT中の設定差｜数える条件',table(['項目','確認する場面'],[
+      ['金パネル','書道・ロボコンの初期パネルのみ。レア役で昇格した分は除く'],
+      ['鏡対決','上位ATの2戦目以降。初戦は必ず鏡。設定1の選択率は約40%'],
+      ['絶拳インパクト','鏡対決の開始時・対決中。連続発生は1回の当選を分けた告知の場合あり']
+    ])+'<p>青V揃いや漢技ジャッジ成功後は、金パネルがすでに昇格している場合があります。</p>')+
+    block('CZ成功率・500枚到達時の目安',table(['項目','目安と記録方法'],[
+      ['漢磨きチャレンジ','設定1で約50%。後半開始時の色ごとに成否を記録'],
+      ['漢磨きバトル','全設定共通で約72%'],
+      ['CCCジャッジメント','500枚契機の突入期待度は設定1で約33%。伍王像を突破した機会ごとに記録']
+    ])+'<p>500枚契機の他設定の数値は未公表です。初当りのCCCとは分けて記録します。</p>');
+  const push='<p>番番ゾーン終了時、獲得ポイントの表示中にPUSH。';
+  const settings=block('AT終了時｜コパンダトロフィー',table(['左下の表示','設定示唆'],[
+    ['銅','設定2以上濃厚'],['銀','設定3以上濃厚'],['金','設定4以上濃厚'],['稲妻柄','設定5以上濃厚'],['虹','設定6濃厚']
+  ])+'<p>トロフィーの稲妻柄と、終了画面全体の稲妻は別です。終了画面の稲妻はDで確認できます。</p>',true)+
+    block('AT終了画面の示唆',table(['画面・入力候補','設定示唆'],[
+      ['昼','基本'],['夕方','偶数設定に期待'],['宗次郎／応援団／宗次郎＆舎弟＆牡丹','高設定に期待'],
+      ['牡丹とサキの舎弟／牡丹＆操＆ライバル','設定4以上濃厚'],['舞衣（舞衣と牡丹）','設定5に期待'],['操と雫','設定6濃厚']
+    ])+'<p>資料によって登場人物の表記が異なるため、入力候補を併記しています。実際の絵柄は出典の画像で確認できます。</p>')+
+    block('番長カード｜キャラ7種',table(['キャラ','設定示唆'],cards(['shatei','botan','mai','rival','todoroking','cheer','kongou']))+
+      '<p>50G・150G・250G…で液晶右側を確認。舞衣のカードは設定5への期待、舞衣が撮った写真は番記者モードの示唆です。</p>')+
+    block('番番ゾーン終了ボイス｜設定',push+'残りptや前兆だけを示すボイスはDへ。</p>'+
+      table(['キャラ','設定・前兆'],rows(D.voices,['copanda','mai','misao','kongou'])));
+  const play=block('AT終了後｜70Gと250pt',table(['状況','確認すること'],[
+    ['通常AT・上位AT後','引き戻し当選時は70G以内にV揃い。上位AT後の引き戻しは上位へ復帰'],
+    ['AT後の規定pt','約60%で250pt以内'],
+    ['稲妻の終了画面','250pt以内または引き戻しを示唆'],
+    ['星空','復活濃厚'],['花火','エンディング専用']
+  ])+'<p>引き戻し中は下パネルがゆっくり点滅。疑似遊技のV揃いは中段チェリーの確定役とは別です。</p>',true)+
+    block('規定ポイント・モード',table(['pt','A','B','C','D'],D.modes)+
+      '<p>期待度は△より○が高く、「天井」は各モードの上限です。下2桁が50pt台で始まる前兆は本前兆のチャンス。告知時のptだけで当選帯を決めず、見ていない帯は「不明」にします。</p>')+
+    block('番長カード｜残りpt・ゾーン',table(['カード','次の規定ポイント'],cards(['rock100','rabbit200','cliff300','togo1','togo2','togo3']))+
+      '<p>岩運び・兎跳び・崖腹筋は現在地からの残りです。轟子園①②は狙いの帯を示し、その帯での当選が決まるわけではありません。</p>')+
+    block('番番ゾーン終了ボイス｜残りpt・前兆',push+'200ptは今からの残りです。</p>'+
+      table(['キャラ・目印','示唆'],[['轟「鍛錬あるのみ！」','基本'],['轟「よっしゃあ！」','残り200pt以内に期待（弱）'],
+      ['牡丹','残り200pt以内に期待（強）'],['宗次郎','残り200pt以内濃厚'],['舎弟','次回ATの青Vに期待'],
+      ['薫','前兆濃厚。本前兆に期待（ガセあり）'],['マチ子','CZ本前兆濃厚'],['パンダ','漢磨きバトル本前兆濃厚']])+
+      '<p>コパンダ・舞衣・操・鋼鉄は設定示唆もあるためCに掲載しています。</p>')+
+    block('番記者モード｜舞衣の写真','<p>50G・150G・250G…で写真を確認。枠色は青＜緑＜赤の順に期待度が上がり、左側に写真が張り付くと対応モード濃厚です。</p>'+
+      table(['写真','通常の恩恵','マチ子で強化'],[['ろっきー','番番ゾーンに入りやすい','さらに優遇'],['仁王像','初当りは青V濃厚','青Vループ優遇'],['宗次郎','最大450pt','最大250pt'],['パンダ','CZの半数がバトル','バトル濃厚'],['鏡','初当りはCCC濃厚','CCC成功濃厚']])+
+      '<p>設定変更・AT終了時に抽選し、複数のモードが重なる場合があります。シルエットはいずれかに滞在濃厚、マチ子は滞在モードの強化を示します。</p>')+
+    block('CZ失敗後｜聖火ランプ','<p>チャレンジ・バトル失敗の次のゲームにリール右側を確認。青＜黄＜緑＜赤の順に次の規定ポイントが近いことを示します。</p>')+
+    block('当選ルートとCZの確認',table(['場面','記録の区分'],[
+      ['CZ','規定pt・強レア役・不明を選択。上位AT直行でもCZ経由ならCZで記録'],
+      ['番番ゾーン','強レア役でのAT直撃と、AT天井・特殊契機は分ける'],
+      ['初当りCCC','通常CZ合算やAT中の500枚契機には含めない'],
+      ['特殊契機','確定役・フリーズと超番長の有無を確認'],
+      ['当選せず終了','見た帯だけ結果を残し、未確認は不明にする']
+    ]));
+  const links=[['https://chonborista.com/slot/daito-slot/268978/','ちょんぼりすた｜解析・演出画像'],
+    ['https://nana-press.com/kaiseki/machine/1270/41291/','なな徹｜番長カードと写真'],
+    ['https://nana-press.com/kaiseki/machine/1270/40402/','なな徹｜設定判別'],
+    ['https://p-town.dmm.com/machines/5127','DMMぱちタウン｜機種情報']];
+  root.innerHTML='<checker-reference><div class="ref-buttons">'+labels.map((label,i)=>'<button type="button" data-ref="'+i+'" aria-controls="ban-ref-'+i+'">'+label+'</button>').join('')+'</div>'+
+    [spec,differences,settings,play].map((body,i)=>'<section id="ban-ref-'+i+'"><h2>'+labels[i]+'</h2>'+body+'</section>').join('')+
+    '<footer>解析情報・出典（12/22確認）'+links.map(([url,title])=>'<a target="_blank" rel="noopener" href="'+url+'">'+title+' ↗</a>').join('')+'</footer></checker-reference>';
+  const bar=root.querySelector('.ref-buttons'), sections=[...root.querySelectorAll('section')];
+  const offset=s=>s.getBoundingClientRect().top-bar.offsetHeight-8;
+  let selected=null;
+  function mark(){
+    if($('referencePane').hidden)return;
+    const end=window.scrollY+innerHeight>=document.documentElement.scrollHeight-1;
+    const index=selected??(end?3:sections.reduce((a,s,i)=>offset(s)<=2?i:a,0));
+    [...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+  }
+  bar.onclick=e=>{
+    const b=e.target.closest('[data-ref]');
+    if(!b)return;
+    selected=Number(b.dataset.ref);
+    window.scrollBy(0,offset(sections[selected]));
+    mark();
+  };
+  for(const event of ['wheel','touchstart','pointerdown','keydown'])document.addEventListener(event,()=>{selected=null},{passive:true});
+  window.addEventListener('scroll',mark,{passive:true});
+  window.addEventListener('resize',mark);
+  root.addEventListener('toggle',mark,true);
+  $('tab-reference').addEventListener('click',()=>{selected=null;requestAnimationFrame(mark)});
 }
-
 const M=CounterModel,$=id=>document.getElementById(id),L=M.labels;
 let form=M.fresh(),records=[],editing=null,undoStack=[],sequence=0,activeTab='input',historyFilter='all',voiceEditing=null,cardEditing=null,cardGame='',cardPoints='',reporterEditing=null,reporterMode='',completed=false,completedLabel='登録しました';
 const D=CounterData;
@@ -215,7 +298,7 @@ function drawHistory(){
   document.querySelectorAll('[data-card-edit]').forEach(b=>b.onclick=()=>{const r=records.find(r=>r.id===Number(b.dataset.cardEdit));cardEditing=r.id;cardGame=r.form.normalGame;cardPoints=r.form.points;$('cardPoints').value=cardPoints;drawCardGames();drawCardChoices();switchTab('input');$('cardPanel').open=true;$('cardNotice').textContent='修正したいゲーム数とカードを選ぶと更新完了です。';$('cardPanel').scrollIntoView({behavior:'auto',block:'center'})});
   document.querySelectorAll('[data-reporter-edit]').forEach(b=>b.onclick=()=>{const r=records.find(r=>r.id===Number(b.dataset.reporterEdit));reporterEditing=r.id;reporterMode=r.form.mode;drawReporterInputs();switchTab('input');$('reporterPanel').open=true;$('reporterNotice').textContent='写真の色を選び直すと訂正完了です。';$('reporterPanel').scrollIntoView({behavior:'auto',block:'center'})});
 }
-function drawHintTotals(){const {h}=summary(),screenN=Object.values(h.screens).reduce((a,b)=>a+b,0),voiceN=Object.values(h.voices).reduce((a,b)=>a+b,0),cardN=Object.values(h.cards).reduce((a,b)=>a+b,0),reporterN=Object.values(h.reporters).reduce((a,b)=>a+b,0),reporterNames=Object.fromEntries(Object.entries(D.reporterModes).flatMap(([key,v])=>Object.entries(PHOTO_COLORS).map(([color,label])=>[key+'_'+color,v.name+'（'+label+'）'])));$('hintSummary').innerHTML='<div class="hint-pills"><span>AT終了画面 <b>'+screenN+'</b>件</span><span>終了ボイス <b>'+voiceN+'</b>件</span><span>番長カード <b>'+cardN+'</b>件</span><span>番記者写真 <b>'+reporterN+'</b>件</span></div>'+(h.rank?'<p class="rank-note">記録内の濃厚示唆：設定'+h.rank+(h.rank===6?'':'以上')+'</p>':'<p class="hint">カードの設定示唆内容は未判明のため、設定推測には加算しません。</p>');$('hintCounts').innerHTML=[['AT終了画面',h.screens,D.screens],['番番ゾーン終了ボイス',h.voices,D.voices],['番長カード',h.cards,D.cards],['番記者モードの写真',h.reporters,reporterNames]].map(([title,values,data])=>'<h3>'+title+'</h3>'+Object.entries(values).map(([key,n])=>'<div class="future-row"><span>'+((data[key]?.name??data[key])||key)+(data[key]?.group?' <small>('+data[key].group+')</small>':'')+'</span><b>'+n+'回</b></div>').join('')).join('');$('recordUndo').disabled=!undoStack.length}
+function drawHintTotals(){const {h}=summary(),screenN=Object.values(h.screens).reduce((a,b)=>a+b,0),voiceN=Object.values(h.voices).reduce((a,b)=>a+b,0),cardN=Object.values(h.cards).reduce((a,b)=>a+b,0),reporterN=Object.values(h.reporters).reduce((a,b)=>a+b,0),reporterNames=Object.fromEntries(Object.entries(D.reporterModes).flatMap(([key,v])=>Object.entries(PHOTO_COLORS).map(([color,label])=>[key+'_'+color,v.name+'（'+label+'）'])));$('hintSummary').innerHTML='<div class="hint-pills"><span>AT終了画面 <b>'+screenN+'</b>件</span><span>終了ボイス <b>'+voiceN+'</b>件</span><span>番長カード <b>'+cardN+'</b>件</span><span>番記者写真 <b>'+reporterN+'</b>件</span></div>'+(h.rank?'<p class="rank-note">終了画面・ボイスの濃厚示唆：設定'+h.rank+(h.rank===6?'':'以上')+'</p>':'<p class="hint">番長カードは「参照」のCで設定、Dで残りptとゾーンを確認できます。</p>');$('hintCounts').innerHTML=[['AT終了画面',h.screens,D.screens],['番番ゾーン終了ボイス',h.voices,D.voices],['番長カード',h.cards,D.cards],['番記者モードの写真',h.reporters,reporterNames]].map(([title,values,data])=>'<h3>'+title+'</h3>'+Object.entries(values).map(([key,n])=>'<div class="future-row"><span>'+((data[key]?.name??data[key])||key)+(data[key]?.group?' <small>('+data[key].group+')</small>':'')+'</span><b>'+n+'回</b></div>').join('')).join('');$('recordUndo').disabled=!undoStack.length}
 function updateVoiceForm(){const value=$('voiceChoice').value,pt=$('voicePoints').value;$('voiceHint').textContent=D.voices[value]?.hint??'';$('saveVoice').disabled=!D.voices[value]||(pt!==''&&!M.numeric(pt));$('saveVoice').textContent=voiceEditing===null?'このボイスを記録':'ボイスを訂正して更新';$('cancelVoice').hidden=voiceEditing===null}
 function clearHitOverrides(){for(const [b,v] of Object.entries(form.overrides))if(v==='hit')delete form.overrides[b]}
 function syncDestination(){if(form.event==='cz'&&form.kind==='ccc'){form.destination=form.result==='success'?'upper':form.result==='failure'?'normal':'unknown'}}

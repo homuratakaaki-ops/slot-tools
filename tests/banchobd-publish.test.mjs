@@ -87,19 +87,22 @@ test('番長番付の参照タブは現行の記録方法を一度ずつ案内�
   const ui=read('js/banchobd-v05-ui.js'),page=read('banchobd-checker.html');
   for(const source of [ui,page])assert.doesNotMatch(source,/仮ページ|見本|未追加|記録できず/);
   for(const copy of [
-    'このほかの設定差と記録のしかた',
-    'このカウンターでの記録',
-    '後半開始時の色ごとに、成功／成否確認済みの回数を集計（入力タブの集計とテンプレ）',
-    '「AT終了時の入力」で、伍王像を突破した500枚契機ごとに突入の有無を記録（突入／確認済み）',
-    '「AT終了時の入力」で、金パネル（書道・ロボコンの初期パネル）、上位ATの対決（2戦目以降の鏡）、絶拳インパクトを記録',
-    'AT中の500枚契機CCCとは区別して記録。通常CZ（チャレンジ・バトル）の回数には含めない。',
-    '公開解析を参照して整理しています。',
-    '種類と回数のみ記録',
+    'AT中の設定差｜数える条件',
+    '書道・ロボコンの初期パネルのみ。レア役で昇格した分は除く',
+    '上位ATの2戦目以降。初戦は必ず鏡',
+    '鏡対決の開始時・対決中。連続発生は1回の当選を分けた告知の場合あり',
+    '後半開始時の色ごとに成否を記録',
+    '500枚契機の突入期待度は設定1で約33%。伍王像を突破した機会ごとに記録',
+    '通常CZ合算やAT中の500枚契機には含めない',
+    '番長カード｜キャラ7種',
+    '番長カード｜残りpt・ゾーン',
+    '解析情報・出典',
   ]){
     assert.equal(ui.split(copy).length-1,1,copy);
     assert.ok(!page.includes(copy),copy);
   }
-  assert.equal(page.split('src="js/banchobd-v05-ui.js?v=20261208-typo"').length-1,1);
+  assert.equal(page.split('src="js/banchobd-v05-ui.js?v=20261222-ref"').length-1,1);
+  assert.ok(!page.includes('js/banchobd-v05-ui.js?v=20261208-typo'));
   assert.ok(!page.includes('js/banchobd-v05-ui.js?v=20261207-banchobd-reftext'));
   assert.ok(!page.includes('js/banchobd-v05-ui.js?v=20261207-banchobd-reset'));
 });
