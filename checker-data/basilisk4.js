@@ -60,7 +60,6 @@
   ]
 ];
   const refNote="CZ確率は開眼チャレンジと破幻チャレンジの合算です（DMMぱちタウン）。設定2は3より、設定4は5より初当りが軽い並びです。通常プレイ数と同じ期間に記録した新規CZ・BTの実測値を参照表と見比べられます。";
-  const extraRef="巻物・強ベルからのCZ当選率、強チェリー・強ベルからのBT直撃率は設定1のみ判明。CZ失敗ボイスの設定別対応は調査中です。";
   const groups={
   "cz": {
     "label": "通常時のCZ",
@@ -302,10 +301,88 @@
       hintKeys.map(k=>section(ctx,k)).join('')+'<p class="hint dec21-links">出典：'+links()+'</p>';
   }
   function refs(){
-    return css+'<section class="sec"><div class="sec-h">設定別確率・出玉率</div><table class="dec21-table"><thead><tr>'+headers.map(h=>'<th scope="col">'+html(h)+'</th>').join('')+'</tr></thead><tbody>'+
-      reference.map(r=>'<tr><th scope="row">'+r[0]+'</th>'+r.slice(1).map((v,i)=>'<td>'+(i===2?v.toFixed(1)+'%':'1/'+v.toFixed(1))+'</td>').join('')+'</tr>').join('')+
-      '</tbody></table><p class="hint">'+html(refNote)+'</p><p class="hint dec21-links">出典：'+links()+'</p></section>'+
-      '<section class="sec"><div class="sec-h">追加解析</div><p class="hint">'+html(extraRef)+'</p></section>';
+    const specTable='<table class="spec"><thead><tr>'+headers.map(h=>'<th scope="col">'+html(h)+'</th>').join('')+'</tr></thead><tbody>'+
+      reference.map(r=>'<tr><th scope="row">'+r[0]+'</th>'+r.slice(1).map((v,i)=>'<td>'+(i===2?v.toFixed(1)+'%':'1/'+v.toFixed(1))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+    return css+`<div class="b4-ref">
+
+      <div class="b4-jumps"><button type="button" data-ref="A">A　基本スペック</button><button type="button" data-ref="B">B　設定差</button><button type="button" data-ref="C">C　設定示唆</button><button type="button" data-ref="D">D　実戦示唆</button></div>
+      <section id="b4-ref-A">
+      <h2>A　基本スペック</h2>
+      <details open><summary>初当たり・出玉率</summary>${specTable}
+      <p>${html(refNote)}</p></details>
+      <details><summary>天井・設定変更・純増</summary>
+      <table>
+      <tr><th>項目</th><th>目安</th></tr>
+      <tr><td>BT間天井</td><td>1,200GでBT</td></tr>
+      <tr><td>設定変更後</td><td>800GでBT・高確A開始50%</td></tr>
+      <tr><td>50枚あたり</td><td>約30.6G</td></tr>
+      <tr><td>純増</td><td>約1.1〜5.3枚/G</td></tr></table>
+      <p>破幻ラインは天井より手前。<button type="button" data-ref="D">到達後の違いを見る ↓</button></p></details></section>
+      <section id="b4-ref-B">
+      <h2>B　設定差</h2>
+      <p><b>条件別の記録</b><br>当選率は当選÷（当選＋非当選）。状態・成立役・抽選結果が分からない回は率に混ぜません。前兆中など対象の抽選が行われない回も含めません。</p>
+      <details open><summary>巻物・強ベル → CZ</summary>
+      <table>
+      <tr><th>状態</th><th>当選率</th></tr>
+      <tr><td>通常・高確A</td><td>14.0%（設定1）</td></tr>
+      <tr><td>高確B</td><td>50.0%（全設定共通）</td></tr></table>
+      <p>通常・高確Aは設定差の可能性あり。設定2〜6の数値は未確認。<b>高確Bは別集計。</b> CZ前兆中とBT前兆の残り8G以下はストック抽選。</p></details>
+      <details><summary>強チェリー・強ベル → BT直撃</summary>
+      <table>
+      <tr><th>状態</th><th>設定1の当選率</th></tr>
+      <tr><td>通常</td><td>14.8%</td></tr>
+      <tr><td>高確A・B</td><td>48.3%</td></tr></table>
+      <p>設定2〜6の数値は未確認。開眼前兆中も直撃抽選あり。CZとBTの両方に当たる場合もある。</p></details></section>
+      <section id="b4-ref-C">
+      <h2>C　設定示唆</h2>
+      <details open><summary>BT終了時｜ユニバプレート</summary>
+      <table>
+      <tr><th>種類</th><th>示唆</th></tr>
+      <tr><td>銅</td><td>設定2以上濃厚</td></tr>
+      <tr><td>銀</td><td>設定3以上濃厚</td></tr>
+      <tr><td>金</td><td>設定4以上濃厚</td></tr>
+      <tr><td>花火柄</td><td>設定5以上濃厚</td></tr>
+      <tr><td>虹</td><td>設定6濃厚</td></tr></table>
+      <p><b>金プレートと金枠の終了画面は別。</b> 枠色にこの表は使えません。</p></details>
+      <details><summary>終了画面・CZ失敗ボイス</summary>
+      <table>
+      <tr><th>枠色</th><th>BT終了画面</th></tr>
+      <tr><td>白</td><td>駿府城</td></tr>
+      <tr><td>青</td><td>朧</td></tr>
+      <tr><td>緑</td><td>弦之介</td></tr>
+      <tr><td>赤</td><td>鷹</td></tr>
+      <tr><td>金</td><td>弦之介＆朧</td></tr></table>
+      <p>CZ失敗の次ゲームで水晶が光ったら、タッチまたはCHANCEボタンでボイス確認。終了画面・ボイスとも設定別の意味は調査中。</p></details></section>
+      <section id="b4-ref-D">
+      <h2>D　実戦示唆</h2>
+      <details open><summary>破幻ラインと天井の違い</summary>
+      <table>
+      <tr><th>条件</th><th>破幻ライン</th><th>BT間天井</th></tr>
+      <tr><td>通常の初期値</td><td>1,100G</td><td>1,200G</td></tr>
+      <tr><td>設定変更後</td><td>700G</td><td>800G</td></tr></table>
+      <p>設定変更後の700Gは初回BTまで。<b>ライン到達だけでは当選しません。</b> 到達時に前兆中、または到達後〜天井前にCZ・BT直撃当選で破幻チャレンジへ。<br><br>天井ではBTに当選し、次の破幻ラインが300G以上短縮。短縮は破幻当選までBTをまたいで維持。開眼失敗・チャンス目でも短縮の可能性あり。</p></details>
+      <details open><summary>鷹の眼・炎ベル｜残りptの見方</summary>
+      <table>
+      <tr><th>見たもの</th><th>意味</th></tr>
+      <tr><td>共通ベル</td><td>抽選で1pt獲得。最大32pt</td></tr>
+      <tr><td>鷹の眼が点滅</td><td>ポイント獲得の示唆</td></tr>
+      <tr><td>BETで点灯</td><td>規定到達。次の共通ベルで変換</td></tr>
+      <tr><td>炎ベルを含むハズレ目</td><td>出現頻度で残りptを示唆</td></tr></table>
+      <p>変換先はチャンスベルと強ベルが各50%。<b>炎ベルの回数と残りptの対応は未判明。</b> 点滅の見逃しにも注意。<br><a target="_blank" rel="noopener" href="basilisk4-bell.html">実戦考察｜炎ベルの出現頻度 ↗</a></p></details>
+      <details open><summary>BT単発後・高確の見分け方</summary>
+      <table>
+      <tr><th>契機・演出</th><th>示唆</th></tr>
+      <tr><td>BTが1セットで終了</td><td>50%で開眼モードE</td></tr>
+      <tr><td>液晶の同色リプレイ</td><td>高確B当選を示唆</td></tr>
+      <tr><td>土岐峠</td><td>高確Aを示唆。前兆でも移行</td></tr></table>
+      <p>開眼モードは高確Bの抽選に関係。単発だけで次のCZ当選は確定しません。<br><a target="_blank" rel="noopener" href="basilisk4-kaigan-mode.html">実戦考察｜同色リプレイと開眼モードE ↗</a></p></details></section>
+      <footer>解析情報・出典（2026年12月22日確認）
+        <a href="${source}" target="_blank" rel="noopener">ちょんぼりすた｜スペック・設定差・示唆</a>
+        <a href="https://nana-press.com/kaiseki/machine/1267/41636/" target="_blank" rel="noopener">ななプレス｜ベルポイントと鷹の眼</a>
+        <a href="${extraSources[1][1]}" target="_blank" rel="noopener">DMMぱちタウン｜CZ合算・高確A</a>
+        <a href="${extraSources[0][1]}" target="_blank" rel="noopener">メーカー公式</a>
+      </footer>
+    </div>`;
   }
   function template(ctx){
     const S=ctx.S;
@@ -431,7 +508,7 @@
           bucket(ctx,'nanaBt','高確',[['highWeak','弱レア'],['highStrong','強レア']]),
           '弱レア：チャンスベル・巻物・弱チェリー。強レア：強チェリー・強ベル。高確はA・Bをまとめます。CZ経由のBT成功とは別集計です。レア役でCZ・BTの同時当選が確認できたら、それぞれに1回記録します。'),
       ()=>hints()+header('BT終了画面',plain(ctx,'nanaEnd',end),'画面は出現回数だけを記録します。ユニバプレートは別欄です。'),
-      ()=>reference()+header('条件別の記録','<p class="hint">当選率は当選÷（当選＋非当選）。状態・成立役・抽選結果が分からない回は率に混ぜません。前兆中など対象の抽選が行われない回も含めません。</p>'),
+      reference,
       cardPage
     ];
   };
@@ -579,10 +656,41 @@
       return fn()+(i===0?'<button type="button" hidden id="b4Action" data-action="baziTrial"></button>':'');
     });
   };
+  // The engine replaces the tab DOM on every render. Bind only to the active view.
+  let refEvents;
+  function bindReferences(main){
+    const root=main.querySelector('.b4-ref');
+    if(!root)return;
+    refEvents=new AbortController();
+    const options={signal:refEvents.signal};
+    const bar=root.querySelector('.b4-jumps');
+    const buttons=[...bar.querySelectorAll('button')];
+    const sections=[...root.querySelectorAll('section')];
+    const offset=el=>el.getBoundingClientRect().top-main.getBoundingClientRect().top-bar.offsetHeight-8;
+    let requested=null;
+    function mark(){
+      const last=main.scrollTop+main.clientHeight>=main.scrollHeight-1;
+      const current=requested || (last?'D':buttons[sections.reduce((n,el,i)=>offset(el)<=2?i:n,0)].dataset.ref);
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ref===current)));
+    }
+    root.addEventListener('click',e=>{
+      const button=e.target.closest('button[data-ref]');
+      if(!button)return;
+      requested=button.dataset.ref;
+      main.scrollTop+=offset(root.querySelector('#b4-ref-'+requested));
+      mark();
+    },options);
+    ['wheel','touchstart','keydown','pointerdown'].forEach(type=>main.addEventListener(type,()=>{requested=null;},options));
+    main.addEventListener('scroll',mark,options);
+    root.addEventListener('toggle',mark,{...options,capture:true});
+    mark();
+  }
   function render(ctx,tab){
+    refEvents?.abort();
     const doc=document,main=doc.getElementById('main'),pad=doc.getElementById('b4pad'),dlg=doc.getElementById('b4sheet');
     if(!main||!pad||!dlg)return;
     doc.body.classList.toggle('b4-quick',tab===0);pad.innerHTML='';
+    if(tab===2)bindReferences(main);
     if(tab!==0){if(dlg.open)dlg.close();return;}
     const S=ctx.S,phase=S.baziPhase??0,a=events(S),wait=a.filter(pending),e=wait.find(x=>x.id===selected)||wait[0], due=a.filter(needsEntry), nextDue=due.at(-1);
     const feed=doc.getElementById('feed');
