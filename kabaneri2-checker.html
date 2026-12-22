@@ -65,7 +65,7 @@ body.minus .crow:active{border-color:#7a3040}
 .feed b{color:var(--cyan);font-weight:700}
 /* ===== tabs ===== */
 nav{
-  flex:none;display:grid;grid-template-columns:repeat(4,1fr);
+  flex:none;display:grid;grid-template-columns:repeat(5,1fr);
   border-top:1px solid var(--line);background:#120d1a;
   padding-bottom:env(safe-area-inset-bottom);
 }
@@ -177,6 +177,8 @@ textarea#tpl{
 </script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6389066329814944"
      crossorigin="anonymous"></script>
+<link rel="stylesheet" href="checker-reference.css?v=20261222-2">
+<link rel="stylesheet" href="checker-fold-reference.css?v=20261222">
 </head>
 <body>
 
@@ -197,13 +199,17 @@ textarea#tpl{
   <button data-p="0" class="on">周期</button>
   <button data-p="1">初当り</button>
   <button data-p="2">示唆</button>
-  <button data-p="3">カード</button>
+  <button data-p="3">参照</button>
+  <button data-p="4">カード</button>
 </nav>
 
 <div class="toast" id="toast"></div>
 
 <script src="checker-engine.js?v=20261102-orphan"></script>
-<script src="checker-data/kabaneri2.js?v=20260925"></script>
+<script src="checker-reference.js?v=20261222-2"></script>
+<script src="checker-fold-reference.js?v=20261222"></script>
+<script src="checker-data/kabaneri2.js?v=20261222-ref"></script>
+<script>CheckerFoldReference(CheckerConfigs.kabaneri2);</script>
 <script>CheckerEngine.mount(CheckerConfigs.kabaneri2);</script>
 </body>
 </html>
