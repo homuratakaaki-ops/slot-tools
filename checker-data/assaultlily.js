@@ -119,9 +119,10 @@
     return ctx.crow(k+'.'+id,label,'<span class="at-clue">'+clue+'</span>'+mean,hot)
       .replace('class="nm">'+label+'<','class="nm">'+marker+label+'<');
   }
+  const hintWarning=k=>(k==='bonusEnd'?'<p class="hint warn">窓辺で2人が向かい合う画面は「赤ずきんエピソード」専用（AT確定）。A〜Cには数えません。</p>':'')+
+    (k==='voice'||k==='eyecatch'?'<p class="hint warn">楓・二水・神琳・雨嘉は通常時とエンディングで奇偶の示唆が逆と掲載されています。正誤は未確認です。</p>':'');
   const hintSection=(ctx,k)=>{const g=hintGroups[k];return '<section class="sec"><div class="sec-h">'+g.label+'<span class="sub">計'+hintRows(ctx.S,k).reduce((sum,r)=>sum+r.value,0)+'回</span></div>'+
-    (k==='bonusEnd'?'<p class="hint warn">窓辺で2人が向かい合う画面は「赤ずきんエピソード」専用（AT確定）。A〜Cには数えません。</p>':'')+
-    (k==='voice'||k==='eyecatch'?'<p class="hint warn">楓・二水・神琳・雨嘉は通常時とエンディングで奇偶の示唆が逆と掲載されています。正誤は未確認です。</p>':'')+'<div class="cgrid">'+
+    hintWarning(k)+'<div class="cgrid">'+
     g.rows.map(([id,label,mean,hot])=>hintRow(ctx,k,id,label,mean,hot)).join('')+'</div>'+
     (g.note?'<div class="hint">'+g.note+'</div>':'')+'<p class="hint ban-links">出典：<a href="'+g.url+'" target="_blank" rel="noopener">'+(g.no?'開発元 開発トリビア '+g.no:'ちょんぼりすた')+'</a></p></section>';};
   const keys=Object.keys(groups);
@@ -150,7 +151,7 @@
     S.schemaVersion=Math.max(2,integer(S.schemaVersion));
     return S;
   };
-  const css='<style>.ban-actions{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}.ban-actions button,#gameLogIn+button{min-height:44px}.ban-card{width:100%;font-size:12px;border-collapse:collapse}.ban-card td,.ban-card th{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right}.ban-card td:first-child,.ban-card th:first-child{text-align:left}.ban-links a{color:var(--cyan);text-decoration:underline}.ban-g-warning:not(:empty){margin-top:6px;font-size:13px;color:#ffc94d}</style>';
+  const css='<style>checker-reference details>a{margin-inline:12px}.ban-actions{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}.ban-actions button,#gameLogIn+button{min-height:44px}.ban-card{width:100%;font-size:12px;border-collapse:collapse}.ban-card td,.ban-card th{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right}.ban-card td:first-child,.ban-card th:first-child{text-align:left}.ban-links a{color:var(--cyan);text-decoration:underline}.ban-g-warning:not(:empty){margin-top:6px;font-size:13px;color:#ffc94d}</style>';
   const section=(ctx,k)=>'<section class="sec"><div class="sec-h">'+groups[k].label+'</div><div class="cgrid">'+groups[k].rows.map(([id,name,note])=>ctx.crow(k+'.'+id,name,note,false)).join('')+'</div>'+(hints[k]?'<div class="hint">'+hints[k]+'</div>':'')+'</section>';
   function input(ctx){
     const S=ctx.S;
@@ -166,11 +167,56 @@
       hintKeys.map(k=>hintSection(ctx,k)).join('');
   }
   function refs(){
-    return css+'<section class="sec"><div class="sec-h">設定1｜CZ・ボーナス・天上ノ庭</div><p class="hint" data-fold="no">CZ合算 1/249、ボーナス 1/564、天上ノ庭 1/222.1。設定2以上は未公表。天上ノ庭と天上ノ庭チャレンジは別です。</p><p class="hint">AT終了後のリフレインモード移行は高設定ほど優遇される模様。設定別の移行率は未公表です。</p><a href="'+analysis+'" target="_blank" rel="noopener">ちょんぼりすた</a></section>'+
-      '<section class="sec"><div class="sec-h">設定別確率・出玉率</div><table class="ban-card"><thead><tr><th scope="col">設定</th><th scope="col">初当り合算</th><th scope="col">RUSH</th><th scope="col">出玉率</th></tr></thead><tbody>'+
-      reference.map(([s,c,a,p])=>'<tr><th scope="row">'+s+'</th><td>1/'+c.toFixed(1)+'</td><td>1/'+a.toFixed(1)+'</td><td>'+p.toFixed(1)+'%</td></tr>').join('')+
-      '</tbody></table><p class="hint">初当り合算＝ボーナス＋アサルトリリィRUSH。RUSH列は単独の掲載値です。記録欄の回数を足した数は、参照表の初当り合算として扱いません。</p><p class="hint ban-links">出典：<a href="'+source+'" target="_blank" rel="noopener">一撃</a>・<a href="'+media+'" target="_blank" rel="noopener">Re.design</a>（解析・業界資料）。</p></section>'+
-      '<section class="sec"><div class="sec-h">天上ノ庭チャレンジ</div><p class="hint">天上ノ庭で梨璃・夢結の両方がMAXになると突入。その時点を追加0回とし、以後どちらかが500ptになるごとに報酬が上がります。追加1回は青エフェクトの白7でRUSH、追加2回は赤エフェクトの白7で初回200枚以上!?、追加3回は金7で初回300枚以上!?（いずれもRUSH）。通常時の500pt到達時のランプはCZ期待度の示唆で、別の場面です。</p><p class="hint ban-links">出典：<a href="https://spiky-crossalpha-trivia.jp/l-assaultlily/10807/" target="_blank" rel="noopener">開発記事 #030</a>・<a href="https://spiky-crossalpha-trivia.jp/l-assaultlily/10815/" target="_blank" rel="noopener">#031</a>・<a href="https://spiky-crossalpha-trivia.jp/category/l-assaultlily/" target="_blank" rel="noopener">#027・#028</a></p></section>';
+    const {render,table,panel}=window.CheckerReference;
+    const link=(url,label)=>'<a target="_blank" rel="noopener" href="'+url+'">'+label+'</a>';
+    const spec=panel('初当たり・出玉率',table(['設定','初当たり合算','RUSH','出玉率'],
+      reference.map(([s,c,a,p])=>[s,'1/'+c.toFixed(1),'1/'+a.toFixed(1),p.toFixed(1)+'%']))+
+      '<p>合算はボーナス＋RUSHの初当たり。RUSH列は単独の掲載値です。記録したボーナスとRUSHの回数を足すと重複することがあります。</p><p>50枚で約31G、AT純増は約3.5枚/G。</p>',true);
+    const ceiling=panel('天井・設定変更',table(['契機','通常','設定変更後'],[
+      ['ボーナス間','800G＋α','300G＋α'],['AT間','1,400G＋α','1,400G＋α'],
+      ['スルー上限','4回','3回']
+    ])+'<p>ボーナス間天井はボーナス、AT間天井はRUSHに当選。スルー上限後は次のボーナスでRUSH濃厚。ポイント表示が「???」でも電源の入れ直しだけの場合があります。</p>');
+    const rates=panel('CZ・ボーナス・天上ノ庭',table(['項目','設定1'],[
+      ['CZ合算','1/249'],['ボーナス','1/564'],['天上ノ庭','1/222.1']
+    ],true)+'<p>設定2〜6は調査中。天上ノ庭と、両方のポイントがMAXになった後の天上ノ庭チャレンジは別です。</p>',true);
+    const trends=panel('高設定ほど優遇されるとされる抽選',table(['場面','注目する結果'],[
+      ['規定G数に到達','ATが選ばれる割合'],['ボーナスをスルー','救済への到達'],
+      ['レア役成立','天上ノ庭への移行・AT直撃'],['AT終了後','リフレインモードへの移行'],
+      ['ソメイヨシノ滞在中','引き戻し']
+    ])+'<p>設定別の具体的な割合は未公表です。</p>');
+    function signs(k,open=false){
+      const g=hintGroups[k];
+      return panel(g.label,hintWarning(k)+table(['表示・目印','示唆'],g.rows.map(([id,label,meaning])=>{
+        const look=k==='atEnd'?atLooks[id]:k==='eyecatch'?eyeLooks[id]:null;
+        const clue=look?look[0]+'｜'+look[1]:k==='bonusEnd'?bonusLooks[id]:'';
+        return [label+(clue?'<br>'+clue:''),meaning];
+      }),true)+(g.note?'<p>'+g.note+'</p>':'')+(g.no?link(g.url,'開発記事 #'+g.no+' ↗'):''),open);
+    }
+    const ticket=panel('チケットの色と残りG数',table(['色','規定G数・設定の示唆'],[
+      ['白','基本'],['青','最大800G＋αを否定（弱）'],['黄','最大800G＋αを否定（強）'],
+      ['緑','残り300G以内!?'],['赤','残り200G以内!?'],['紫','残り100G以内!?'],
+      ['黒','設定1否定!?'],['虹','最高設定!?']
+    ],true)+'<p>通常時の50Gごとに表示。黒・虹は、ちょんぼりすたでは残り50G以内も示唆。開発記事では設定の示唆のみ掲載されています。</p>'+
+      link(hintGroups.ticket.url,'開発記事 #039 ↗'),true);
+    const points=panel('通常時の500pt｜ランプ・ミニキャラ',
+      table(['ランプ','CZ期待度'],[['青','29%以下'],['黄','30〜45%'],['緑','50%超!?'],['赤','80%超!?']],true)+
+      '<p>筐体右のクライマックスボタン上を確認。梨璃MAXで夢結、夢結MAXで梨璃が出現すればCZ本前兆濃厚。</p>'+
+      table(['500pt到達','CZ当選率（設定1）'],[['梨璃','約33%'],['夢結','約40%'],['両方','約66%']],true)+
+      '<p>設定2〜6は調査中。通常時の夕方はポイント高確のチャンス。「PT高確率」の帯にも注目。</p>');
+    const garden=panel('天上ノ庭チャレンジ｜追加の500pt',
+      '<p>天上ノ庭で梨璃・夢結が両方MAXになった時点が追加0回。以降はどちらかが500ptに届くたびに昇格します。</p>'+
+      table(['追加回数','報酬の目安'],[['1回','青エフェクトの白7・RUSH'],['2回','赤エフェクトの白7・RUSH初回200枚以上!?'],['3回','金7・RUSH初回300枚以上!?']],true)+
+      link(trivia+'10807/','開発記事 #030 ↗')+link(trivia+'10815/','開発記事 #031 ↗'));
+    const post=panel('終了後｜スルー救済・引き戻し',table(['場面','確認ポイント'],[
+      ['通常ボーナス終了画面','十字キーの上下いずれかで結梨の「できた」ボイスならスルー上限濃厚。到達時の約半数で発生'],
+      ['上位AT終了後','50Gまで続行。50G以内の当選で上位ATに復帰'],
+      ['ボーナス・通常AT終了後','30G間はソメイヨシノへの移行を抽選'],
+      ['ソメイヨシノ移行後','20G継続。移行した場合の引き戻し期待度は約70%']
+    ],true));
+    const sources=link(analysis,'ちょんぼりすた｜解析・示唆')+link(source,'一撃｜初当たり・RUSH')+
+      link(media,'Re.design｜スペック')+link('https://spiky-crossalpha-trivia.jp/category/l-assaultlily/','開発記事一覧｜#027・#028ほか');
+    return css+render([spec+ceiling,rates+trends,signs('atEnd',true)+signs('trophy')+signs('over')+signs('bonusEnd')+signs('voice'),
+      ticket+signs('eyecatch')+points+garden+post],sources);
   }
   function template(ctx){
     const S=ctx.S;

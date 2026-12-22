@@ -55,14 +55,14 @@
     S.schemaVersion=Math.max(2,integer(S.schemaVersion));
     return S;
   }
-  const css='<style>.twin-table{width:100%;font-size:clamp(10px,3.2vw,12px);border-collapse:collapse}.twin-table td,.twin-table th{padding:7px 2px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.twin-table th:first-child{text-align:left}.twin-links a{color:var(--cyan);text-decoration:underline}</style>';
+  const css='<style>checker-reference details>a{margin-inline:12px}.twin-table{width:100%;font-size:clamp(10px,3.2vw,12px);border-collapse:collapse}.twin-table td,.twin-table th{padding:7px 2px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.twin-table th:first-child{text-align:left}.twin-links a{color:var(--cyan);text-decoration:underline}</style>';
   function input(ctx){
     const S=ctx.S;
     return '<section class="sec"><div class="sec-h">ボーナス<span class="sub" data-twin-total>合計 '+sum(S)+'回</span></div>'+
       '<div class="hint">ボーナス1回につき、BBかMBの当選契機の行を1つだけ押します。BB・MBの回数と合計は自動で出ます。ARTの突入・継続だけでは数えません。</div></section>'+
       rows.map(([id,label])=>'<section class="sec"><div class="sec-h">'+label+'の当選契機<span class="sub" data-twin-sum="'+id+'">計 '+n(S,id)+'回</span></div><div class="cgrid">'+
         trig(id).map(([t,name,note])=>ctx.crow(id+'.'+t,name,note)).join('')+'</div></section>').join('')+
-      '<div class="hint">カバン契機のボーナスはBB以上のため、MBにはカバンの行がありません。契機ごとの設定差は出典にまだ載っていないため、回数の記録だけです。</div>';
+      '<div class="hint">カバン契機のボーナスはBB以上のため、MBにはカバンの行がありません。設定差のある組み合わせは「参照」→「設定差」で確認できます。ここではBB・MBごとに契機の回数を記録します。</div>';
   }
   function trophyCounts(S){
     return trophies.map(([id,label])=>({label,value:integer(S.trophies?.[id])})).filter(r=>r.value>0);
@@ -80,20 +80,61 @@
       '<p class="hint twin-links"><a href="'+source+'#:~:text=MB中は左リールに2連カバン" target="_blank" rel="noopener">確認手順の出典</a></p></section>';
   }
   function refs(){
-    return css+'<section class="sec"><div class="sec-h">小役確率｜判明値と実戦値</div>'+
-      '<p class="hint">マイスロの遊技結果と比較できます。ボーナスの当選契機を数えた回数とは別です。</p>'+
-      '<table class="twin-table"><thead><tr><th>小役</th><th>設定1 判明値</th><th>設定6 実戦値</th></tr></thead><tbody>'+
-      [['チェリー','83.6','68.9',482],['カバン','71.6','61.7',538],['チャンス目','107.8','107.5',309]].map(([role,a,b,n])=>'<tr><th>'+role+'</th><td>1/'+a+'</td><td>1/'+b+'（'+n+'回）</td></tr>').join('')+
-      '</tbody></table><p class="hint" data-fold="no">設定6はちょんぼりすたの実戦4台、ボーナス中を除く33,213Gの参考値です。設定1のART中純ハズレは1/16384。</p>'+
-      '<h3 class="pair-mode">設定2〜6の予想値（解析値未公表）</h3><table class="twin-table"><thead><tr><th>設定</th><th>チェリー</th><th>カバン</th></tr></thead><tbody>'+
-      [[80.4,69.5],[77.5,67.6],[74.7,65.7],[72.2,64],[69.8,62.3]].map(([c,k],i)=>'<tr><th>'+(i+2)+'</th><td>1/'+c.toFixed(1)+'</td><td>1/'+k.toFixed(1)+'</td></tr>').join('')+
-      '</tbody></table><p class="hint twin-links">予想値は設定6の実戦結果などをもとにした推定です。設定判別の計算には使いません。<a href="'+source+'#:~:text=小役確率" target="_blank" rel="noopener">出典：ちょんぼりすた</a></p></section>'+
-      '<section class="sec"><div class="sec-h">設定別 ボーナス確率・出玉率</div><table class="twin-table"><thead><tr><th scope="col">設定</th><th scope="col">BB</th><th scope="col">MB</th><th scope="col">合算</th><th scope="col">出玉率</th></tr></thead><tbody>'+
-       reference.map(([s,b,m,t,p])=>'<tr><th scope="row">'+s+'</th><td>1/'+b.toFixed(1)+'</td><td>1/'+m.toFixed(1)+'</td><td>1/'+t.toFixed(1)+'</td><td>'+p+'</td></tr>').join('')+
-       '</tbody></table><p class="hint">BBの数値にはSBBを含みます。ARTは半完走型で、ボーナスの成立から告知・入賞まで間が空くことがあります。ホールの表示器の確率は上の掲載値と同じ条件で比較できないため、回数だけを記録します。</p><p class="hint twin-links">出典：<a href="'+source+'#:~:text=1%2F273.1" target="_blank" rel="noopener">ちょんぼりすた（掲載値）</a> · <a href="'+official+'" target="_blank" rel="noopener">サミー公式製品情報</a></p></section>'+
-       '<section class="sec"><div class="sec-h">参考：データカウンタ・マイスロ上のボーナス合算</div><table class="twin-table twin-display"><thead><tr><th scope="col">設定</th><th scope="col">合算の目安</th></tr></thead><tbody>'+
-       displayRef.map(([s,d])=>'<tr><th scope="row">'+s+'</th><td class="disp">1/'+d.toFixed(1)+'</td></tr>').join('')+
-       '</tbody></table><p class="hint">上の「合算」（ボーナス成立ベースの公表値）とは別の数値です。半完走型のARTでは、リプレイなどでボーナスをすぐ揃えられないことがあるため、データカウンタやマイスロ上の合算は重くなります。消化ゲーム数など消化内容で変わる、大まかな目安です。データカウンタ・マイスロの数字と見比べるときだけ使ってください。このカウンターは表示器の確率を計算しません。</p><p class="hint twin-links">出典：<a href="'+devVoice+'" target="_blank" rel="noopener">サミー開発ボイス（2026/12/11）</a> · <a href="'+source+'" target="_blank" rel="noopener">ちょんぼりすた（2026/12/10更新）</a></p></section>';
+    const {render,table,panel}=window.CheckerReference;
+    const link=(url,label)=>'<a target="_blank" rel="noopener" href="'+url+'">'+label+'</a>';
+    const rate=x=>'1/'+x.toFixed(1);
+    const spec=panel('ボーナス確率・出玉率',table(['設定','BB','MB','合算'],
+      reference.map(([s,b,m,t])=>[s,rate(b),rate(m),rate(t)]))+
+      '<p>BBはSBB込み。合算はボーナス成立ベースです。天井は非搭載。50枚で約35G、ART純増は約0.5枚/G。</p>'+
+      table(['設定','出玉率'],reference.map(r=>[r[0],r[4]]),true),true);
+    const display=panel('データカウンタ・マイスロの合算',
+      table(['設定','表示上の目安'],displayRef.map(([s,d])=>[s,rate(d)]),true)+
+      '<p>半完走型ARTでは成立から入賞までに間が空く場合があります。表示器の合算は成立ベースより重くなるため、こちらが比較の目安です。</p>'+link(devVoice,'サミー開発ボイス ↗'));
+    const roles=panel('チェリー・カバンの出現率',table(['設定','チェリー','カバン','2役合算'],
+      [[83.6,71.6,38.6],[81.2,70.6,37.8],[79,69.6,37],[75.2,68.6,35.9],[73.3,67.6,35.2],[71.5,66.6,34.5]]
+        .map((r,i)=>[i+1,...r.map(rate)]))+
+      '<p>マイスロの遊技結果と比較。ボーナス当選時だけの記録からは小役の出現率を求められません。</p>'+
+      '<p>設定1のチャンス目は1/107.8、ART中の純ハズレは1/16384。設定2〜6は調査中。</p>',true);
+    const promote=panel('通常時｜特殊ボーナス昇格率',table(['設定','異色BBから<br>ロリロリBIG','MBから<br>超MB'],
+      [[1.6,0.4],[1.6,0.8],[2.3,0.8],[2.3,0.8],[2.3,2.3],[3.1,3.1]].map(([a,b],i)=>[i+1,a+'%',b+'%']))+
+      '<p>左列の分母は通常時の異色BB、右列は通常時のMB。設定変更後はロリロリBIGへの昇格が優遇されるため、通常の比較から除きます。</p>');
+    const triggersRef=panel('設定差のある同時成立役',table(['成立役','ボーナス'],[
+      ['カバン','SBB'],['共通3枚ベル','赤同色BB'],['共通10枚ベル','青同色BB'],['チェリー','赤異色BB・赤MB'],['弱チャンス目','青異色BB・青MB']
+    ])+'<p>組み合わせごとの設定別数値は調査中。チェリー・弱チャンス目はボーナスを揃えた直後のPUSHでも確認できます。</p>');
+    const trophy=panel('ボーナス後｜サミートロフィー',
+      table(['種類','示唆'],trophies.map(([,label,min])=>[label,trophyHint(min)]),true)+
+      '<p>出現率はゲーム数帯によって変わります。キャラの装飾とは別です。</p>',true);
+    const confirm=panel('ボーナス確定画面｜特殊6種',table(['モード','画面'],screens.map(([,label,mode])=>[mode,label]),true)+
+      '<p>上の6種は高設定期待度アップ。さらにMBなら特定設定以上濃厚!? 対象設定は調査中です。ボーナス終了時のエンドカードとは別です。</p>');
+    const voice=panel('MB中・ボーナス終了後のボイス',
+      '<p>MB中は左リールのカバン・カバン・ベルで1度だけボイスが発生。5種の意味は調査中です。</p>'+
+      '<p>ボーナス後のサブ液晶タッチは、キャラ未選択時に限り下表の組み合わせです。セリフは冒頭だけを掲載。</p>'+
+      table(['モード','奇数示唆','偶数示唆'],[['ツイン2','遥「るんらら」','葵「はりきって」'],['BREAK','めぐる「バッチリ」','すみれ「あなたって」']]));
+    const stages=panel('通常時のステージ・高確',table(['場面','見方'],[
+      ['四季','基本ステージ'],['夕方','高確を示唆'],['チェリー・カバン','高確への移行契機'],
+      ['高確でボーナス','BB・SBBはART期待度アップ。MBはARTの大チャンス']
+    ],true),true);
+    const stock=panel('ARTストック｜ボイス・MB中の楽曲',
+      '<p>ボーナス後のサブ液晶タッチ（キャラ未選択）</p>'+
+      table(['目印','ストック示唆'],[['クルミ「何ニヤニヤ」','1個以上'],['遥「しましま」／めぐる「キタキタ」','2個以上']])+
+      '<p>MB中の楽曲はモードによって示唆が変わります。ツイン2モードでは赤MBでツイン版、青MBでテスナイ版が基本。逆ならストック5個以上濃厚です。</p>'+
+      table(['MB中の楽曲','ツイン2','BREAK'],[
+        ['うらやま☆羨む?うらやまCP～!!','1個以上濃厚','基本'],
+        ['イイなぁ☆FEVERたいむ!!（ツイン版）<br>同曲の「2」（テスナイ版）','MB色で判別','1個以上濃厚']
+      ])+
+      table(['MB中の楽曲（両モード共通）','示唆'],[
+        ['テンまで届け☆当てたMORE!!','ストック3個以上濃厚'],
+        ['ガチ恋AGEてょ☆てんてけ天テン!!<br>ユーロビート版','ストック7個以上濃厚'],
+        ['初代ツインエンジェルのレギュラーボーナス曲','ストック10個以上濃厚'],
+        ['ガチ恋AGEてょ☆てんてけ天テン!!<br>8BIT版','超MB濃厚']
+      ]));
+    const challenge=panel('チャンスとチャレンジの見分け方',
+      '<p>エンジェルチャンスが66G継続すると複数ストック濃厚。次のエンジェルチャレンジではリプレイの停止形を確認します。</p>'+
+      table(['停止形','移行先'],[['リプレイ揃い','継続'],['リプレイ・リプレイ・羽','ARTへ'],['リプレイ・リプレイ・ベル','通常時へ']])+
+      '<p>押し順ベルのナビはストックがなくても出ます。</p>');
+    return css+render([spec+display,roles+promote+triggersRef,trophy+confirm+voice,stages+stock+challenge],
+      link(source,'ちょんぼりすた｜解析・演出')+link('https://pachimaga.com/free/article/20261222/068902.php','パチマガスロマガ｜小役・昇格率')+
+      link(devVoice,'サミー開発ボイス｜表示上の合算')+link(official,'サミー公式製品情報'));
   }
   function template({S}){
     const observed=trophyCounts(S);
