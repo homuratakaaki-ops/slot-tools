@@ -226,7 +226,7 @@
       '\nby slot-tools.jp\n解析出典:一撃・Re.design・開発元・ちょんぼりすた';
   }
   window.CheckerConfigs.assaultlily={
-    uiV2:true,nanaCollab:false,storageKey:'assaultlily-checker-v1',defaults,mergeKeys:allKeys,sourceUrl:source,normalizeState,
+    uiV2:true,nanaCollab:false,storageKey:'assaultlily-checker-v1',defaults,mergeKeys:allKeys,sourceUrl:analysis,normalizeState,
     actions:{
       addGameLog(ctx){
         const field=document.getElementById('gameLogIn'), warning=document.getElementById('gameLogWarning');
