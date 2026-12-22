@@ -376,12 +376,6 @@
       <tr><td>液晶の同色リプレイ</td><td>高確B当選を示唆</td></tr>
       <tr><td>土岐峠</td><td>高確Aを示唆。前兆でも移行</td></tr></table>
       <p>開眼モードは高確Bの抽選に関係。単発だけで次のCZ当選は確定しません。<br><a target="_blank" rel="noopener" href="basilisk4-kaigan-mode.html">実戦考察｜同色リプレイと開眼モードE ↗</a></p></details></section>
-<footer>2026年12月22日確認　｜　解析情報の出典
-<a target="_blank" rel="noopener" href="https://chonborista.com/slot/universal-slot/269375/">ちょんぼりすた｜スペック・設定差・示唆・破幻 ↗</a>
-<a target="_blank" rel="noopener" href="https://nana-press.com/kaiseki/machine/1267/41636/">ななプレス｜ベルポイントと鷹の眼 ↗</a>
-<a target="_blank" rel="noopener" href="#top">先頭へ ↑</a></footer><script>
-function mark(){let i=0;document.querySelectorAll('section').forEach((e,j)=>{if(e.getBoundingClientRect().top<150)i=j});document.querySelectorAll('nav a').forEach((e,j)=>e.classList.toggle('active',i===j))}addEventListener('scroll',mark);mark()
-</script></html>
       <footer>解析情報・出典（2026年12月22日確認）
         <a href="${source}" target="_blank" rel="noopener">ちょんぼりすた｜スペック・設定差・示唆</a>
         <a href="https://nana-press.com/kaiseki/machine/1267/41636/" target="_blank" rel="noopener">ななプレス｜ベルポイントと鷹の眼</a>
