@@ -43,6 +43,13 @@ with sync_playwright() as pp:
    assert root.locator('table').evaluate_all('ts=>ts.every(x=>x.scrollWidth<=x.parentElement.clientWidth+1)')
    assert root.locator('td,th').evaluate_all('xs=>xs.every(x=>getComputedStyle(x).textAlign=="center")')
    assert not any(x in root.inner_text() for x in ['undefined','NaN','[object'])
+   if m in ('godzieva2','seiya12'):
+    rates=root.locator('table.ref-rates')
+    assert rates.count()==(1 if m=='godzieva2' else 5)
+    assert rates.locator('td,thead th').evaluate_all("""cells=>cells.every(c=>{
+     const r=document.createRange();r.selectNodeContents(c);
+     return r.getClientRects().length===1 && c.scrollWidth<=c.clientWidth+1;
+    })"""),(m,w)
    tab(n+1)
    assert t.locator('#cardCanvas').count()==1
    assert before==t.evaluate('JSON.stringify(localStorage)')

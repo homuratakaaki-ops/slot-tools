@@ -4,7 +4,8 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const warning={textContent:''},input={value:'',setAttribute(){}};
-const env={window:{},document:{getElementById:id=>id==='gameLogWarning'?warning:input}};
+const env={window:{},customElements:{define(){}},HTMLElement:class {},document:{getElementById:id=>id==='gameLogWarning'?warning:input}};
+for(const file of ['checker-reference.js','checker-fold-reference.js'])vm.runInNewContext(read(file),env);
 vm.runInNewContext(read('checker-data/zegapainetr.js'),env);
 const c=env.window.CheckerConfigs.zegapainetr;
 const ctx=()=>({S:structuredClone(c.defaults),crow:(...r)=>r.join('|')});
@@ -27,7 +28,10 @@ test('ゼーガETR：トロフィーは専用欄、通常終了画面や右メ�
 });
 test('ゼーガETR：24参照値、設定2・3の通常時エピソード同値',()=>{
  const refs=c.pages(ctx(),()=>{})[2]();
- const values=Array.from(refs.split('id="episode-hints"')[0].matchAll(/<td>([^<]+)<\/td>/g),m=>m[1]);
+ const cells=title=>Array.from(refs.split('<summary>'+title+'</summary>')[1].split('</table>')[0].matchAll(/<td>([^<]+)<\/td>/g),m=>m[1]);
+ const odds=cells('初当り確率・出玉率'),episodes=cells('通常時エピソード当選率');
+ assert.equal(odds.length,18);assert.equal(episodes.length,6);
+ const values=episodes.flatMap((e,i)=>[...odds.slice(i*3,i*3+3),e]);
  assert.deepEqual(values,[
   '1/159.4','1/323.9','97.5%','1/28,150','1/156.8','1/313.6','98.8%','1/18,766',
   '1/150.1','1/296.0','100.7%','1/18,766','1/144.9','1/276.8','104.5%','1/9,025',
@@ -46,8 +50,8 @@ test('ゼーガETR：通常Gの不正値は保存せず注意、旧項目保持�
 });
 
 test('ゼーガETR：公式エピソード6番号と第三者の示唆は参照だけ',()=>{
- const x=ctx(), refs=c.pages(x,()=>{})[2]().split('id="episode-hints"')[1];
- const rows=Array.from(refs.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g),m=>m.slice(1));
+ const x=ctx(), refs=c.pages(x,()=>{})[2]().split('<summary>エピソード番号と示唆</summary>')[1];
+ const rows=Array.from(refs.split('</details>')[0].matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g),m=>m.slice(1));
  assert.deepEqual(rows,[
   ['01','エンタングル','基本'],['06','幻体','偶数期待度アップ'],
   ['09','ウェットダメージ','設定3・5期待度アップ'],['11','残るまぼろし','設定4・6期待度アップ'],
@@ -60,7 +64,7 @@ test('ゼーガETR：公式エピソード6番号と第三者の示唆は参照�
 });
 test('ゼーガETR：終了画面10種とエピソード6種は示唆タブの記録だけ（濃厚・通常時エピソードに足さない）',()=>{
  const x=ctx(), hint=c.pages(x,()=>{})[1]();
- for(const s of ['キョウ|背景が水色','シズノ①|背景が緑（1人）','シン＆アビス|背景が緑（2人）','カミナギ|背景がピンク','シズノ②|背景が紫','キョウ＆ハル＆シズノ|示唆は調査中'])assert.ok(hint.includes(s),s);
+ for(const s of ['キョウ|背景が水色','シズノ①|背景が緑（1人）','シン＆アビス|背景が緑（2人）','カミナギ|背景がピンク','シズノ②|背景が紫','キョウ＆ハル＆シズノ|次回ハル決戦濃厚'])assert.ok(hint.includes(s),s);
  for(const s of ['episodeKind.ep09|09 ウェットダメージ|設定3・5期待度アップ','episodeKind.ep26|26 森羅万象 前編|設定6期待度アップ'])assert.ok(hint.includes(s),s);
  assert.equal((hint.match(/endScreen\./g)||[]).length,10);assert.equal((hint.match(/episodeKind\./g)||[]).length,6);
  Object.assign(x.S.endScreen,{kyo:2,all:1});Object.assign(x.S.episodeKind,{ep09:1,ep26:1});
