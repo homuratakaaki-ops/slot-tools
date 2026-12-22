@@ -16,8 +16,6 @@
     games:'当選するたびに、その当選までのG数（ホールのデータカウンターの当選G、または台メニューのAT間G）を入力して追加します。合計が設定推定の分母になります。今まわしている未当選区間のG数は分母に含めません。',
     counts:"SJ中の報酬ボーナスは通常初当りに数えない。"
   };
-  const REF_NOTES=['当ページの解析値は第三者の独自調査値です。'];
-
   function rateBox(title, labels, data){
     return '<details class="hint"><summary>'+title+'（%）</summary><table style="width:100%;text-align:center;font-size:13px"><thead><tr><th>設定</th>'+
       labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
@@ -64,12 +62,6 @@
       ['w','k','2・4・6（中）','1否定、4・6（中）'],['h','s2','2・4・6（強）','2・4否定、6（強）']]
       .filter(([a,b])=>s[a]||s[b]).map(([a,b,one,both])=>GROUPS.complete.find(c=>c[0]===a)[1]+'組：設定'+(s[a]&&s[b]?both:one)+'に期待');
   }
-  function levelInfo(){
-    return '<section class="sec"><div class="sec-h">報酬レベルの設定差</div>'+
-      '<div class="hint">初期Lv4は設定変更時のみ。昇格はLv5以上でバレットチェリー・バレットスイカを引いた場合。通常時・本前兆・ボーナス準備中が対象で、ボーナス当選ゲームは除外。Lv5到達までは共通50%。内部状態のため参考値です。</div>'+
-      rateBox('報酬レベル',['初期Lv4','強レア役で昇格'],[[2.3,40.2],[2.7,42.2],[3.1,43],[5.9,44.5],[8.6,46.4],[9.8,50]])+
-      '<div class="hint">エピソードブレイクはマガジンMAXごとにエピソードボーナス約0.8%、SAO失敗者約3.2%。設定別の値は未確認です。</div></section>';
-  }
   const DEF={schemaVersion:2,gameLog:[],games:0,counts:Object.fromEntries(COUNTS.map(c=>[c[0],0])),...Object.fromEntries(Object.entries(GROUPS).map(([key,arr])=>[key,Object.fromEntries(arr.map(c=>[c[0],0]))])),img:null,iconChoice:null};
   function n(obj,key){return Number((obj||{})[key])||0;}
   // 分母＝当選ごとのG数の合計（§9-105）。今まわしている未当選区間は含めない。
@@ -107,34 +99,56 @@
       <div class="hint">${HINTS.games}</div>
     </section><section class="sec"><div class="sec-h">カウント系</div><div class="cgrid">${COUNTS.map(c=>ctx.crow('counts.'+c[0],c[1],c[3],0,v=>oneIn(v,g))).join('')}</div><div class="hint">${HINTS.counts}</div></section>`;
   }
-  const REF_SECTIONS=[
-    [COUNTS.map(c=>c[1]).join('・')+'・出玉率',SETTINGS.map(s=>['設定'+s,COUNTS.map(c=>c[1]+' 1/'+c[2][s].toFixed(1)).join(' ／ ')+' ／ 出玉率 '+PAYOUT[s].toFixed(1)+'%']).concat(REF_NOTES.map(t=>['補足',t]))],
-    ['天国選択率',SETTINGS.map((s,i)=>['設定'+s,['21.9%','23.0%','24.6%','28.1%','31.3%','31.6%'][i]]).concat([['補足','抽選契機は初回有利区間移行時・通常時ボーナス終了時・SJ終了時です。天国に入ったかどうかは、毎回確かめられるとは限りません。']])],
-    ["グレネードジャッジの報酬振り分け", [
-      ["条件", "報酬を獲得した機会の内訳です。報酬を獲得できなかったジャッジは含みません。"],
-      ["設定1", "ボーナス 14.8% ／ イエスマム 5.1%"],
-      ["設定2", "ボーナス 15.2% ／ イエスマム 5.5%"],
-      ["設定3", "ボーナス 15.6% ／ イエスマム 5.9%"],
-      ["設定4", "ボーナス 19.9% ／ イエスマム 7.8%"],
-      ["設定5", "ボーナス 23.4% ／ イエスマム 9.4%"],
-      ["設定6", "ボーナス 25.0% ／ イエスマム 9.8%"]
-    ]],
-    ["設定変更時の初期報酬レベル（Lv4選択率）", [
-      ["条件", "設定変更後の初期報酬レベルが、Lv4から始まる割合です。上のグレネードジャッジの報酬振り分けとは別の表です。"],
-      ["設定1", "2.3%"],
-      ["設定2", "2.7%"],
-      ["設定3", "3.1%"],
-      ["設定4", "5.9%"],
-      ["設定5", "8.6%"],
-      ["設定6", "9.8%"]
-    ]],
-    ["今回の参照表の出典", [
-      ["確認日", "2026年11月18日（初期報酬レベルの表は2026年12月11日更新分）"],
-      ["参考", "ちょんぼりすた（第三者解析）"]
-    ]]
-  ];
   function pageReference(){
-    return pageStyle()+REF_SECTIONS.map((sec,i)=>`<section class="sec" id="ref${i+1}"><div class="sec-h">${sec[0]}</div><table class="ref-table"><tbody>${sec[1].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table></section>`).join('');
+    const {render,table,panel}=window.CheckerReference;
+    const hints=rows=>table(['表示','示唆'],rows.map(([,name,note])=>[name,note]),true);
+    const pct=(labels,rows)=>table(['設定',...labels],rows.map((row,i)=>[i+1,...row.map(n=>n.toFixed(1)+'%')]));
+    const spec=panel('ボーナス・SJ初当りと出玉率',table(['設定','ボーナス','SJ','出玉率'],
+      SETTINGS.map(s=>[s,...COUNTS.map(c=>'1/'+c[2][s].toFixed(1)),PAYOUT[s].toFixed(1)+'%']))+
+      '<p>50枚で約31G。BIG・REGは純増約3.4枚/G、エピソードボーナスは約7.1枚/G。</p>',true)+
+      panel('天井・設定変更',table(['条件','到達時の恩恵'],[
+        ['通常時','最大975G＋αでボーナス'],['設定変更後','300G＋αでボーナス'],
+        ['SJ非当選が6回','7回目のボーナスでSJ以上'],['設定変更後・SJ駆け抜け後','2回スルー後、3回目のボーナスでSJ以上']
+      ],true)+'<p>駆け抜けは引き戻しを含むSJ中に一度もボーナスに当選しなかった場合です。電源の入れ直しでは両天井を引き継ぎます。</p>');
+    const diff=panel('天国選択率・報酬レベル',pct(['天国','初期Lv4','Lv5〜昇格'],[
+      [21.9,2.3,40.2],[23,2.7,42.2],[24.6,3.1,43],[28.1,5.9,44.5],[31.3,8.6,46.4],[31.6,9.8,50]
+    ])+'<p>天国は初回の有利区間移行時、通常時のボーナス終了時、SJ終了時に抽選。初期Lv4は設定変更時のみです。</p>'+
+      '<p>昇格率はLv5以上でバレットチェリー・バレットスイカが成立したとき。通常時・本前兆・ボーナス準備中が対象で、ボーナス当選ゲームは除きます。Lv5到達までは全設定50%です。</p>',true)+
+      panel('グレネードジャッジ｜獲得報酬の内訳',pct(['ボーナス','イエスマム','左の合算'],[
+        [14.8,5.1,19.9],[15.2,5.5,20.7],[15.6,5.9,21.5],[19.9,7.8,27.7],[23.4,9.4,32.8],[25,9.8,34.8]
+      ])+'<p>分母は報酬を獲得した回数です。報酬なしのジャッジは除きます。</p>');
+    const signs=panel('玉ちゃんトロフィー',table(['表示','設定示唆'],[
+      ['銅','設定2以上濃厚'],['銀','設定3以上濃厚'],['金','設定4以上濃厚'],['ゼブラ柄','設定5以上濃厚'],['虹','設定6濃厚']
+    ],true),true)+
+      panel('ボーナス終了カード｜1枚ごとの示唆',hints(GROUPS.cardTeam)+'<p>メニューのコレクションでチームを確認できます。白・青のコンプリートは別の表で確認してください。</p>')+
+      panel('チームコンプリート｜白・青','<p>同じチームの異なる3種類でコンプリート。重複は除き、完成したチームごとに1回記録します。</p>'+
+        table(['組み合わせ','片方が完成','両方が完成'],[
+          ['白 ZEMAL／Narrow','設定3・5・6に期待（中）','設定1否定。3・5・6に期待（中）'],
+          ['白 MMTM／SHINC（SJ1）','設定3・5・6に期待（強）','設定1・3否定。5・6に期待（強）'],
+          ['青 WNBR・RGB／結託チーム','設定2・4・6に期待（中）','設定1否定。4・6に期待（中）'],
+          ['青 KKHC／SHINC（SJ2）','設定2・4・6に期待（強）','設定2・4否定。6に期待（強）']
+        ]))+
+      panel('イカれたレン｜セット開始画面',hints(GROUPS.renStart)+'<p>設定別の選択率は「示唆」の同じ項目で確認できます。</p>');
+    const play=panel('SJ・上位ST後｜引き戻し','<p>雪原に固定され、液晶の帯は50G目に消えます。51G目に前兆が続いていれば、最大58GまでCZ告知を確認。イエスマム成功で直前のSTに復帰します。</p>',true)+
+      panel('モード別｜無限ボーナス超高確の開始',table(['モード','開始G数'],[
+        ['通常A・チャンスC','951G'],['通常B','801G'],['チャンスA','701G'],['チャンスB','501G'],['天国','101G']
+      ],true)+'<p>ここから次回ボーナスまで超高確が続きます。表の数字は当選告知のゲーム数とは異なります。</p>')+
+      panel('ボーナス・SJ終了画面',table(['画面','次回モード'],[
+        ['レンA／レンB','ボーナス後／SJ後の基本'],['レンC','通常B以上に期待'],['レン＆フカ次郎','天国期待度50%'],['シルエット','チャンスA以上濃厚'],['目を閉じたレン','天国濃厚']
+      ],true)+'<p>通常時のボーナスは報酬未獲得時のみ対象です。</p>')+
+      panel('雪原・流星への移行',table(['場面','モード示唆'],[
+        ['0〜50Gで契機なしに雪原へ','引き戻し区間を除き天国濃厚'],['50Gで雪原に移行せず','チャンス系に期待'],
+        ['50・150Gの煽りから約10G後に雪原へ','通常B・チャンスB・天国のいずれか濃厚'],
+        ['100Gで雪原に移行せず','通常BかチャンスB濃厚'],['100G〜・150G〜で流星へ','天国濃厚'],['200Gで雪原へ','チャンス系に期待']
+      ],true)+'<p>煽り中にレア役が重なると、ステージが移行しない場合があります。</p>')+
+      panel('末尾70G｜サテライトスキャン端末','<p>70G・170G・270G…でリール左を確認。前兆中は終了後に表示されます。</p>'+
+        table(['武器','示唆'],[['白 ハンドガン','基本'],['青 ライフル','通常B以上に期待'],['青 サブマシンガン','200G以内の超高確に期待'],
+        ['緑 グレネードランチャー','チャンスA以上に期待'],['緑 スナイパーライフル','通常B以上濃厚'],['緑 ピーちゃん','チャンスA以上濃厚'],
+        ['緑 ナイフ','200G以内に超高確以上濃厚'],['赤 ピーちゃん／ムラマサF9','天国濃厚']],true))+
+      panel('端末メッセージ｜報酬レベル',table(['表示の目印','示唆'],[
+        ['本日武器入荷','基本'],['在庫切れもうすぐ','Lv3以上に期待'],['在庫切れ近い','Lv3以上濃厚'],['SJ締め切り間近','Lv4以上濃厚'],['本日SJ開催','Lv5以上濃厚。エピソードボーナスにも期待']
+      ],true)+'<p>エピソードブレイクはマガジンMAXごとにエピソードボーナス約0.8%、SAO失敗者約3.2%です。</p>');
+    return render([spec,diff,signs,play],'<a href="https://chonborista.com/slot/kyoraku-slot/267264/" target="_blank" rel="noopener">ちょんぼりすた様の解析ページ（12/22確認）</a>');
   }
   function tplText(ctx){
     const S=ctx.S,g=freeGames(S);
@@ -185,7 +199,7 @@
     mergeKeys:['counts',...Object.keys(GROUPS)],sourceUrl:"https://chonborista.com/slot/kyoraku-slot/267264/",normalizeState,
     actions:{addGameLog,popGameLog},
     share:{title:TITLE+' 設定判別メモ',hashtags:"#GGO #設定判別"},
-    pages:(ctx,pageCard)=>[()=>pageCounts(ctx),()=>pageSuggest(ctx),()=>levelInfo()+pageReference(ctx),pageCard],
+    pages:(ctx,pageCard)=>[()=>pageCounts(ctx),()=>pageSuggest(ctx),()=>pageReference(),pageCard],
     template:tplText,compactTemplate:tplText,
     card:{title:TITLE,metaText:(ctx,date)=>date+'  累計通常G '+logText(ctx.S),titleFitMax:650,
       footerTags:"#GGO #設定判別",downloadName:"ggo_check.png",detailDownloadName:"ggo_check_detail.png",detail,

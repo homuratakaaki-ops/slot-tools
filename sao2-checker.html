@@ -59,7 +59,7 @@ body.minus .crow .plus:active{background:var(--danger);color:#fff}
 body.minus .crow:active{border-color:#7a3040}
 .feed{margin-top:6px;font-size:10.5px;color:var(--muted);min-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .feed b{color:var(--cyan);font-weight:700}
-nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:#120d1a;padding-bottom:env(safe-area-inset-bottom)}
+nav{flex:none;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:#120d1a;padding-bottom:env(safe-area-inset-bottom)}
 nav button{font-family:var(--body);appearance:none;background:none;border:none;color:var(--muted);font-size:11px;font-weight:700;padding:11px 0 13px;letter-spacing:.05em;border-top:2px solid transparent}
 nav button.on{color:var(--pink);border-top-color:var(--pink)}
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 24px}
@@ -130,6 +130,8 @@ textarea#tpl{width:100%;height:140px;margin-top:10px;background:#0d0a12;color:va
 </script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6389066329814944"
      crossorigin="anonymous"></script>
+<link rel="stylesheet" href="checker-reference.css?v=20261222-2">
+<style>checker-reference + .credit{display:none}</style>
 </head>
 <body>
 
@@ -150,13 +152,15 @@ textarea#tpl{width:100%;height:140px;margin-top:10px;background:#0d0a12;color:va
   <button data-p="0" class="on">初当り</button>
   <button data-p="1">優遇</button>
   <button data-p="2">示唆</button>
-  <button data-p="3">カード</button>
+  <button data-p="3">参照</button>
+  <button data-p="4">カード</button>
 </nav>
 
 <div class="toast" id="toast"></div>
 
 <script src="checker-engine.js?v=20261102-orphan"></script>
-<script src="checker-data/sao2.js?v=20261221fold"></script>
+<script src="checker-reference.js?v=20261222-2"></script>
+<script src="checker-data/sao2.js?v=20261222-ref"></script>
 <script>CheckerEngine.mount(CheckerConfigs.sao2);</script>
 </body>
 </html>

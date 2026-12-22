@@ -9,14 +9,14 @@ cases={
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--no-sandbox'])
  for name,(paths,shown,output) in cases.items():
-  for width in (320,360,390,1280):
+  for width in (320,360,390,412,1280):
    p=b.new_page(viewport={'width':width,'height':820})
    errors=[]
    p.on('pageerror',lambda e:errors.append(str(e)))
    p.set_default_timeout(2200)
    def serve(route):
     file=Path(route.request.url.split('?')[0].split('local.test/')[-1])
-    if file.is_file() and file.suffix in ['.js','.html']: route.fulfill(path=file)
+    if file.is_file() and file.suffix in ['.js','.html','.css']: route.fulfill(path=file)
     else: route.abort()
    p.route('**/*',serve)
    key=name+'-checker-v1'
@@ -29,7 +29,8 @@ with sync_playwright() as pw:
     p.locator('[data-p="1"]').first.click()
     assert p.locator('details.trio-fold').count()>0
     p.evaluate("document.querySelectorAll('details.trio-fold').forEach(d=>d.open=true)")
-   for i in (0,1,2):
+   ref=3 if name=='sao2' else 2
+   for i in range(ref):
     p.locator(f'[data-p="{i}"]').first.click()
     assert p.locator('details.trio-fold').count(),(name,i)
     assert not p.locator('details.trio-fold[open]').count()
@@ -37,7 +38,31 @@ with sync_playwright() as pw:
     assert p.locator('details.trio-fold[open]').count()==1
     p.locator('details.trio-fold > summary').first.click()
     assert not p.locator('details.trio-fold[open]').count()
+   p.locator(f'[data-p="{ref}"]').first.click()
+   root=p.locator('checker-reference')
+   assert root.locator('section').count()==4
+   for section in root.locator('section').all():
+    fold=section.locator('details').first
+    assert fold.evaluate('e=>e.open')
+    fold.locator('summary').click()
+    assert not fold.evaluate('e=>e.open')
+    fold.locator('summary').click()
+    assert fold.evaluate('e=>e.open')
+   if name=='sao2':
+    direct=root.locator('details').filter(has_text='AT直撃・確定CZ')
+    assert 'GGOモード詩乃によるAT直撃' in direct.text_content()
    if name=='tokyo-ghoul':
+    law=root.locator('details').filter(has_text='前兆発生ゲームの法則')
+    law.locator('summary').click()
+    cells=law.locator('tbody th')
+    assert cells.count()==9
+    assert cells.evaluate_all("""xs=>xs.every(x=>{
+      const r=document.createRange()
+      r.selectNodeContents(x.querySelector('span')||x)
+      return r.getClientRects().length===1 && x.scrollWidth<=x.clientWidth
+    })"""),width
+    assert p.eval_on_selector('main','e=>e.scrollWidth<=e.clientWidth')
+    assert law.evaluate('e=>e.scrollWidth<=e.clientWidth')
     p.locator('[data-p="0"]').first.click()
     p.locator('details.trio-fold > summary').filter(has_text='エンディングカード').click()
     assert p.locator('.ed-names').count()==6
@@ -65,7 +90,8 @@ with sync_playwright() as pw:
    assert p.evaluate('__checkerApp.getState().extra.future')==42
    assert p.evaluate('__checkerApp.getState().bonusCard.ren')==3
    assert p.evaluate('document.documentElement.scrollWidth')<=width
-   p.locator('[data-p="3"]').first.click()
+   p.locator(f'[data-p="{ref+1}"]').first.click()
+   assert p.locator('#cardCanvas').count()==1
    assert p.evaluate('localStorage.getItem("'+key+'-test")')==old
    assert not errors,errors
    print(name,width,'pass')
