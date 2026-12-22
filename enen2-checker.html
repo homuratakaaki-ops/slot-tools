@@ -28,7 +28,7 @@ header{flex:none;padding:10px 14px 8px;border-bottom:1px solid var(--line);backg
 .hd-actions{display:flex;gap:6px}.hd-btn{font-family:var(--body);font-size:11px;font-weight:700;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px}.hd-btn.danger{color:var(--danger)}.hd-btn.mode.on{color:#fff;background:var(--danger);border-color:var(--danger)}
 body.minus .crow .plus{border-color:#7a3040;background:rgba(255,92,92,.14);color:var(--danger)}body.minus .crow:active{border-color:#7a3040}
 .feed{margin-top:6px;font-size:10.5px;color:var(--muted);min-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feed b{color:var(--cyan);font-weight:700}
-nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:#120d1a;padding-bottom:env(safe-area-inset-bottom)}
+nav{flex:none;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:#120d1a;padding-bottom:env(safe-area-inset-bottom)}
 nav button{font-family:var(--body);appearance:none;background:none;border:none;color:var(--muted);font-size:11px;font-weight:700;padding:11px 0 13px;letter-spacing:.05em;border-top:2px solid transparent}nav button.on{color:var(--pink);border-top-color:var(--pink)}
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 24px}.sec{margin-bottom:16px}.sec-h{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;font-weight:800;color:var(--gold);letter-spacing:.1em;margin-bottom:8px}.sec-h .sub{font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0}
 .cgrid{display:grid;gap:6px}.crow{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.crow:active{border-color:var(--pink-dim)}.crow .lbl{flex:1;min-width:0}.crow .lbl .nm{font-size:12px;font-weight:700;line-height:1.25}.crow .lbl .mn{font-size:9.5px;color:var(--muted);line-height:1.3}.crow .mn.hot{color:var(--gold)}
@@ -51,6 +51,13 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
   gtag('config', 'G-QCKV9H0DT1');
 </script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6389066329814944" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="checker-reference.css?v=20261222-2">
+<link rel="stylesheet" href="checker-fold-reference.css?v=20261222">
+<style>
+checker-reference caption{padding:10px 8px;font-weight:bold}
+checker-reference .analysis-table :is(td,th){white-space:nowrap;padding-inline:1px;font-size:clamp(11px,3.45vw,14px)}
+.trio-fold>summary .sub{display:inline-block;max-width:96%}
+</style>
 </head>
 <body>
 <header>
@@ -68,11 +75,14 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 2
   <button data-p="0" class="on">初当り</button>
   <button data-p="1">罠・変換</button>
   <button data-p="2">示唆</button>
-  <button data-p="3">カード</button>
+  <button data-p="3">参照</button><button data-p="4">カード</button>
 </nav>
 <div class="toast" id="toast"></div>
 <script src="checker-engine.js?v=20261102-orphan"></script>
-<script src="checker-data/enen2.js?v=20260924"></script>
+<script src="checker-reference.js?v=20261222-2"></script>
+<script src="checker-fold-reference.js?v=20261222-2"></script>
+<script src="checker-data/enen2.js?v=20261222-ref"></script>
+<script>CheckerFoldReference(CheckerConfigs.enen2,[0,1,2]);</script>
 <script>CheckerEngine.mount(CheckerConfigs.enen2);</script>
 </body>
 </html>

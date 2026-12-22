@@ -25,7 +25,7 @@ const server=http.createServer((req,res)=>{
   }
   const file=path.resolve(root,'.'+decodeURIComponent(req.url.split('?')[0]));
   if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
-  try{res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'})[path.extname(file)]||'text/plain');res.end(fs.readFileSync(file));}
+  try{res.setHeader('Content-Type',({'.css':'text/css','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'})[path.extname(file)]||'text/plain');res.end(fs.readFileSync(file));}
   catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -60,7 +60,12 @@ async function undoRecord(){
  await click('#undoBtn');
  if(await frame('return !!d.getElementById("lampDialog");'))await click('[data-action="cancelFailure"]');
 }
-async function tab(index){await click(`#nav [data-p="${index}"]`);await pause(60);}
+async function tab(label){
+  const index=await frame('return [...d.querySelectorAll("#nav button")].find(b=>b.textContent.trim()==='+JSON.stringify(label)+')?.dataset.p;');
+  assert.ok(index!==undefined,'タブがありません '+label);
+  await click('#nav [data-p="'+index+'"]');
+  await pause(60);
+}
 async function load(id,width=390,height=740){
   await evaluate(`new Promise(resolve=>{const f=document.getElementById('frame');f.onload=()=>resolve(true);f.style.width='${width}px';f.style.height='${height}px';f.src=${JSON.stringify(origin+'/'+id+'-checker.html')};})`);
   for(let i=0;i<100;i++){
@@ -139,7 +144,7 @@ try{
   await send('Page.navigate',{url:origin+'/harness'});await pause(100);
   const toggle='[data-action="fukuMode"]';
   for(const width of [360,390,412]){
-    await evaluate(`localStorage.clear();`);await load('mhsunbreak',width,530);await tab(2);
+    await evaluate(`localStorage.clear();`);await load('mhsunbreak',width,530);await tab('BZ');
     assert.equal(await frame(`return d.querySelector('${toggle}').getAttribute('aria-checked');`),'false');
     await click('[data-action="bzPick"][data-q="t2"]');await click('[data-action="bzPickPos"][data-pos=""]');await click('[data-action="bzFailure"][data-r="miss"]');
     await click('[data-action="fukuFailure"]');
@@ -151,7 +156,7 @@ try{
     assert.equal(JSON.stringify(await state()),before);
     const box=await frame(`const e=d.querySelector('${toggle}'),r=e.getBoundingClientRect();return {height:r.height,left:r.left,right:r.right,width:w.innerWidth};`);
     assert.ok(box.height>=44&&box.left>=0&&box.right<=box.width);
-    await load('mhsunbreak',width,530);await tab(2);
+    await load('mhsunbreak',width,530);await tab('BZ');
     assert.equal(await frame(`return d.querySelector('${toggle}').getAttribute('aria-checked');`),'true');
     assert.equal(JSON.stringify(await state()),before);
     await undoRecord(); // Reload clears the recording undo stack; switch must remain selected.
@@ -159,7 +164,7 @@ try{
     await click('[data-action="fukuFailure"]');await undoRecord();
     assert.equal(JSON.stringify(await state()),before);
     assert.equal(await frame(`return d.querySelector('${toggle}').getAttribute('aria-checked');`),'true');
-    await tab(3);await click('[data-action="scenarioCard"]');await pause(120);
+    await tab('カード');await click('[data-action="scenarioCard"]');await pause(120);
     const image=await canvas('scenarioCanvas');
     assert.ok(image.opaque>0&&image.bright>0);
     assert.ok(image.text.some(t=>t.text.includes('福引を含む（仮説）')));
@@ -169,7 +174,7 @@ try{
     assert.ok(image.text.every(t=>t.left>=0&&t.right<=1080));
     saveCanvas('fuku-mode-'+width,image);
     pass('checkbox, real clicks, preserved records, reload, undo, image '+width,box);
-    await tab(2);await click(toggle);
+    await tab('BZ');await click(toggle);
     assert.equal(await frame(`return d.querySelector('${toggle}').getAttribute('aria-checked');`),'false');
     assert.equal(JSON.stringify(await state()),before);
     assert.match(await frame('return d.querySelector(".at-next").textContent;'),/2回目/);

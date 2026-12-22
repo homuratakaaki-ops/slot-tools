@@ -8,7 +8,9 @@ import {execFileSync} from 'node:child_process';
 const root=new URL('../',import.meta.url);
 const read=p=>fs.readFileSync(new URL(p,root),'utf8');
 const source=read('checker-data/mhsunbreak.js');
-const load=src=>{const box={window:{}};vm.runInNewContext(src,box);return box.window.CheckerConfigs.mhsunbreak;};
+const load=src=>{const box={window:{},customElements:{define(){}},HTMLElement:class {}};
+  for(const file of ['checker-reference.js','checker-fold-reference.js'])vm.runInNewContext(read(file),box);
+  vm.runInNewContext(src,box);return box.window.CheckerConfigs.mhsunbreak;};
 const config=load(source);
 const baseline=load(execFileSync('git',['-c','safe.directory='+decodeURIComponent(root.pathname).replace(/^\//,''),'show','b280977:checker-data/mhsunbreak.js'],{encoding:'utf8',maxBuffer:1<<26}));
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -175,7 +177,12 @@ test('保存データ・集計・テンプレ・既存カードは b280977 と�
   const card=c=>JSON.stringify(Object.fromEntries(['blocks','chart','bottom','detail'].map(k=>[k,k==='detail'&&c===config?dropKareDetail(c.card[k](ctx(clone(S)))):c.card[k](ctx(clone(S)))])));
   assert.equal(card(config),card(baseline));
   // カードタブは engine のカードの後ろに自分の節を足すだけ
-  const page=cfg=>cfg.pages(ctx(clone(S)),()=> '[CARD]')[3]();
+  const pages=cfg=>cfg.pages(ctx(clone(S)),()=> '[CARD]');
+  const labels=[...read('mhsunbreak-checker.html').matchAll(/<button data-p="\d+"[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]);
+  assert.deepEqual(labels,['入力','示唆','BZ','参照','カード']);
+  assert.equal(pages(config).length,labels.length);
+  assert.match(pages(config)[labels.indexOf('参照')](),/<checker-reference>.*実戦示唆/s);
+  const page=cfg=>pages(cfg)[cfg===baseline?pages(cfg).length-1:labels.indexOf('カード')]();
   assert.equal(page(baseline),'[CARD]');
   assert.ok(page(config).startsWith('[CARD]'));
   assert.match(page(config),/data-action="scenarioCard"/);

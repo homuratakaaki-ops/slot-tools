@@ -1,7 +1,8 @@
 // 入力・示唆の開閉状態はページ内でのみ保持。参照は共通部品に任せる。
-window.CheckerFoldReference=function(config){
+window.CheckerFoldReference=function(config,foldTabs){
   const pages=config.pages, opened=new Set();
   config.pages=(ctx,card)=>pages(ctx,card).map((render,tab)=>()=>{
+    if(foldTabs&&!foldTabs.includes(tab))return render();
     const html=render();
     if(typeof document==='undefined'||render===card||html.includes("<checker-reference>"))return html;
     const template=document.createElement('template');

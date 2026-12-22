@@ -137,7 +137,7 @@
     <div class="cgrid">${BONUS_SCREENS.map(c=>ctx.crow('zonesReg.'+c[0],c[1],'',0,n=>ctx.pct(n,regN))).join('')}</div></section>
   <section class="sec"><div class="sec-h">BIG後 ボーナス終了画面<span class="sub">計${bigN}回</span></div>
     <div class="cgrid">${BONUS_SCREENS.map(c=>ctx.crow('zonesBig.'+c[0],c[1],'',0,n=>ctx.pct(n,bigN))).join('')}</div>
-    <div class="hint">黒枠＜赤枠＜金枠の順で上位ほど高設定に期待。⚠店長カスタム搭載機（カスタム報知機能あり）。</div></section>
+    <div class="hint">⚠店長カスタム搭載機（カスタム報知機能あり）。</div></section>
   <section class="sec"><div class="sec-h">RB中のキャラ紹介シナリオ<span class="sub">計${scenarioN}回</span></div>
     <div class="cgrid">${SCENARIOS.map(c=>ctx.crow('screens.'+c[0],c[1],c[2],c[3],n=>ctx.pct(n,scenarioN))).join('')}</div>
     <div class="hint">REG中のキャラ紹介順でシナリオ判別。1〜2キャラ目の組み合わせで特定（例：シンラ→リヒト系は伝導者系）。詳細は出典参照。</div></section>
@@ -211,6 +211,32 @@
     return t;
   }
 
+  function pageReference(){
+    const {render,table,panel,pair,signTables,pct}=window.checkerRefTools();
+    const spec=panel('初当り確率・出玉率',table(['設定','ボーナス','炎炎ループ','出玉率'],[
+      [1,'1/272','1/684','97.7%'],[2,'1/269','1/662','98.8%'],[3,'1/257','1/617','101.2%'],
+      [4,'1/242','1/546','105.6%'],[5,'1/236','1/518','110.2%'],[6,'1/227','1/486','114.9%']
+    ]),true)+panel('3つの天井',table(['区間','通常','設定変更後'],[
+      ['ボーナス間','850G＋α','650G＋α'],['炎炎ループ間','2000G＋α','1500G＋α']
+    ])+'<p>伝導者の罠で5回連続して炎炎激闘に入らなければ次のボーナスがSPエピソード。ループ天井もSPエピソードで、前回の炎炎激闘終了から数えるためデータ表示とずれる場合があります。</p>');
+    const diff=panel('デフォルト終了画面の出現率',pct(['BIG後','REG後'],[[86,77],[84,74],[83,71],[76,63],[73,59],[70,55]])+
+      '<p>炎炎ボーナスとREG系で分けて比較。ホール側で終了画面をカスタムできます。</p>',true)+
+      panel('伝導者の罠中の抽選',table(['設定','十字目変換','変換時のボーナス'],[
+        [1,'約42%','約30%'],['高設定','約50%','約40%']
+      ])+'<p>左は小Vリプレイ成立時の変換率、右は変換したときの当選期待度。高設定の対象範囲は未確定です。</p>');
+    const signs=signTables([
+      ['RB中のキャラ紹介',SCENARIOS,'アイリス①〜⑤はそれぞれ同じ番号の設定を否定。'],
+      ['キャラ紹介の特殊パターン',SPECIALS],['まもるくん出現位置',MAMORU],['獲得枚数表示',OVER],['ED中のミニキャラ',ED_CHARS]
+    ])+panel('ボーナス終了画面','<p>REG後とBIG後を分けて記録します。デフォルト画面の出現率はBで確認できます。</p>');
+    const play=pair('通常モード別のボーナス天井','モード','上限',[['A','850G＋α'],['B','650G＋α'],['C','450G＋α'],['D','250G＋α'],['E','88G＋α']],
+      'モードはボーナスごとに抽選。連チャン中は最後の終了画面の黒シルエット・帽子・119に注目。',true)+
+      pair('アイキャッチ','表示','示唆',[['ロゴ','基本'],['シンラ','通常B以上濃厚'],['アーサー','通常C以上濃厚'],['マキ＆タマキ','通常D以上濃厚'],['119','通常E濃厚'],['アイリス','礼拝堂（超高確）へ移行']])+
+      pair('中華半島上陸作戦への移行','前兆の動き','示唆',[
+        ['88Gで移行なし','通常C以上濃厚'],['88Gで移行も連続演出もなし','通常D濃厚'],['250Gで移行なし','通常B以上に期待'],['350Gでフェイク移行','通常B以上濃厚'],['550Gでフェイク移行','通常B濃厚']
+      ],'十字目変換の前兆が重なった場合は判別できません。')+
+      pair('終了後の確認','場面','確認点',[['RB後','伝導者の罠終了と88G＋αのゾーン'],['炎炎激闘後','最大28Gの潜伏に注意']]);
+    return render([spec,diff,signs,play],'<a href="'+window.CheckerConfigs.enen2.sourceUrl+'" target="_blank" rel="noopener">ちょんぼりすた様（12/22確認）</a>');
+  }
   window.CheckerConfigs.enen2={
     // 実戦中のUI（タブごとのスクロール位置・説明の折りたたみ・データリセット・
     // 44pxのタップ領域・入力欄のラベル）。2026-09-24 に全機種へ展開。
@@ -234,6 +260,7 @@
       ()=>pageHatsu(ctx),
       ()=>pageTrap(ctx),
       ()=>pageShisa(ctx),
+      pageReference,
       pageCard
     ],
     template:tplText,

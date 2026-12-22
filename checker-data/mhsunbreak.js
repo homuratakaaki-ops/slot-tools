@@ -1671,6 +1671,31 @@
     {title:'CZ種別',items:detailItems(CZ_TYPE,czValues(S)),percent:true,denominator:czTotal(S)},
     ...GROUPS.map(g=>({title:g[1],items:detailItems(g[2],S[g[0]])}))
   ];}
+  function pageReference(){
+    const {render,table,panel,pair,signTables,freq}=window.checkerRefTools();
+    const spec=panel('AT初当り・出玉率',table(['設定','AT','出玉率'],[
+      [1,'1/349.9','97.5%'],[2,'1/337.0','98.8%'],[3,'1/319.8','100.8%'],
+      [4,'1/283.6','105.2%'],[5,'1/264.0','108.4%'],[6,'1/242.3','112.4%']
+    ]),true)+pair('天井と恩恵','区間','到達時の恩恵',[
+      ['AT間999G＋α','AT当選'],['CZ間333G＋α','CZ当選'],['CZ6連続失敗','7回目で成功濃厚'],['オトモ潜水艇5周期目','CZ当選']
+    ],'CZ間のG数とスルー回数はメニューで確認。設定変更で天井とAT間CZ回数はリセット。電源を入れ直しただけの場合、表示は1周期目に戻りますが、内部の周期は引き継ぎます。');
+    const diff=panel('CZ初当り',freq(['ブレイクゾーン','アイルー福引'],[
+      [111.4,2290.1],[108.8,2090.4],[105.6,1821.1],[99.3,1472.5],[97.2,1219.3],[95.8,976.4]
+    ]),true)+panel('弱レア役・強レア役からのBZ当選率',RARE_TABLE+STRONG_TABLE)+
+      panel('オトモ潜水艇の規定周期',CYCLE_TABLE+CZ_TABLE+'<p>3周期以内の合計は設定1で60.0%、設定6で80.5%。周期到達時はアイルー福引の割合にも注目。</p>')+
+      panel('猛焔一閃',MOU_TABLE+MOU_SECOND+MOU_RATE);
+    const signs=signTables(GROUPS.map(([,title,rows])=>[title,rows,{
+      'AT終了画面':'デフォルト以外の画面を掲載しています。',
+      'エンタトロフィー':'AT終了画面で確認。',
+      'エンディング中スタンプ':'レア役成立時のスタンプを確認。'
+    }[title]]));
+    const play=pair('AT終了後と潜水艇','場面','確認点',[
+      ['AT後1G目','エンタチャンスでレア役からAT復帰の可能性あり'],['その後数G','CZ前兆と高確示唆を確認。規定リプレイポイントはAT後も持ち越し'],['潜水艇通過時にガルク','3周期以内のCZ濃厚'],['設定変更後','規定リプレイ回数をランダムに加算。初回ATで盟勇クエスト当選時の約30%が傀異化']
+    ],'BZのシナリオ候補と履歴はBZタブで確認できます。',true)+
+      pair('ステージチェンジのアイキャッチ','キャラ・色','示唆',EYE.map(([,name,color,hint])=>[name+'（'+color+'）',hint]))+
+      pair('チッチェのセリフ','聞き分ける言葉','示唆',SERIF.map(([,hint,word])=>[word,hint]));
+    return render([spec,diff,signs,play],'<a href="'+window.CheckerConfigs.mhsunbreak.sourceUrl+'" target="_blank" rel="noopener">ちょんぼりすた様（12/22確認）</a>');
+  }
   window.CheckerConfigs.mhsunbreak={
     uiV2:true,nanaCollab:true,storageKey:STORAGE_KEY,defaults:DEF,mergeKeys:MERGE_KEYS,sourceUrl:SOURCE,normalizeState,totals,
     share:{title:TITLE+' 設定判別メモ',hashtags:TAGS},
@@ -1879,7 +1904,7 @@
         return `AT当選 ${v}G を削除`;
       }
     },
-    pages:(ctx,pageCard)=>{syncGames(ctx.S);const dialogs=()=>lampDialog(ctx)+replayCycleDialog(ctx);return [()=>pageInput(ctx)+dialogs(),()=>pageShisa(ctx)+dialogs(),()=>pageBZ(ctx)+dialogs(),()=>pageCard()+scenarioSection(ctx)+dialogs()];},template:tplText,compactTemplate:tplText,
+    pages:(ctx,pageCard)=>{syncGames(ctx.S);const dialogs=()=>lampDialog(ctx)+replayCycleDialog(ctx);return [()=>pageInput(ctx)+dialogs(),()=>pageShisa(ctx)+dialogs(),()=>pageBZ(ctx)+dialogs(),pageReference,()=>pageCard()+scenarioSection(ctx)+dialogs()];},template:tplText,compactTemplate:tplText,
     card:{title:TITLE,titleFitMax:680,gameLabel:'通常',footerTags:TAGS,downloadName:'mhsunbreak_check.png',detailDownloadName:'mhsunbreak_check_detail.png',detail,
       blocks:ctx=>[initialBlock(ctx.S,COUNTS[0]),['通常ゲーム数',hitSum(ctx.S)+'G'],['示唆の記録','計'+hintTotal(ctx.S)+'回'],['確定演出','計'+certCount(ctx.S)+'回']],
       chart:ctx=>({title:'示唆分布',x:150,step:160,width:80,items:[2,3,4,5,6].map(r=>({label:r===6?'6':r+'+',value:certTier(ctx.S,r)}))}),

@@ -25,7 +25,7 @@ const server=http.createServer((req,res)=>{
   }
   const file=path.resolve(root,'.'+decodeURIComponent(req.url.split('?')[0]));
   if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
-  try{res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'})[path.extname(file)]||'text/plain');res.end(fs.readFileSync(file));}
+  try{res.setHeader('Content-Type',({'.css':'text/css','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'})[path.extname(file)]||'text/plain');res.end(fs.readFileSync(file));}
   catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -60,7 +60,12 @@ async function undoRecord(){
  await click('#undoBtn');
  if(await frame('return !!d.getElementById("lampDialog");'))await click('[data-action="cancelFailure"]');
 }
-async function tab(index){await click(`#nav [data-p="${index}"]`);await pause(60);}
+async function tab(label){
+  const index=await frame('return [...d.querySelectorAll("#nav button")].find(b=>b.textContent.trim()==='+JSON.stringify(label)+')?.dataset.p;');
+  assert.ok(index!==undefined,'タブがありません '+label);
+  await click('#nav [data-p="'+index+'"]');
+  await pause(60);
+}
 async function load(id,width=390,height=740){
   await evaluate(`new Promise(resolve=>{const f=document.getElementById('frame');f.onload=()=>resolve(true);f.style.width='${width}px';f.style.height='${height}px';f.src=${JSON.stringify(origin+'/'+id+'-checker.html')};})`);
   for(let i=0;i<100;i++){
@@ -142,7 +147,7 @@ try{
   // ===== 1. 入口の並びと縦の長さ（360/390/412px）=====
   const ORDER=['BZ（ブレイクゾーン）','アイキャッチ（ステージチェンジ）','チッチェのセリフ','アイルー福引','オトモ潜水艇の横切り','そのほか'];
   for(const width of [360,390,412]){
-    await clear('mhsunbreak');await load('mhsunbreak',width,530);await tab(2);await measure('bz-nav-'+width);
+    await clear('mhsunbreak');await load('mhsunbreak',width,530);await tab('BZ');await measure('bz-nav-'+width);
     const m=await frame(`return {width:w.innerWidth,scrollHeight:d.getElementById('main').scrollHeight,
       entries:[...d.querySelectorAll('.entry-h')].map(e=>e.textContent),
       jump:[...d.querySelectorAll('.jump-btn')].map(e=>({text:e.textContent,height:+e.getBoundingClientRect().height.toFixed(1)})),
@@ -159,7 +164,7 @@ try{
   }
 
   // ===== 2. ジャンプが正しい入口に飛び、見出しが一瞬光る =====
-  await clear('mhsunbreak');await load('mhsunbreak',390,530);await tab(2);
+  await clear('mhsunbreak');await load('mhsunbreak',390,530);await tab('BZ');
   for(const [k,label,id] of [['bz','BZ','ent-bz'],['eye','アイキャッチ','ent-eye'],['serif','セリフ','ent-serif'],['fuku','福引','ent-fuku']]){
     await frame(`d.getElementById('main').scrollTop=0;`);
     await click(`[data-action="bzJump"][data-k="${k}"]`);
@@ -176,7 +181,7 @@ try{
   pass('5 jumps land on their entry and flash the heading');
 
   // ===== 3. ジャンプは取消にも保存にも触れない =====
-  await clear('mhsunbreak');await tab(2);
+  await clear('mhsunbreak');await tab('BZ');
   await click('[data-action="bzPick"][data-q="t3"]');await click('[data-action="bzFailure"][data-r="miss"]');
   const saved=await state();
   assert.equal(saved.atLog.sessions[0].events.length,2);
@@ -196,7 +201,7 @@ try{
                t6:['テオ・テスカトル','テオ・テスカトル','AT','＋G','＋G','＋G','＋G','＋G','＋G','＋G']};
   const COLOR={'QUEST青':'#83caff','QUEST黄':'#ffe881','ライゼクス':'#a9e6ad','セルレギオス':'#ffb77f',
                'オロミドロ亜種':'#ff9b9b','テオ・テスカトル':'#cbb4ff','AT':'#ffc94d','＋G':'#9a90a8'};
-  await clear('mhsunbreak');await tab(2);
+  await clear('mhsunbreak');await tab('BZ');
   for(const [id,icons] of Object.entries(ICONS)){
     await click(`[data-action="bzPick"][data-q="${id}"]`);
     const got=await frame(`return [...d.querySelectorAll('.pos-btn')].map(e=>({text:e.textContent,
@@ -215,9 +220,9 @@ try{
   pass('result-icon bands and text colours match the table colours');
 
   // ===== 5. なな様のイラスト（画像カードの選択に連動）=====
-  await clear('mhsunbreak');await tab(2);
+  await clear('mhsunbreak');await tab('BZ');
   await click('[data-action="bzPick"][data-q="t1"]');await click('[data-action="bzFailure"][data-r="miss"]');
-  await tab(3);
+  await tab('カード');
   const drawCard=async()=>{await frame(`w.__drawn={};`);await click('[data-action="scenarioCard"]');await pause(500);
     return frame(`return {drawn:(w.__drawn&&w.__drawn.scenarioCanvas)||0,texts:(w.__texts.scenarioCanvas||[]).map(t=>t.text)};`);};
   const pick=async choice=>{await click(`[data-icon-choice="${choice}"]`);await pause(300);};
