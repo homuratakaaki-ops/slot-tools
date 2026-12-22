@@ -3,7 +3,15 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const sandbox={window:{}};
+const sandbox={window:{},customElements:{define(){}},HTMLElement:class {}};
+vm.runInNewContext(read('checker-reference.js'),sandbox);
+function rows(ref,label){
+  const panel=ref.split('<summary>'+label+'</summary>')[1]?.split('</details>')[0];
+  assert.ok(panel,label);
+  return [...panel.matchAll(/<tbody>(.*?)<\/tbody>/gs)].map(t=>
+    [...t[1].matchAll(/<tr><th scope="row">(.*?)<\/th>(.*?)<\/tr>/gs)].map(r=>
+      [r[1],...[...r[2].matchAll(/<td>(.*?)<\/td>/gs)].map(x=>x[1])]));
+}
 vm.runInNewContext(read('checker-data/twin2.js'),sandbox);
 const c=sandbox.window.CheckerConfigs.twin2;
 const T=['weak','cherry','chance','kaban','solo','unknown'];
@@ -50,7 +58,9 @@ test('five observed trophies use the common counter without affecting bonus tota
 });
 test('six reference rows and 24 exact cells, ranges preserved',()=>{
   const ref=c.pages({})[2]();
-  assert.deepEqual([...ref.matchAll(/<td>([^<]+)<\/td>/g)].map(m=>m[1]),[
+  const [rates,payout]=rows(ref,'ボーナス確率・出玉率');
+  for(const table of [rates,payout])assert.deepEqual(table.map(r=>r[0]),['1','2','3','4','5','6']);
+  assert.deepEqual(rates.flatMap((r,i)=>[...r.slice(1),...payout[i].slice(1)]),[
     '1/273.1','1/448.9','1/169.8','97.9〜99.4%','1/267.5','1/436.9','1/165.9','99.0〜100.5%',
     '1/262.1','1/425.6','1/162.2','101.3〜102.8%','1/253.0','1/344.9','1/146.0','105.0〜106.6%',
     '1/248.2','1/337.8','1/143.1','107.0〜108.7%','1/243.6','1/331.0','1/140.3','109.0〜110.8%'
@@ -61,11 +71,19 @@ test('production storage key',()=>{
 });
 test('表示器上の合算は既存の合算と別の参考表・ガイドのタッチボイスはセリフで判別（12/10）',()=>{
   const ref=c.pages({})[2]();
-  const disp=[...ref.matchAll(/<td class="disp">([^<]+)<\/td>/g)].map(m=>m[1]);
+  const disp=rows(ref,'データカウンタ・マイスロの合算')[0].map(r=>r[1]);
   assert.deepEqual(disp,['1/178.1','1/174.4','1/170.9','1/155.2','1/152.7','1/150.1']);
-  assert.ok(ref.indexOf('参考：データカウンタ・マイスロ上のボーナス合算')>ref.indexOf('1/140.3'),'既存表の後ろに別枠');
+  assert.ok(ref.indexOf('データカウンタ・マイスロの合算')>ref.indexOf('1/140.3'),'既存表の後ろに別枠');
   const g=read('twin2-guide.html');
   for(const t of ['キャラを選んでいないとき（デフォルト）：ツイン2モード','キャラを選んでいないとき（デフォルト）：BREAKモード','キャラを選んだとき：ツイン2・BREAK共通のキャラ','キャラを選んだとき：BREAKモードのキャラ','「こっちおいでよ!」</td><td>偶数設定期待度UP','「ミスティック!」</td><td>ARTストック2個以上示唆','1/150.1'])assert.ok(g.includes(t),t);
   assert.match(g,/ボイス別の意味は確認できていない/,'MB中の目押しボイスは未確認のまま');
   assert.equal((g.match(/<tr><td>[^<]+<\/td><td>「/g)||[]).length,8+20+24);
+});
+
+test('MB楽曲のモード差とユーロビート版・8BIT版の区別',()=>{
+  const [,modes,both]=rows(c.pages({})[2](),'ARTストック｜ボイス・MB中の楽曲');
+  assert.deepEqual(modes[0].slice(1),['1個以上濃厚','基本']);
+  assert.deepEqual(both.map(r=>r[1]),['ストック3個以上濃厚','ストック7個以上濃厚','ストック10個以上濃厚','超MB濃厚']);
+  assert.match(both[1][0],/ユーロビート/);
+  assert.match(both[3][0],/8BIT/);
 });

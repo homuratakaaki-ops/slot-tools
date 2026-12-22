@@ -119,9 +119,10 @@
     return ctx.crow(k+'.'+id,label,'<span class="at-clue">'+clue+'</span>'+mean,hot)
       .replace('class="nm">'+label+'<','class="nm">'+marker+label+'<');
   }
+  const hintWarning=k=>(k==='bonusEnd'?'<p class="hint warn">窓辺で2人が向かい合う画面は「赤ずきんエピソード」専用（AT確定）。A〜Cには数えません。</p>':'')+
+    (k==='voice'||k==='eyecatch'?'<p class="hint warn">楓・二水・神琳・雨嘉は通常時とエンディングで奇偶の示唆が逆と掲載されています。正誤は未確認です。</p>':'');
   const hintSection=(ctx,k)=>{const g=hintGroups[k];return '<section class="sec"><div class="sec-h">'+g.label+'<span class="sub">計'+hintRows(ctx.S,k).reduce((sum,r)=>sum+r.value,0)+'回</span></div>'+
-    (k==='bonusEnd'?'<p class="hint warn">窓辺で2人が向かい合う画面は「赤ずきんエピソード」専用（AT確定）。A〜Cには数えません。</p>':'')+
-    (k==='voice'||k==='eyecatch'?'<p class="hint warn">楓・二水・神琳・雨嘉は通常時とエンディングで奇偶の示唆が逆と掲載されています。正誤は未確認です。</p>':'')+'<div class="cgrid">'+
+    hintWarning(k)+'<div class="cgrid">'+
     g.rows.map(([id,label,mean,hot])=>hintRow(ctx,k,id,label,mean,hot)).join('')+'</div>'+
     (g.note?'<div class="hint">'+g.note+'</div>':'')+'<p class="hint ban-links">出典：<a href="'+g.url+'" target="_blank" rel="noopener">'+(g.no?'開発元 開発トリビア '+g.no:'ちょんぼりすた')+'</a></p></section>';};
   const keys=Object.keys(groups);
@@ -150,7 +151,7 @@
     S.schemaVersion=Math.max(2,integer(S.schemaVersion));
     return S;
   };
-  const css='<style>.ban-actions{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}.ban-actions button,#gameLogIn+button{min-height:44px}.ban-card{width:100%;font-size:12px;border-collapse:collapse}.ban-card td,.ban-card th{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right}.ban-card td:first-child,.ban-card th:first-child{text-align:left}.ban-links a{color:var(--cyan);text-decoration:underline}.ban-g-warning:not(:empty){margin-top:6px;font-size:13px;color:#ffc94d}</style>';
+  const css='<style>checker-reference details>a{margin-inline:12px}.ban-actions{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}.ban-actions button,#gameLogIn+button{min-height:44px}.ban-card{width:100%;font-size:12px;border-collapse:collapse}.ban-card td,.ban-card th{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right}.ban-card td:first-child,.ban-card th:first-child{text-align:left}.ban-links a{color:var(--cyan);text-decoration:underline}.ban-g-warning:not(:empty){margin-top:6px;font-size:13px;color:#ffc94d}</style>';
   const section=(ctx,k)=>'<section class="sec"><div class="sec-h">'+groups[k].label+'</div><div class="cgrid">'+groups[k].rows.map(([id,name,note])=>ctx.crow(k+'.'+id,name,note,false)).join('')+'</div>'+(hints[k]?'<div class="hint">'+hints[k]+'</div>':'')+'</section>';
   function input(ctx){
     const S=ctx.S;
@@ -185,7 +186,7 @@
     ])+'<p>設定別の具体的な割合は未公表です。</p>');
     function signs(k,open=false){
       const g=hintGroups[k];
-      return panel(g.label,table(['表示・目印','示唆'],g.rows.map(([id,label,meaning])=>{
+      return panel(g.label,hintWarning(k)+table(['表示・目印','示唆'],g.rows.map(([id,label,meaning])=>{
         const look=k==='atEnd'?atLooks[id]:k==='eyecatch'?eyeLooks[id]:null;
         const clue=look?look[0]+'｜'+look[1]:k==='bonusEnd'?bonusLooks[id]:'';
         return [label+(clue?'<br>'+clue:''),meaning];
@@ -208,7 +209,8 @@
       link(trivia+'10807/','開発記事 #030 ↗')+link(trivia+'10815/','開発記事 #031 ↗'));
     const post=panel('終了後｜スルー救済・引き戻し',table(['場面','確認ポイント'],[
       ['通常ボーナス終了画面','十字キーの上下いずれかで結梨の「できた」ボイスならスルー上限濃厚。到達時の約半数で発生'],
-      ['ボーナス・AT終了後30G','ソメイヨシノへの移行抽選'],
+      ['上位AT終了後','50Gまで続行。50G以内の当選で上位ATに復帰'],
+      ['ボーナス・通常AT終了後','30G間はソメイヨシノへの移行を抽選'],
       ['ソメイヨシノ移行後','20G継続。移行した場合の引き戻し期待度は約70%']
     ],true));
     const sources=link(analysis,'ちょんぼりすた｜解析・示唆')+link(source,'一撃｜初当たり・RUSH')+

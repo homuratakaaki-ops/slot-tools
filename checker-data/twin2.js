@@ -55,7 +55,7 @@
     S.schemaVersion=Math.max(2,integer(S.schemaVersion));
     return S;
   }
-  const css='<style>.twin-table{width:100%;font-size:clamp(10px,3.2vw,12px);border-collapse:collapse}.twin-table td,.twin-table th{padding:7px 2px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.twin-table th:first-child{text-align:left}.twin-links a{color:var(--cyan);text-decoration:underline}</style>';
+  const css='<style>checker-reference details>a{margin-inline:12px}.twin-table{width:100%;font-size:clamp(10px,3.2vw,12px);border-collapse:collapse}.twin-table td,.twin-table th{padding:7px 2px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.twin-table th:first-child{text-align:left}.twin-links a{color:var(--cyan);text-decoration:underline}</style>';
   function input(ctx){
     const S=ctx.S;
     return '<section class="sec"><div class="sec-h">ボーナス<span class="sub" data-twin-total>合計 '+sum(S)+'回</span></div>'+
@@ -117,7 +117,17 @@
     const stock=panel('ARTストック｜ボイス・MB中の楽曲',
       '<p>ボーナス後のサブ液晶タッチ（キャラ未選択）</p>'+
       table(['目印','ストック示唆'],[['クルミ「何ニヤニヤ」','1個以上'],['遥「しましま」／めぐる「キタキタ」','2個以上']])+
-      '<p>ツイン2モードのMB中は、赤MBでツイン版、青MBでテスナイ版が基本。逆の組み合わせならストック5個以上濃厚です。</p>');
+      '<p>MB中の楽曲はモードによって示唆が変わります。ツイン2モードでは赤MBでツイン版、青MBでテスナイ版が基本。逆ならストック5個以上濃厚です。</p>'+
+      table(['MB中の楽曲','ツイン2','BREAK'],[
+        ['うらやま☆羨む?うらやまCP～!!','1個以上濃厚','基本'],
+        ['イイなぁ☆FEVERたいむ!!（ツイン版）<br>同曲の「2」（テスナイ版）','MB色で判別','1個以上濃厚']
+      ])+
+      table(['MB中の楽曲（両モード共通）','示唆'],[
+        ['テンまで届け☆当てたMORE!!','ストック3個以上濃厚'],
+        ['ガチ恋AGEてょ☆てんてけ天テン!!<br>ユーロビート版','ストック7個以上濃厚'],
+        ['初代ツインエンジェルのレギュラーボーナス曲','ストック10個以上濃厚'],
+        ['ガチ恋AGEてょ☆てんてけ天テン!!<br>8BIT版','超MB濃厚']
+      ]));
     const challenge=panel('チャンスとチャレンジの見分け方',
       '<p>エンジェルチャンスが66G継続すると複数ストック濃厚。次のエンジェルチャレンジではリプレイの停止形を確認します。</p>'+
       table(['停止形','移行先'],[['リプレイ揃い','継続'],['リプレイ・リプレイ・羽','ARTへ'],['リプレイ・リプレイ・ベル','通常時へ']])+
