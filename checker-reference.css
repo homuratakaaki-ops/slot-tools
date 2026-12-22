@@ -24,3 +24,15 @@ checker-reference th,checker-reference td{overflow-wrap:anywhere}
 checker-reference .dec21-table{table-layout:auto}
 checker-reference .dec21-table :is(th,td):first-child{width:auto}
 checker-reference footer a{text-decoration:underline}
+
+/* Align each reel-lock stage with its two rates, overriding the legacy edge alignment. */
+checker-reference table.dec21-table[data-blue-lock-reference]{table-layout:fixed}
+checker-reference table.dec21-table[data-blue-lock-reference] :is(th,td){text-align:center;padding-inline:6px}
+
+/* Keep the coin and ending color columns aligned even when the final note wraps. */
+checker-reference .ref-short-labels{table-layout:fixed}
+checker-reference .ref-short-labels th:first-child{width:42%}
+checker-reference .ref-short-labels td{line-break:strict;text-wrap:balance}
+@media(max-width:360px){
+  checker-reference .ref-short-labels th:first-child{width:48%}
+}

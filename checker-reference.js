@@ -2,8 +2,8 @@
 (function(){
   'use strict';
   const names=['基本スペック','設定差','設定示唆','実戦示唆'];
-  function table(columns,rows){
-    return '<table><thead><tr>'+columns.map(x=>'<th scope="col">'+x+'</th>').join('')+
+  function table(columns,rows,aligned=false){
+    return '<table'+(aligned?' class="ref-short-labels"':'')+'><thead><tr>'+columns.map(x=>'<th scope="col">'+x+'</th>').join('')+
       '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>i?'<td>'+x+'</td>':'<th scope="row">'+x+'</th>').join('')+'</tr>').join('')+'</tbody></table>';
   }
   function panel(label,body,open=false){
@@ -13,7 +13,7 @@
     return keys.map((key,i)=>{
       const group=groups[key];
       return panel(escape(group.label),table(['表示','意味・見分け方'],group.rows.map(([,label,note])=>
-        [escape(label),escape(note||'―')]))+(group.hint?'<p>'+escape(group.hint)+'</p>':''),i===0);
+        [escape(label),escape(note||'―')]),key==='coin'||key==='ed')+(group.hint?'<p>'+escape(group.hint)+'</p>':''),i===0);
     }).join('');
   }
   function render(sections,sources){
