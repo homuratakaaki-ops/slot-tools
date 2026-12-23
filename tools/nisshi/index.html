@@ -189,7 +189,15 @@ function envelopePlay(e){
   return play('kadonote',e.sessionId,{date:localDate(e.startedAt),startAt:e.startedAt,endAt:e.endedAt,...(p.mid!==undefined?{mid:p.mid}:{}),machine:e.machineLabel||p.machine||e.machineId,shop:e.storeName||'',dai:e.unitNo??null,money:{cashIn:zero(e.invest),cashOut:0,withdraw:0,deposit:zero(e.payout),unit:'枚'},cond:exch?{kind:'slot',label:'',lend:num(e.lendRate),exchPer1000:exch,exch:1000/exch}:null,expected:num(p.expectedTotal??p.expected),events:cleanEvents(p.logs),raw:clone(e)});
 }
 function emptyBatch(){return {plays:[],stores:[],labels:[],sources:[],restore:null}}
-function appendRec(batch,data,source,includeSessions=true,includeEntries=true){if(includeSessions)batch.plays.push(...(data.sessions||[]).filter(s=>s.endAt).map(s=>recPlay(s,source)));if(includeEntries)batch.plays.push(...(data.entries||[]).map(ledgerPlay));batch.stores.push(...(data.stores||[]));}
+function videoReviewIds(data){
+  return new Set((data?.sessions||[]).filter(s=>s.videoReview===true).map(s=>s.id));
+}
+function appendRec(batch,data,source,includeSessions=true,includeEntries=true){
+  const excluded=videoReviewIds(data);
+  if(includeSessions)batch.plays.push(...(data.sessions||[]).filter(s=>s.endAt&&!excluded.has(s.id)).map(s=>recPlay(s,source)));
+  if(includeEntries)batch.plays.push(...(data.entries||[]).filter(e=>!excluded.has(e.linkedSessionId)).map(ledgerPlay));
+  batch.stores.push(...(data.stores||[]));
+}
 function fileBatch(data,name,recSource=null){
   const b=emptyBatch();b.labels=[name];
   if(data?.format==='slot-tools-nisshi')throw Error('日誌の書き出しは「復元」から選んでください');
@@ -481,7 +489,24 @@ function machineKey(p){
   return prior?repName('machine',prior.from):canonical;
 }
 const displayPlay=p=>p?{...p,machine:machineKey(p),shop:repName('shop',p.shop)}:null;
-const visiblePlay=p=>!p.hidden&&p.date>=metaValue('startDate')&&!metaValue('deletedIds').includes(p.id);
+// 取り込み後にノートで切り替えた場合も日誌の本文・タグは消さない。
+let videoExcluded=new Set(),videoDirty=true;
+window.addEventListener('storage',e=>{if(!e.key||e.key==='slot-tools-rec')videoDirty=true});
+async function refreshVideoExclusions(){
+  if(!videoDirty)return;
+  const next=new Set();
+  if(rawPlays.some(p=>p.source==='rec'||p.source==='ledger'||p.mergedFrom?.length)){
+    videoDirty=false;
+    let state;
+    try{state=await RecStore.readRecState('slot-tools-rec','slot-tools-rec')}
+    catch(err){videoDirty=true;throw err}
+    const ids=videoReviewIds(state);
+    for(const id of ids)next.add('rec:'+id);
+    for(const e of state?.entries||[])if(ids.has(e.linkedSessionId))next.add('ledger:'+e.id);
+  }
+  videoExcluded=next;
+}
+const visiblePlay=p=>!videoExcluded.has(p.id)&&!p.mergedFrom?.some(id=>videoExcluded.has(id))&&!p.hidden&&p.date>=metaValue('startDate')&&!metaValue('deletedIds').includes(p.id);
 const putMeta=(data,key,value)=>{const row=data.meta.find(m=>m.key===key);if(row)row.value=value;else data.meta.push({key,value})};
 
 // Read/modify/write runs in one transaction, so a stale screen cannot overwrite another tab's fields.
@@ -506,6 +531,10 @@ async function refreshPhase2(){
     await new Promise((resolve,reject)=>{const tx=db.transaction(['meta','tagDefs'],'readwrite');for(const n of ['meta','tagDefs'])for(const r of normalized[n])tx.objectStore(n).put(r);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
   }
   data=normalized;rawPlays=data.plays;aliases=data.aliases;metaRows=data.meta;tagDefs=data.tagDefs;dayRows=data.days;stores=data.stores;imports=data.imports;
+  try{await refreshVideoExclusions()}catch(err){
+    console.warn(err);
+    notice('動画検証の区分を確認できませんでした。記録ツールの保存後に再読み込みしてください。');
+  }
   plays=rawPlays.filter(visiblePlay).map(displayPlay);
 }
 
@@ -606,7 +635,19 @@ function flushDiary(){
   const pending=[...diaryPending.values()];diaryPending.clear();
   diaryWriting=diaryWriting.catch(()=>{}).then(()=>mutate(data=>{for(const item of pending){const key=STORE_KEYS[item.kind];let row=data[item.kind].find(r=>r[key]===item.id);if(!row&&item.kind==='days'){row={date:item.id,diary:''};data.days.push(row)}if(row){row[item.field]=item.value;row.updatedAt=now()}}},false)).then(()=>{document.querySelectorAll('[data-save-status]').forEach(el=>el.textContent=diaryPending.size?'保存待ち':'保存しました')}).catch(error=>{for(const item of pending){const k=JSON.stringify([item.kind,item.id,item.field]);if(!diaryPending.has(k))diaryPending.set(k,item)}document.querySelectorAll('[data-save-status]').forEach(el=>el.textContent='保存できませんでした');saveFailure(error);throw error});return diaryWriting;
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)flushDiary().catch(()=>{})});
+document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden){flushDiary().catch(()=>{});return}
+  if(!db||!rawPlays.length||!videoDirty)return;
+  try{
+    const prev=videoExcluded;
+    await refreshVideoExclusions();
+    if(prev.size!==videoExcluded.size||[...prev].some(id=>!videoExcluded.has(id))){
+      await flushDiary();
+      plays=rawPlays.filter(visiblePlay).map(displayPlay);
+      render();
+    }
+  }catch(err){console.warn(err);notice('動画検証の区分を再確認するには再読み込みしてください。')}
+});
 window.addEventListener('beforeunload',event=>{if(diaryPending.size){flushDiary().catch(()=>{});event.preventDefault();event.returnValue=''}});
 $('app').addEventListener('input',event=>{const el=event.target;if(!el.dataset.diary)return;const item={kind:el.dataset.kind,id:el.dataset.id,field:el.dataset.diary,value:el.value};diaryPending.set(JSON.stringify([item.kind,item.id,item.field]),item);document.querySelectorAll('[data-save-status]').forEach(e=>e.textContent='保存待ち');clearTimeout(diaryTimer);diaryTimer=setTimeout(()=>flushDiary().catch(()=>{}),1000)});
 $('app').addEventListener('change',async event=>{const el=event.target;try{
