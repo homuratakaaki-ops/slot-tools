@@ -914,7 +914,8 @@ const MACHINES={
     ],
     rares:["巻物","弱チェリー","強チェリー","強ベル","チャンス目","特殊リプレイ","その他"].map((label,i)=>({key:"b4r"+i,label})),
     hits:[{label:"開眼チャレンジ",kind:"cz"},{label:"破幻チャレンジ",kind:"cz"},{label:"BT",kind:"at",askGOnEnd:false}],
-    grids:{normal:[["b:共通🔔","b:レア役","b:当選"],["b:共通🔔点滅","b:示唆","memo"]],
+    grids:{normal:[["b:共通🔔点滅","b:レア役","b:当選"],["b:共通🔔","b:示唆","memo"],
+      ["b:リプレイ","b:同色リプレイ","b:リプレイハサミ目"]],
       cz:[["b:成功","b:失敗","memo"]],at:[["b:セット継続","b:ボーナス"],["b:開始画面","b:絆高確"],["b:終了画面","b:エンディング"],["memo","b:BT終了"]]},
     zenchou:{stages:["前兆ステージ"],stageIndex:[],endLabel:"前兆終了",outGroups:[]},
     atEnd:{credit:true,groups:[],numsBefore:[{key:"endG",label:"BT終了ゲーム数"},{key:"gain",label:"獲得枚数"},{key:"sets",label:"セット数"}]},
@@ -2246,8 +2247,7 @@ function b4BellCount(events){
 }
 const b4Hints={
   "ステージ":[["甲賀卍谷","デフォルト"],["伊賀鍔隠れ","デフォルト"],["土岐峠","高確示唆"]],
-  "液晶リールの出目":[["同色リプレイ","高確B当選示唆"],["リプレイハサミ目","モードアップ＋高モード示唆"],b4BellMiss],
-  "鷹の眼":[["鷹の眼が点滅","ベルポイント獲得"],[b4Reached,"規定ベルポイント到達"]],
+  "鷹の眼":[[b4Reached,"規定ベルポイント到達"]],
   "CZ失敗時のボイス":[["万事心得ております","不明"],["毒消しをお持ちいたしましょうか","不明"],["その他","不明"]]
 };
 const b4Colors={"巻物":"#136343","弱チェリー":"#922638","チャンス目":"#683791","強チェリー":"#922638","特殊リプレイ":"#195398","強ベル":"#ffda53"};
@@ -2305,13 +2305,12 @@ function b4Button(label,mkb){
       record(category+"　"+name+"（"+hint+"）"+suffix,{extra:category,sel:{label:name}});
     };
     const stage=zenIdx()<0?"前兆ステージ":"前兆終了";
-    choose("示唆",["ステージ",stage,"液晶リールの出目","CZ失敗時のボイス","鷹の眼点滅","BET時に点灯","2連炎🔔","単炎🔔","共通🔔・点滅不明",shortcut,"自由入力"],category=>{
+    choose("示唆",["ステージ",stage,"CZ失敗時のボイス","BET時に点灯","2連炎🔔","単炎🔔","共通🔔・点滅不明",shortcut,"自由入力"],category=>{
       if(category==="2連炎🔔"||category==="単炎🔔")
         return logHint("液晶リールの出目",category,category==="2連炎🔔"?"通常🔔＋炎🔔":"炎🔔のみ");
       if(category==="共通🔔・点滅不明")return record(category,{type:"b4Bell",extra:"共通🔔",flash:null});
       if(category===stage){if(zenIdx()<0)enterZen(0);else zenchouCut();return}
-      if(category==="鷹の眼点滅")return logHint("鷹の眼",...b4Hints["鷹の眼"][0]);
-      if(category==="BET時に点灯")return logHint("鷹の眼",...b4Hints["鷹の眼"][1]);
+      if(category==="BET時に点灯")return logHint("鷹の眼",...b4Hints["鷹の眼"][0]);
       if(category===shortcut)return logHint("液晶リールの出目",...b4BellMiss);
       if(category==="自由入力"){
         note("示唆",value=>{if(value)record("示唆　"+value,{sel:{label:value}})});
@@ -2363,6 +2362,20 @@ function b4Button(label,mkb){
       }else startHit(hitDef("BT"),kind);
     }));
 
+    case "リプレイ":case "同色リプレイ":case "リプレイハサミ目":{
+      const hint={"同色リプレイ":"高確B当選示唆","リプレイハサミ目":"モードアップ＋高モード示唆"}[label];
+      const category="液晶リールの出目";
+      const btn=mkb(label,"",()=>record(category+"　"+label+(hint?"（"+hint+"）":""),{
+        type:"extra",extra:category,sel:{label}
+      }));
+      if(label==="リプレイハサミ目"){
+        btn.textContent="リプレイ";
+        btn.append(mk("span","","ハサミ目"));
+        btn.lastElementChild.style.display="block";
+        btn.setAttribute("aria-label",label);
+      }
+      return btn;
+    }
     case "示唆":return mkb(label,"",hintMenu);
     case "開始画面":case "ボーナス":case "終了画面":return mkb(label,"",()=>{
       const options={
