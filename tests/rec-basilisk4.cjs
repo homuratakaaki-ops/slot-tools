@@ -41,10 +41,32 @@ async function test(browser,width){
  assert.match((await cur()).events.at(-1).text,/なし1回・あり0回・不明1回/);
  await tap('#bUndo','#bUndo');await bell(1,0);
  assert.equal((await cur()).events.at(-1).sel.label,'単炎🔔');
- await tap('共通🔔 0回 点滅あり','示唆','鷹の眼点滅');
+ await tap('共通🔔 0回 点滅あり');
+ const names=['共通🔔 1回 点滅あり','レア役','当選','共通🔔 1回 点滅なし','示唆','メモ','リプレイ','同色リプレイ','リプレイハサミ目'];
+ const rects=[];
+ for(const name of names){
+   const btn=p.getByRole('button',{name,exact:true});
+   const box=await btn.boundingBox();
+   assert(box && box.x>=0 && box.x+box.width<=width+1);
+   rects.push(box);
+ }
+ for(let i=0;i<9;i++){
+   assert.equal(rects[i].y,rects[i-i%3].y);
+   if(i%3)assert(rects[i].x>rects[i-1].x);
+   if(i>=3)assert(rects[i].y>rects[i-3].y);
+ }
+ for(const name of names.slice(6)){
+   await tap(name);
+   const e=(await cur()).events.at(-1);
+   assert.equal(e.type,'extra');assert.equal(e.extra,'液晶リールの出目');
+   assert.equal(e.sel.label,name);assert.equal(e.lcdG,10);
+   assert((await p.innerText('#scMain')).includes(name));
+ }
+ await p.reload();await tap('#bUndo');
+ assert.equal((await cur()).events.at(-1).sel.label,'同色リプレイ');
  await bell(1,1);
- assert.equal((await cur()).events.at(-1).sel.label,'鷹の眼が点滅');
  await tap('示唆');
+ assert.equal(await p.locator('#shBody button').filter({hasText:/液晶リールの出目|鷹の眼点滅/}).count(),0);
  await p.locator('#shBody button').filter({hasText:'ベル2ハズレ目'}).click();
  assert.match((await cur()).events.at(-1).text,/ベル2.*出現頻度/);
  await tap('共通🔔 1回 点滅なし','レア役');
@@ -55,7 +77,7 @@ async function test(browser,width){
  assert.equal(new Set(roles.map(r=>r[3])).size,5);
  await tap('特殊リプレイ');
  assert.equal((await cur()).events.at(-1).role,'特殊リプレイ');
- for(const [group,option] of [['ステージ','土岐峠'],['液晶リールの出目','同色リプレイ'],['CZ失敗時のボイス','万事心得ております']]){
+ for(const [group,option] of [['ステージ','土岐峠'],['CZ失敗時のボイス','万事心得ております']]){
    await tap('示唆',group);
    await p.locator('#shBody button').filter({hasText:option}).click();
    const event=(await cur()).events.at(-1);
