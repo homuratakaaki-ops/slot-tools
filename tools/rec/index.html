@@ -308,6 +308,10 @@ textarea{min-height:80px;resize:vertical}
 #stAccountInfo{margin-top:6px}
 #stRateLine{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}
 #stCycleOptions:not(:empty){display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--label);font-size:12px}
+.video-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}
+.video-check input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:var(--accent)}
+.video-check:has(:checked){color:var(--accent)}
+#scSetup:has(#stVideo:checked) :is(#stAccount,#stAccountSummary,#stPrevious,#stRate,#startFunds,#stStockRow,#stStockHint){display:none}
 #stStartBox{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 0;z-index:2}
 #scSetup.st-editing #stStartBox{position:static}
 #scSetup #stSelected.hide{display:none}
@@ -558,6 +562,10 @@ button.sess.n-select-card[aria-pressed=true]:before{content:"✓";background:var
       <div class="recent" id="stMachines"></div>
       <input id="stMachine" placeholder="一覧にない機種は名前を入力（汎用で記録）" autocomplete="off" style="margin-top:8px">
       <div id="stSelected" class="hide"><span id="stSelectedName"></span><button id="stMachineChange">変更</button></div>
+    </div>
+    <div class="st-group">
+      <label class="video-check"><input type="checkbox" id="stVideo">動画検証</label>
+      <div class="hint">ノートに残し、収支・台数・貯玉・稼働日誌から除外します。</div>
     </div>
     <div class="st-group"><div class="st-heading">店舗・台</div>
       <div class="two">
@@ -1117,7 +1125,9 @@ function fixMoney(m){
 function exchOf(per1000){const n=Number(per1000);return (Number.isFinite(n)&&n>0)?Math.round(1000/n*100)/100:null}
 function condOk(c){return !!(c&&typeof c==="object"&&(c.kind==="slot"||c.kind==="pachinko")&&typeof c.lend==="number"&&Number.isFinite(c.lend)&&c.lend>0&&typeof c.exchPer1000==="number"&&Number.isFinite(c.exchPer1000)&&c.exchPer1000>0)}
 function condExch(c){return typeof c?.exch==="number"&&Number.isFinite(c.exch)&&c.exch>0?c.exch:exchOf(c?.exchPer1000)}
-function sessCond(s){return condOk(s?.cond)&&condExch(s.cond)!=null}
+// 旧記録は項目なし。動画も元の記録と同じ保存・取消・JSON経路を使う。
+function isVideo(s){return s?.videoReview===true}
+function sessCond(s){return !isVideo(s)&&condOk(s?.cond)&&condExch(s.cond)!=null}
 function entryUnit(e){return (e&&e.kind==="pachinko")?"玉":"枚"}
 function entryCash(e){return (e.cashOut||0)-(e.cashIn||0)}                      // 現金収支（円）
 function entryStock(e){return (e.deposit||0)-(e.withdraw||0)}                   // 貯玉増減（枚 or 玉）
@@ -1158,6 +1168,7 @@ function validSessionShape(c){
 }
 // 取り込み時の判定：中身の型まで厳しく（外から来るデータは信用しない）
 function validSession(c){
+  if(c&&Object.hasOwn(c,"videoReview")&&typeof c.videoReview!=="boolean")return false;
   if(c?.machineId==="basilisk4"&&(!Array.isArray(c.events)||!c.events.every(e=>e&&["gain","sets","endG"].every(k=>e[k]==null||(Number.isSafeInteger(e[k])&&e[k]>=0)))))return false;
   if(c?.machineId==="banchobd"&&((c.bPt!=null&&(!Number.isSafeInteger(c.bPt)||c.bPt<0))||(c.bUpper!==undefined&&typeof c.bUpper!=="boolean")))return false;
   if(c&&Object.hasOwn(c,"cond")&&!condOk(c.cond))return false;
@@ -1581,7 +1592,7 @@ function acctAutoDeposit(){
   if(definitionBlocked||storageStarting||loadBroken||staleShown||skipBootSave)return;
   let changed=false;
   for(const a of acctAccounts()){
-    if(S.cur&&acctKey(S.cur)===acctKey(a))continue;
+    if(S.cur&&!isVideo(S.cur)&&acctKey(S.cur)===acctKey(a))continue;
     for(const day of acctUncombinedDays(a)){
       const last=acctLast(a,day);
       if(jstDay(last.endAt)!==day||last.money.endMedal==null)continue;
@@ -1758,7 +1769,7 @@ el("stAccountSlot").append(acctStartButton);el("stAccountSummary").append(acctSt
 function previousStore(){
   const row=storeUseOrder().find(x=>x.last);if(!row)return null;
   const st=row.store,conds=st.conds.filter(c=>c.kind==="slot");if(!conds.length)return null;
-  const last=[...S.sessions,...(S.cur?[S.cur]:[])].filter(s=>s.storeId?s.storeId===st.id:normalizeStoreName(s.shop)===normalizeStoreName(st.name)).sort((a,b)=>(b.startAt||"").localeCompare(a.startAt||""))[0];
+  const last=[...S.sessions,...(S.cur?[S.cur]:[])].filter(s=>!isVideo(s)).filter(s=>s.storeId?s.storeId===st.id:normalizeStoreName(s.shop)===normalizeStoreName(st.name)).sort((a,b)=>(b.startAt||"").localeCompare(a.startAt||""))[0];
   return {st,conds,cond:conds.find(c=>c.id===last?.condId)||(conds.length===1?conds[0]:null)};
 }
 function renderPreviousStore(){
@@ -1777,6 +1788,7 @@ function normalizeStoreName(name){return String(name??"").normalize("NFKC").repl
 function storeUseOrder(){
   const rows=S.stores.map(store=>({store,last:null}));
   for(const session of [...S.sessions,...(S.cur?[S.cur]:[])]){
+    if(isVideo(session))continue;
     const row=session.storeId?rows.find(x=>x.store.id===session.storeId):rows.find(x=>normalizeStoreName(x.store.name)===normalizeStoreName(session.shop));
     if(row&&session.startAt&&(!row.last||session.startAt>row.last))row.last=session.startAt;
   }
@@ -3446,7 +3458,7 @@ function openExtra(x){
 /* ED counts live outside snapshots: later state undo must not undo card corrections. */
 function edCountTotal(counts){return Object.values(counts||{}).reduce((a,v)=>a+v,0)}
 function edTotals(c){
-  const sessions=c.dai?[...new Map([...S.sessions,...(S.cur?[S.cur]:[]),c].map(s=>[s.id,s])).values()].filter(s=>s.machineId===c.machineId&&s.shop===c.shop&&s.dai===c.dai&&jstDay(s.startAt)===jstDay(c.startAt)):[c];
+  const sessions=c.dai?[...new Map([...S.sessions,...(S.cur?[S.cur]:[]),c].map(s=>[s.id,s])).values()].filter(s=>isVideo(s)===isVideo(c)&&s.machineId===c.machineId&&s.shop===c.shop&&s.dai===c.dai&&jstDay(s.startAt)===jstDay(c.startAt)):[c];
   const totals={};sessions.forEach(s=>(s.edRuns||[]).forEach(r=>Object.entries(r.counts).forEach(([k,v])=>totals[k]=(totals[k]||0)+v)));return totals;
 }
 function edRunText(run,d){return "EDカード 計"+edCountTotal(run.counts)+"枚（"+d.edCards.cats.filter(o=>run.counts[o.k]).map(o=>o.l+run.counts[o.k]).join("、")+"）"}
@@ -3689,17 +3701,17 @@ el("bUtil").addEventListener("click",()=>{
 });
 function finish(){
   sheet("やめる",b=>{
-    const m=S.cur.money;
-    b.append(mk("div","lbl",sessCond(S.cur)?"終了時の手元の持ちメダル":"終了時の持ちメダル（枚・貯メダルに預けた分も含む）"));const i1=mk("input");i1.className="num";i1.setAttribute("inputmode","none");i1.value=m.endMedal!=null?m.endMedal:(m.credit!=null?m.credit:"");b.append(i1);
+    const m=S.cur.money,video=isVideo(S.cur);
+    b.append(mk("div","lbl",video?"動画検証・終了時の持ちメダル（任意）":sessCond(S.cur)?"終了時の手元の持ちメダル":"終了時の持ちメダル（枚・貯メダルに預けた分も含む）"));const i1=mk("input");i1.className="num";i1.setAttribute("inputmode","none");i1.value=m.endMedal!=null?m.endMedal:(m.credit!=null?m.credit:"");b.append(i1);
     const i2={value:"0"};
     b.append(mk("div","lbl","台の総回転数（終了時・データ画面の値）"));const i3=mk("input");i3.className="num";i3.setAttribute("inputmode","numeric");i3.value=S.cur.totalEnd!=null?S.cur.totalEnd:"";i3.placeholder=S.cur.totalStart!=null?"開始時 "+S.cur.totalStart:"";b.append(i3);
     b.append(mk("div","lbl","終わりのメモ"));const ta=mk("textarea");ta.placeholder="ヤメ";ta.value=S.cur.endNote||"";ta.style.minHeight="60px";b.append(ta);
     b.append(mk("div","hint","投資 "+yen(invested(m))+"円（"+S.cur.lend+"枚貸し）／再プレイ "+replayed(m)+"枚／残高 "+yen(balance(m))+"円／開始 持"+m.startMedal+"枚"));
     const prev=mk("div","hint","");
-    function calc(){const em=int(i1.value);if(em===null){prev.textContent="持ちメダルを入れると収支が出ます。";return}const p=profit({...S.cur,money:{...m,endMedal:em}});prev.textContent="差枚 "+sgn(p.medalDiff)+"枚 ／ 収支 "+sgn(p.yen)+"円"}
+    function calc(){if(video){prev.textContent="不明な数値は空欄で保存できます。収支には含みません。";return}const em=int(i1.value);if(em===null){prev.textContent="持ちメダルを入れると収支が出ます。";return}const p=profit({...S.cur,money:{...m,endMedal:em}});prev.textContent="差枚 "+sgn(p.medalDiff)+"枚 ／ 収支 "+sgn(p.yen)+"円"}
     i1.addEventListener("click",()=>openCalc({title:"終了時の持ちメダル",previous:int(i1.value),onOk:value=>{i1.value=value;closeCalc();calc()}}));
     i1.addEventListener("input",calc);calc();b.append(prev);
-    const go=mk("button","go","終了する");go.addEventListener("click",()=>{const em=int(i1.value);if(em===null||badNum(em)){toast("終了時の持ちメダルを整数で入れてください");return}
+    const go=mk("button","go","終了する");go.addEventListener("click",()=>{const em=int(i1.value);if((!video&&em===null)||badNum(em)){toast("終了時の持ちメダルを整数で入れてください");return}
       if(em<0){toast("持ちメダルは0以上です");return}
       {const te=int(i3.value);if(badNum(te)){toast("総回転数は整数で入れてください");return}if(te!=null&&te<0){toast("総回転数は0以上です");return}if(te!=null&&S.cur.totalStart!=null&&te<S.cur.totalStart){toast("終了時の総回転数が開始時より小さくなっています");return}}m.endMedal=em;m.endReplay=0;S.cur.totalEnd=int(i3.value);S.cur.endNote=ta.value.trim()||"ヤメ";S.cur.endAt=nowISO();stripSnaps(S.cur);S.sessions.push(S.cur);S.cur=null;save();closeSheet();showNote()});b.append(go);
   });
@@ -3748,7 +3760,7 @@ function summarizeHints(sess){
 function showHanbetsu(sess){
   const d=MACHINES[sess.machineId];if(!d?.hanbetsuScreen)return;
   if(!window.PlayStats?.tgHanbetsu){toast('集計を表示できませんでした');return}
-  const sessions=(sess.dai?[...new Map([...S.sessions,...(S.cur?[S.cur]:[]),sess].map(s=>[s.id,s])).values()].filter(s=>s.machineId===sess.machineId&&s.shop===sess.shop&&s.dai===sess.dai&&jstDay(s.startAt)===jstDay(sess.startAt)):[sess]).sort((a,b)=>new Date(a.startAt)-new Date(b.startAt));
+  const sessions=(sess.dai?[...new Map([...S.sessions,...(S.cur?[S.cur]:[]),sess].map(s=>[s.id,s])).values()].filter(s=>isVideo(s)===isVideo(sess)&&s.machineId===sess.machineId&&s.shop===sess.shop&&s.dai===sess.dai&&jstDay(s.startAt)===jstDay(sess.startAt)):[sess]).sort((a,b)=>new Date(a.startAt)-new Date(b.startAt));
   const r=PlayStats.tgHanbetsu(sessions.map(s=>({...s,summaryLines:recordSummary(s)})),d),screen=el('scHanbetsu');
   const from=!el('scNote').classList.contains('hide')?el('scNote'):el('scMain');
   const scroll=document.documentElement.scrollTop;
@@ -4263,7 +4275,7 @@ function entrySheet(entry,after,draft){
     const links=mk("div");if(!isPachi)b.append(mk("div","lbl","同じ台の実戦記録はありますか？（二重に数えないためのチェック）"),links);
     function renderLinks(){
       links.innerHTML="";
-      const candidates=S.sessions.filter(s=>sessDate(s)===dt.value&&!S.entries.some(e=>e!==entry&&e.linkedSessionId===s.id));
+      const candidates=S.sessions.filter(s=>(!isVideo(s)||s.id===entry?.linkedSessionId)&&sessDate(s)===dt.value&&!S.entries.some(e=>e!==entry&&e.linkedSessionId===s.id));
       if(!candidates.some(s=>s.id===linkedSessionId))linkedSessionId=null;
       if(!candidates.length)links.append(mk("div","hint","同じ日の実戦記録がありません"));
       const row=mk("div","opts");
@@ -4286,7 +4298,7 @@ function entrySheet(entry,after,draft){
       [e.cashIn,e.cashOut,e.withdraw,e.deposit]=nums.map(n=>n==null?0:n);e.memo=v.memo.trim();
       e.linkedSessionId=v.linkedSessionId;e.updatedAt=nowISO();
       if(!entry){
-        const cand=S.sessions.filter(s=>sessDate(s)===e.date&&!linkedEntryOf(s.id)&&machineKey(s)===machineKey(e)&&(e.storeName?(s.shop||"")===e.storeName:true));
+        const cand=S.sessions.filter(s=>!isVideo(s)&&sessDate(s)===e.date&&!linkedEntryOf(s.id)&&machineKey(s)===machineKey(e)&&(e.storeName?(s.shop||"")===e.storeName:true));
         if(!isPachi&&!e.linkedSessionId&&cand.length===1&&confirm("同じ日に「"+cand[0].machine+"（"+hm(cand[0].startAt)+"〜）」の実戦記録があります。この実戦記録と同じ台ですか？\n（はい＝紐づけて二重計上を防ぐ）"))e.linkedSessionId=cand[0].id;
         S.entries.push(e);
       }
@@ -4366,13 +4378,17 @@ function editEventIn(sess,id,after){
 /* ---------- 収支・集計 ---------- */
 function profit(s){const m=s.money;if(m.endMedal==null)return null;const st=m.startMedal||0,en=m.endMedal||0,rp=replayed(m),cash=invested(m),bought=Math.round(cash/1000*s.lend);return{cash,bought,replay:rp,lend:s.lend,medalDiff:sessCond(s)?en-st-rp:en-st-bought-rp,yen:sessCond(s)?Math.round((en-st-rp)*condExch(s.cond))-cash:Math.round((en-st-rp)*(1000/s.lend)-cash)}}
 // 集計。紐づいた実戦記録は収支・台数に数えず、簡易収支の側を使う（想定期待値は実戦記録の側だけ）
+function videoIds(){return new Set(S.sessions.filter(isVideo).map(s=>s.id))}
 function agg(list,ents){
+  const excluded=ents?.some(e=>e.linkedSessionId)?videoIds():null;
   let n=0,exp=0,act=0,nExp=0,medal=0,total=0,stockMedal=0,stockBall=0;
   list.forEach(s=>{
+    if(isVideo(s))return;
     if(!linkedEntryOf(s.id)){const p=profit(s);if(p){n++;act+=p.yen;medal+=p.medalDiff}total++}
     if(s.expected!=null||(s.follow&&s.follow.length)){nExp++;exp+=expectedTotal(s)}
   });
   (ents||[]).forEach(e=>{
+    if(excluded?.has(e.linkedSessionId))return;
     total++;n++;act+=entryYen(e);
     if(entryStockYen(e)==null){if(e.kind==="pachinko")stockBall+=entryStock(e);else stockMedal+=entryStock(e)}
   });
@@ -4460,7 +4476,7 @@ function noteDays(withCur,filtered=false){
 function today(){return ymd(nowISO())}
 function sessionText(s){
   const d=MACHINES[s.machineId]||MACHINES.generic,L=[];
-  L.push("■ "+s.machine+((s.shop||s.dai)?"　"+[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" "):""));L.push(ymd(s.startAt)+"("+wd(s.startAt)+") "+hm(s.startAt)+(s.endAt?"〜"+hm(s.endAt):"〜"));
+  L.push((isVideo(s)?"■【動画検証】":"■ ")+s.machine+((s.shop||s.dai)?"　"+[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" "):""));L.push(ymd(s.startAt)+"("+wd(s.startAt)+") "+hm(s.startAt)+(s.endAt?"〜"+hm(s.endAt):"〜"));
   const h=[d.lcdG?"開始 実"+s.startRealG+"G／液晶"+s.startLcdG+"G":"開始 "+s.startRealG+"G"];if(s.money.startMedal)h.push("持 "+s.money.startMedal+"枚");L.push(h.join(" ／ "));
   if(s.expected!=null)L.push("想定期待値 "+sgn(s.expected)+"円"+((s.follow&&s.follow.length)?"　＋フォロー "+s.follow.map(f=>sgn(f.amount)+(f.note?"（"+f.note+"）":"")).join(" ")+"　合計 "+sgn(expectedTotal(s))+"円":""));if(s.startNote)L.push(s.startNote);
   L.push("────────");
@@ -4492,7 +4508,9 @@ function renderSummary(){
   const box=mk("div","log");box.style.marginTop="12px";
   const filters=[noteMonth?monthLabel(noteMonth):null,noteMachine].filter(Boolean);
   if(filters.length)box.append(subRow("絞り込み中（"+filters.join("・")+"）"));
-  const sessions=S.sessions.filter(sessIn),entries=S.entries.filter(entIn);
+  const excluded=videoIds(),sessions=S.sessions.filter(s=>!isVideo(s)&&sessIn(s)),entries=S.entries.filter(e=>!excluded.has(e.linkedSessionId)&&entIn(e));
+  const videos=S.sessions.filter(s=>isVideo(s)&&sessIn(s)).length;
+  if(videos)box.append(subRow("動画検証 "+videos+"件は集計外"));
   const td=sessions.filter(s=>dayKey(s)===today()),te=entries.filter(e=>dayKeyE(e)===today());
   if(td.length||te.length){const t0=agg(td,te);box.append(sumRow("今日",t0));const s0=stockText(t0);if(s0)box.append(subRow("今日の"+s0))}
   const t=agg(sessions,entries);box.append(sumRow("全体",t));const s1=stockText(t);if(s1)box.append(subRow("全体の"+s1));if(t.nExp)box.append(subRow((t.gap>=0?"想定期待値より +":"想定期待値より ")+yen(t.gap)+"円"));w.append(box);
@@ -4521,7 +4539,7 @@ function entryRow(e){
   hd.append(bg);
   const name=e.machine+(e.storeName?"　"+e.storeName:"");
   hd.append(mk("span","sn",name),mk("small","sm",machineMark(e)));
-  if(e.linkedSessionId)hd.append(mk("span","sm","詳しい記録あり"));
+  if(e.linkedSessionId)hd.append(mk("span","sm",videoIds().has(e.linkedSessionId)?"動画検証・集計外":"詳しい記録あり"));
   const y=entryYen(e);const pl=mk("span","pl",sgn(y));pl.style.color=y>=0?"var(--ok)":"var(--hot)";hd.append(pl);
   if(!noteSelecting)hd.addEventListener("click",()=>entrySheet(e,renderNote));else hd.style.cursor="default";
   r.append(hd);
@@ -4678,8 +4696,8 @@ function sessionFooter(s){
 function noteCard(s){
     const selecting=noteSelecting&&noteSelectable(s);
     const p=profit(s),d=selecting?null:mk("details","sess"),sm=selecting?mk("button","sess n93sum n-select-card"):mk("summary","n93sum");
-    const pl=mk("span","pl",p?sgn(p.yen)+"円":"未確定");
-    if(p)pl.style.color=p.yen>=0?"var(--ok)":"var(--hot)";
+    const pl=mk("span","pl",isVideo(s)?"動画検証":p?sgn(p.yen)+"円":"未確定");
+    if(isVideo(s))pl.style.color="var(--accent)";else if(p)pl.style.color=p.yen>=0?"var(--ok)":"var(--hot)";
     sm.append(mk("b","",s.machine),pl,mk("small","",hm(s.startAt)+"　"+(s.shop||"店舗未入力")),mk("em","",s.dai?s.dai+"番":"台番なし"));
     const extra=[machineMark(s),entryOfSession(s)?"簡易収支あり":""].filter(Boolean).join(" ");
     if(extra)sm.append(mk("small","extra93",extra));
@@ -4693,12 +4711,27 @@ function noteCard(s){
     const view=mk("button","rhopen","履歴を大きく見る　›");
     view.onclick=()=>readHistory(s,view);
     const ops=mk("div","ops");bd.append(mk("div","rhsum",recap(s)),view,ops);
-    if(s.endAt){const one=mk("button","wide","この台をノート用に保存");one.addEventListener("click",()=>dlJson(toEnvelope(s),"kadonote-"+hm(s.startAt).replace(":","")+".json"));ops.append(one)}
+    const flag=mk("label","video-check"),check=mk("input");
+    check.type="checkbox";check.checked=isVideo(s);
+    flag.append(check,mk("span","","動画検証"));
+    bd.insertBefore(flag,view);
+    bd.insertBefore(mk("div","hint","収支・台数・貯玉・稼働日誌の集計から除外。選択保存のJSONには残ります。"),view);
+    check.onchange=()=>{
+      if(staleShown||loadBroken){check.checked=isVideo(s);return}
+      if((s.cond||entryOfSession(s))&&!confirm("関連する簡易収支や貯玉の集計も変わります。すでに確定した預入・交換は変更されません。切り替えますか？")){
+        check.checked=isVideo(s);return;
+      }
+      if(check.checked)s.videoReview=true;else delete s.videoReview;
+      save();renderNote();
+      if(!saveOK||staleShown)return;
+      toast(isVideo(s)?"動画検証に変更しました":"実戦記録に戻しました");
+    };
+    if(s.endAt&&!isVideo(s)){const one=mk("button","wide","この台をノート用に保存");one.addEventListener("click",()=>dlJson(toEnvelope(s),"kadonote-"+hm(s.startAt).replace(":","")+".json"));ops.append(one)}
     const hs=mk("button","wide",MACHINES[s.machineId]?.hanbetsuScreen?"設定判別まとめ":"設定示唆のまとめ");hs.addEventListener("click",()=>MACHINES[s.machineId]?.hanbetsuScreen?showHanbetsu(s):showHintSummary(s));ops.append(hs);
     const ed1=mk("button","wide dim","打ち始め・終了の情報を直す");ed1.addEventListener("click",()=>editInfo(s,renderNote));edit.append(ed1);
     const ed2=mk("button","wide dim","お金の履歴を直す");ed2.addEventListener("click",()=>editMoney(s,renderNote));edit.append(ed2);
     const ed3=mk("button","wide dim","記録の修正・削除");ed3.addEventListener("click",()=>editLogs(s));edit.append(ed3);
-    if(s.endAt&&(MACHINES[s.machineId]||{}).checker&&!MACHINES[s.machineId].checker.noSend){const ck=mk("button","wide","設定判別チェッカーへ送る");ck.style.color="var(--accent)";ck.addEventListener("click",()=>sendToChecker(s));ops.append(ck)}
+    if(!isVideo(s)&&s.endAt&&(MACHINES[s.machineId]||{}).checker&&!MACHINES[s.machineId].checker.noSend){const ck=mk("button","wide","設定判別チェッカーへ送る");ck.style.color="var(--accent)";ck.addEventListener("click",()=>sendToChecker(s));ops.append(ck)}
     if(MACHINES[s.machineId]?.checker?.noSend){const ck=MACHINES[s.machineId].checker,open=mk("button","wide",ck.name+"を開く");open.addEventListener("click",()=>window.open(ck.url,"_blank"));ops.append(open)}
     const del=mk("button","wide dim","この記録を削除");del.addEventListener("click",()=>{if(!confirm("削除しますか？"))return;S.entries.forEach(e=>{if(e.linkedSessionId===s.id)e.linkedSessionId=null});S.sessions=S.sessions.filter(x=>x.id!==s.id);save();renderNote()});del.classList.add("danger93");edit.append(del);
 
@@ -4757,8 +4790,8 @@ function toEnvelope(s){
   const memo=[s.machine+((s.shop||s.dai)?"　"+[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" "):"")];if(s.expected!=null)memo.push("想定期待値 "+sgn(expectedTotal(s))+"円");if(p)memo.push("差枚 "+sgn(p.medalDiff)+"枚");memo.push("開始持 "+(m.startMedal||0)+"枚／再プレイ "+replayed(m)+"枚／終了持 "+(m.endMedal||0)+"枚（回収は純増枚数）");
   return{schema:"slot-session",schemaVer:2,sessionId:s.id||uuidV4(),machineId:s.machine,payloadVer:sessCond(s)?"rec-4":"rec-3",startedAt:isoOffset(new Date(s.startAt)),endedAt:isoOffset(new Date(s.endAt||s.startAt)),invest:invested(m),payout:(m.endMedal||0)-(m.startMedal||0)-replayed(m),storeId:null,storeName:s.shop||null,unitNo:s.dai||null,lendRate:sessCond(s)?s.cond.lend:s.lend,exchangeRate:sessCond(s)?s.cond.exchPer1000:s.lend,memo:memo.join(" ／ "),estimated:false,payload:{...(sessCond(s)?{recStoreId:s.storeId,recCondId:s.condId,cond:JSON.parse(JSON.stringify(s.cond))}:{}),...(s.mid!==undefined?{mid:s.mid}:{}),machine:s.machine,machineDef:s.machineId,startRealG:s.startRealG,startLcdG:s.startLcdG,endRealG:s.realG,endLcdG:s.lcdG,startMedal:m.startMedal,replays:replayed(m),endMedal:m.endMedal,expected:s.expected??null,follow:s.follow||[],expectedTotal:expectedTotal(s),rare:s.rare||null,c3:s.c3,revive:s.revive||0,pendingReward:s.pendingReward||null,modeHints:s.modeHints||[],modeEra:s.modeEra||0,logs,...(md.exportStructured?{structVer:1,setup:JSON.parse(JSON.stringify(s.setup||{})),events:s.events.map(({snap,...e})=>JSON.parse(JSON.stringify(e)))}:{})}};
 }
-el("nExpNote").addEventListener("click",()=>{const done=S.sessions.filter(s=>s.endAt);if(!done.length){toast("終わった台がありません");return}outSheet("振り返りノート用",JSON.stringify(done.map(toEnvelope),null,2),"kado-note の「JSON取り込み」でファイルを選んでください。")});
-el("nDlNote").addEventListener("click",()=>{const done=S.sessions.filter(s=>s.endAt);if(!done.length){toast("終わった台がありません");return}dlJson(done.map(toEnvelope),"kadonote-"+ymd(nowISO()).replace(/\//g,"")+".json")});
+el("nExpNote").addEventListener("click",()=>{const done=S.sessions.filter(s=>s.endAt&&!isVideo(s));if(!done.length){toast("終わった台がありません");return}outSheet("振り返りノート用",JSON.stringify(done.map(toEnvelope),null,2),"kado-note の「JSON取り込み」でファイルを選んでください。")});
+el("nDlNote").addEventListener("click",()=>{const done=S.sessions.filter(s=>s.endAt&&!isVideo(s));if(!done.length){toast("終わった台がありません");return}dlJson(done.map(toEnvelope),"kadonote-"+ymd(nowISO()).replace(/\//g,"")+".json")});
 el("nEntryAdd").addEventListener("click",()=>entrySheet(null,renderNote));
 el("nStock").addEventListener("click",()=>showStock("note"));
 el("nImpOpen").addEventListener("click",()=>{sheet("JSONを取り込む",b=>{const ta=mk("textarea");ta.placeholder="書き出したJSONを貼る";ta.style.minHeight="160px";b.append(ta);const fi=mk("input");fi.type="file";fi.accept=".json,application/json";fi.className="hide";const fb=mk("button","sub","ファイルを選ぶ");fb.addEventListener("click",()=>fi.click());fi.addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{ta.value=r.result;doImport(ta.value)};r.readAsText(f)});const go=mk("button","go","取り込む");go.addEventListener("click",()=>doImport(ta.value));b.append(go,fb,fi);b.append(mk("div","hint","同じ記録は二重に入りません。今ある記録も消えません。"))})});
@@ -4927,7 +4960,25 @@ function vivySetupUI(active){
   if(active&&!label.dataset.original)label.dataset.original=label.textContent;
   if(active)label.textContent="データカウンタ";else if(label.dataset.original){label.textContent=label.dataset.original;delete label.dataset.original}
 }
-function showSetup(){stopNoteSelection();el("scStock").classList.add("hide");
+let beforeVideo=null;
+el("stVideo").addEventListener("change",()=>{
+  const fields=["stShop","stLend","stMedal","stStock","stExp"];
+  if(el("stVideo").checked){
+    beforeVideo={account:acctStartChoice,values:fields.map(id=>el(id).value)};
+    acctSelectStart(null);
+    el("stShop").value="";
+    el("stLend").value=S.settings.lend;
+    updateSetupRate();
+    for(const id of ["stMedal","stStock","stExp"])el(id).value="";
+  }else if(beforeVideo){
+    acctSelectStart(beforeVideo.account);
+    fields.forEach((id,i)=>el(id).value=beforeVideo.values[i]);
+    beforeVideo=null;
+    updateSetupRate();
+  }
+  setupReadout();
+});
+function showSetup(){beforeVideo=null;el("stVideo").checked=false;stopNoteSelection();el("scStock").classList.add("hide");
   vivySetupUI(false);
   setupMachineSelected(false);el("stRateFields").classList.add("hide");el("stRateChange").setAttribute("aria-expanded","false");el("startExtras").open=false;clearSetupIssue();
   acctStartWithoutStore=false;
@@ -4950,7 +5001,7 @@ const stCandidates=machineCandidates(el("stMachine"),"slot",m=>{
 });
 stCandidates.id="stCandidates";el("stMachine").after(stCandidates);
 // 台の見出し：機種名と、店名・台番号・開始時刻の2行
-function setMainHeader(s){const sd=[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" ");el("hdTitle").textContent=s.machine;el("hdSub").textContent=(sd?sd+" ・ ":"")+hm(s.startAt)+"〜";el("hdSub").classList.remove("hide")}
+function setMainHeader(s){const sd=[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" ");el("hdTitle").textContent=(isVideo(s)?"動画検証｜":"")+s.machine;el("hdSub").textContent=(sd?sd+" ・ ":"")+hm(s.startAt)+"〜";el("hdSub").classList.remove("hide")}
 function showMain(){stopNoteSelection();el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.remove("hide");el("scNote").classList.add("hide");setMainHeader(S.cur);render()}
 function showNote(){el("scStock").classList.add("hide");el("scSetup").classList.add("hide");el("scMain").classList.add("hide");el("scNote").classList.remove("hide");el("hdTitle").textContent="ノート（"+S.sessions.length+"件）";el("hdSub").classList.add("hide");renderNote()}
 function icon(name){
@@ -5006,7 +5057,8 @@ function acctRefreshStartDay(){
 }
 el("stStart").addEventListener("click",()=>{
   acctAutoDeposit();if(staleShown||loadBroken)return;
-  if(!acctStartChoice&&!acctStartWithoutStore){
+  const video=el("stVideo").checked;
+  if(!video&&!acctStartChoice&&!acctStartWithoutStore){
     const st=S.stores.find(st=>normalizeStoreName(st.name)===normalizeStoreName(el("stShop").value)&&st.conds.some(c=>c.kind==="slot"));
     if(st&&confirm("「"+st.name+"」は店舗設定に登録された店です。店舗設定の店として始めますか？")){
       acctChooseStartStore(st,()=>{const e=el("stErr");e.textContent="店舗を選びました。内容を確認して、もう一度『打ち始める』を押してください";e.classList.remove("hide")});return;
@@ -5043,7 +5095,7 @@ el("stStart").addEventListener("click",()=>{
   const setupNote=d.setup.filter(f=>f.optionLabels?.[setup[f.key]]!=="不明"&&f.key!=="c3"&&f.key!=="melon"&&setup[f.key]!=null&&(setup[f.key]!=="不明"||f.optionLabels?.[setup[f.key]]!=null)).map(f=>f.label.replace(/（.*?）/,"")+"："+(f.optionLabels?.[setup[f.key]]??setup[f.key]));
   const noteParts=setupNote.concat(el("stNote").value.trim()?[el("stNote").value.trim()]:[]);
   const resolved=masterMachine({machine:m,mid:pickedMid});
-  S.cur={id:uid(),machineId,machine:resolved?.name||m,...(resolved?{mid:resolved.mid}:{}),startAt:nowISO(),lend,setup,
+  S.cur={id:uid(),...(video?{videoReview:true}:{}),machineId,machine:resolved?.name||m,...(resolved?{mid:resolved.mid}:{}),startAt:nowISO(),lend,setup,
     startRealG:int(el("stRealG").value)||0,startLcdG:int(el("stLcdG").value)||0,
     realG:int(el("stRealG").value)||0,lcdG:int(el("stLcdG").value)||0,c3,
     shop:el("stShop").value.trim()||null,dai:el("stDai").value.trim()||null,
@@ -5055,16 +5107,16 @@ el("stStart").addEventListener("click",()=>{
   d.ext?.onStart?.(S.cur,setup);
   if(hasFailMark(S.cur))S.cur.nextMark=null;
   if(d.edCards)S.cur.edRuns=[];
-  if(acctStartChoice){Object.assign(S.cur,{storeId:acctStartChoice.storeId,condId:acctStartChoice.condId,cond:JSON.parse(JSON.stringify(acctStartChoice.cond)),lend:acctStartChoice.cond.lend,shop:acctStartChoice.shop});delete S.cur.money.stockStart}
+  if(!video&&acctStartChoice){Object.assign(S.cur,{storeId:acctStartChoice.storeId,condId:acctStartChoice.condId,cond:JSON.parse(JSON.stringify(acctStartChoice.cond)),lend:acctStartChoice.cond.lend,shop:acctStartChoice.shop});delete S.cur.money.stockStart}
   // 同店の引き継ぎは開始時点の残数。投資・再プレイ・イベントは増やさない。
-  if(S.cur.money.startMedal>0){
+  if(!video&&S.cur.money.startMedal>0){
     const sameShop=acctStartChoice|| (S.cur.shop&&S.sessions.some(last=>
-      last.endAt&&jstDay(last.endAt)===jstDay(S.cur.startAt)&&last.shop&&
+      !isVideo(last)&&last.endAt&&jstDay(last.endAt)===jstDay(S.cur.startAt)&&last.shop&&
       normalizeStoreName(last.shop)===normalizeStoreName(S.cur.shop)&&last.lend===S.cur.lend));
     if(sameShop)setCredit(S.cur.money.startMedal,S.cur.startAt);
   }
   ["stMachine","stRealG","stLcdG","stMedal","stStock","stNote","stExp","stTotal","stDai"].forEach(i=>el(i).value="");
-  if(S.cur&&S.cur.shop){S.settings.lastShop=S.cur.shop}
+  if(!video&&S.cur&&S.cur.shop){S.settings.lastShop=S.cur.shop}
   save();showMain();
 });
 
