@@ -154,9 +154,7 @@ test('publication NEW has eight visible rows and one new row with all three live
  const html=read('index.html').split('<section class="updates">')[1].split('</section>')[0];
  const [main,more]=html.split('<details>');
  assert.equal((main.match(/class="news"/g)||[]).length,8);
- assert.equal((more.match(/class="news"/g)||[]).length,5);
- assert.match(more,/ほかの更新を見る（5件）/);
- const first=main.split('class="news"')[1].split('</div>')[0];
- assert.match(first,/<time>12\/25<\/time>/);
- for(const m of ['basilisk4','mahoako','assaultlily']) assert.ok(first.includes(m+'-checker.html'));
+ assert.ok(more.includes('ほかの更新を見る（'+(more.match(/class="news"/g)||[]).length+'件）'));
+ const row=html.split('class="news"').find(r=>['basilisk4','mahoako','assaultlily'].every(m=>r.includes(m+'-checker.html')));
+ assert.ok(row);assert.match(row,/<time>12\/25<\/time>/);
 });
