@@ -78,6 +78,13 @@
     ['moyu','紫・百由','偶数設定濃厚',true],['miriam','紫・ミリアム','設定2以上濃厚',true],
     ['misuzu','紫・美鈴','設定5以上濃厚',true],['yuri','紫・結梨','設定6濃厚',true]
   ],note:'エンディング中だけ記録。レア役後にPUSHを押し、ボタンの色とキャラを確認します。'};
+  hintGroups.notice={label:'通常時のボーナス中｜告知別の示唆',url:analysis,rows:[
+    ['chanceA','チャンス告知・通過A','ヒュージ／奇数設定 期待度UP',false],
+    ['chanceB','チャンス告知・通過B','梨璃ヒュージ／偶数設定 期待度UP',false],
+    ['ramune','完全告知・虹のラムネ','AT告知時に虹色／最高設定が濃厚!?',true],
+    ['rune4','最終告知・★4つ','「V」の右下に星4つ／設定4以上濃厚',true],
+    ['rune5','最終告知・★5つ','「V」の右下に星5つ／設定5以上濃厚',true]
+  ],note:'開発元の表記は「ハッピー!?」「超ハッピー!?」。★4・★5の設定下限はちょんぼりすたの掲載内容です。青のラムネ・★なしはデフォルト。'};
   const hintKeys=Object.keys(hintGroups);
   const hintRows=(S,k)=>hintGroups[k].rows.map(([id,label,mean,hot])=>({label,mean,hot,value:n(S,k,id)}));
   const certainty=S=>hintKeys.reduce((sum,k)=>sum+hintRows(S,k).filter(r=>r.hot).reduce((a,r)=>a+r.value,0),0);
@@ -112,6 +119,10 @@
     misuzu:['黒','銀色の短髪・背中を向ける','#e6e6f3']
   };
   function hintRow(ctx,k,id,label,mean,hot){
+    if(k==='notice'){
+      const row=ctx.crow(k+'.'+id,label,mean,hot);
+      return id==='ramune'?row.replace('class="nm">'+label+'<','class="nm"><span style="color:#9fefdf">'+label+'</span><'):row;
+    }
     if(k==='bonusEnd')return ctx.crow(k+'.'+id,label,'<span class="at-clue">'+bonusLooks[id]+'</span>'+mean,hot);
     if(k!=='atEnd'&&k!=='eyecatch')return ctx.crow(k+'.'+id,label,mean,hot);
     const [color,clue,tone]=(k==='eyecatch'?eyeLooks:atLooks)[id];
@@ -129,7 +140,7 @@
   // 示唆の記録（12/11 追加）。行IDは hintGroups から取る。
   const hintIds=Object.fromEntries(hintKeys.map(k=>[k,hintGroups[k].rows.map(r=>r[0])]));
   const allKeys=keys.concat(Object.keys(hintIds));
-  const defaults={schemaVersion:2,gameLog:[],...Object.fromEntries(keys.map(k=>[k,Object.fromEntries(groups[k].rows.map(r=>[r[0],0]))])),...Object.fromEntries(Object.entries(hintIds).map(([k,ids])=>[k,Object.fromEntries(ids.map(id=>[id,0]))])),img:null,iconChoice:null};
+  const defaults={schemaVersion:3,gameLog:[],...Object.fromEntries(keys.map(k=>[k,Object.fromEntries(groups[k].rows.map(r=>[r[0],0]))])),...Object.fromEntries(Object.entries(hintIds).map(([k,ids])=>[k,Object.fromEntries(ids.map(id=>[id,0]))])),img:null,iconChoice:null};
   const integer=v=>Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):0;
   const n=(S,k,id)=>integer(S[k]?.[id]);
   const log=S=>Array.isArray(S.gameLog)?S.gameLog:[];
@@ -148,7 +159,7 @@
       S[k]=given&&typeof given==='object'&&!Array.isArray(given)?{...given}:{};
       for(const id of hintIds[k]||groups[k].rows.map(r=>r[0]))S[k][id]=integer(S[k][id]);
     }
-    S.schemaVersion=Math.max(2,integer(S.schemaVersion));
+    S.schemaVersion=Math.max(3,integer(S.schemaVersion));
     return S;
   };
   const css='<style>checker-reference details>a{margin-inline:12px}.ban-actions{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}.ban-actions button,#gameLogIn+button{min-height:44px}.ban-card{width:100%;font-size:12px;border-collapse:collapse}.ban-card td,.ban-card th{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right}.ban-card td:first-child,.ban-card th:first-child{text-align:left}.ban-links a{color:var(--cyan);text-decoration:underline}.ban-g-warning:not(:empty){margin-top:6px;font-size:13px;color:#ffc94d}</style>';
@@ -163,7 +174,7 @@
   }
   function suggest(ctx){
     return css+'<section class="sec"><div class="sec-h">確定演出<span class="sub" data-al-certain>計 '+certainty(ctx.S)+'回</span></div>'+
-      '<div class="hint">示唆が出たら該当する行を1回押します。AT終了画面パターン7〜10、獲得枚数のover表示、黒・虹のチケット、銅以上のトロフィー、紫のEDボイスを確定演出の回数に入れます。「!?」「！？」の付いた示唆は開発元の表記のままです。</div></section>'+
+      '<div class="hint">示唆が出たら該当する行を1回押します。AT終了画面パターン7〜10、獲得枚数のover表示、黒・虹のチケット、銅以上のトロフィー、紫のEDボイス、完全告知の虹ラムネ、最終告知の★4・★5を確定演出の回数に入れます。「!?」「！？」の付いた示唆は開発元の表記のままです。</div></section>'+
       hintKeys.map(k=>hintSection(ctx,k)).join('');
   }
   function refs(){
@@ -183,7 +194,7 @@
       ['規定G数に到達','ATが選ばれる割合'],['ボーナスをスルー','救済への到達'],
       ['レア役成立','天上ノ庭への移行・AT直撃'],['AT終了後','リフレインモードへの移行'],
       ['ソメイヨシノ滞在中','引き戻し']
-    ])+'<p>設定別の具体的な割合は未公表です。</p>');
+    ])+'<p>設定別の具体的な割合は未公表です。リフレインの非滞在が確定するのは通常時の初当りがボーナス（赤7）だったときだけで、滞在中はボーナス当選まで約50%でループします。</p>');
     function signs(k,open=false){
       const g=hintGroups[k];
       return panel(g.label,hintWarning(k)+table(['表示・目印','示唆'],g.rows.map(([id,label,meaning])=>{
@@ -213,10 +224,19 @@
       ['ボーナス・通常AT終了後','30G間はソメイヨシノへの移行を抽選'],
       ['ソメイヨシノ移行後','20G継続。移行した場合の引き戻し期待度は約70%']
     ],true));
+    const huge=panel('ヒュージバトルの見方（設定示唆ではありません）',
+      table(['報酬マス','勝利回数'],[['青','1回以上濃厚'],['緑','2回以上濃厚'],['赤','3回以上濃厚']])+
+      table(['1G目のキャラ','示唆'],[
+        ['楓・神琳・雨嘉','勝率50%以上（雨嘉は勝てば100枚以上濃厚）'],
+        ['鶴紗','勝率80%以上'],['梅','勝率90%以上'],
+        ['二水','勝利濃厚（報酬100枚未満なら、あと5回以上勝利濃厚）'],
+        ['ミリアム','あと2回以上'],['結梨','あと3回以上（1セット目なら9回勝利濃厚）'],
+        ['前回と同じキャラ','継続濃厚']
+      ],true)+table(['勝利時｜戦目','ラストバレットジャッジメント獲得率'],[['3・6戦目','50.0%'],['9戦目','100%'],['ほか','6.3%']]));
     const sources=link(analysis,'ちょんぼりすた｜解析・示唆')+link(source,'一撃｜初当たり・RUSH')+
-      link(media,'Re.design｜スペック')+link('https://spiky-crossalpha-trivia.jp/category/l-assaultlily/','開発記事一覧｜#027・#028ほか');
-    return css+render([spec+ceiling,rates+trends,signs('atEnd',true)+signs('trophy')+signs('over')+signs('bonusEnd')+signs('voice'),
-      ticket+signs('eyecatch')+points+garden+post],sources);
+      link(media,'Re.design｜スペック')+link('https://spiky-crossalpha-trivia.jp/category/l-assaultlily/','開発記事一覧｜#027・#028・#045〜047・#057〜059ほか');
+    return css+render([spec+ceiling,rates+trends,signs('atEnd',true)+signs('trophy')+signs('over')+signs('bonusEnd')+signs('voice')+signs('notice'),
+      ticket+signs('eyecatch')+points+garden+post+huge],sources);
   }
   function template(ctx){
     const S=ctx.S;
@@ -262,6 +282,7 @@
 })();
 
 (function(config){
+  if(!config)return;
   const pages=config.pages, opened=new Set();
   config.pages=(ctx,card)=>pages(ctx,card).map((render,tab)=>()=>{
     const html=render();
@@ -296,4 +317,4 @@
       });
     },true);
   }
-})(window.CheckerConfigs.assaultlily);
+})(typeof window==='undefined'?null:window.CheckerConfigs.assaultlily);

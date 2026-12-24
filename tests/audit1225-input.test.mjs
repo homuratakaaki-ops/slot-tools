@@ -2,12 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {execFileSync} from 'node:child_process';
+const base='4fb78965b192ffc056bcffcb07fe27a215e5bbf3';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const clone=v=>JSON.parse(JSON.stringify(v));
 function machine(name,updated=true){
  const box={window:{},console,customElements:{define(){}},HTMLElement:class{}};
  vm.createContext(box);
- for(const p of ['checker-reference.js','checker-bayes.js','checker-engine.js','checker-data/'+name+(updated?'-audit1225-test':'')+'.js'])vm.runInContext(read(p),box);
+ for(const p of ['checker-reference.js','checker-bayes.js','checker-engine.js'])vm.runInContext(read(p),box);
+ const p='checker-data/'+name+'.js';
+ vm.runInContext(updated?read(p):execFileSync('git',['show',base+':'+p],{encoding:'utf8'}),box);
  const config=Object.values(box.window.CheckerConfigs)[0], map=new Map(),env={document:{getElementById:()=>null},localStorage:{getItem:key=>map.get(key)??null,setItem:(key,val)=>map.set(key,val)}};
  const app=box.window.CheckerEngine.createApp(config,env);
  return {config,app,map,engine:box.window.CheckerEngine,env};
@@ -104,28 +108,55 @@ test('Assault Lily: only the three approved new rows count as certainty; other c
  const ref=page(m,s,2);
  for(const t of ['ヒュージバトルの見方（設定示唆ではありません）','報酬100枚未満なら、あと5回以上勝利濃厚','1セット目なら9回勝利濃厚','50.0%','100%','6.3%','通常時の初当りがボーナス（赤7）だったときだけ','ハッピー!?','超ハッピー!?'])assert.ok(ref.includes(t),t);
 });
-test('separate keys, synthetic nonzero production bytes unchanged, old keys survive reload, detail card ≤40 rows',()=>{
+test('production keys preserved, synthetic old data and unknown fields survive; preview keys unchanged, detail card ≤40 rows',()=>{
  for(const name of ['basilisk4','mahoako','assaultlily']){
-   const old=machine(name,false),m=machine(name),oldkey=old.config.storageKey,key=m.config.storageKey;
-   assert.notEqual(key,oldkey);assert.ok(key.endsWith('-test'));
-   const raw=JSON.stringify({...clone(old.config.defaults),future:'keep',...(name==='basilisk4'?{nanaEnd:{pair:2}}:name==='mahoako'?{counts:{atOther:3}}:{trophy:{gold:2}})});
-   m.map.set(oldkey,raw);
-   const fresh=m.engine.createApp(m.config,m.env);assert.notEqual(fresh.getState().future,'keep');
-   const simulated=state(m,JSON.parse(raw));fresh.setState(simulated);
-   const reloaded=m.engine.createApp(m.config,m.env);assert.equal(reloaded.getState().future,'keep');
-   assert.equal(m.map.get(oldkey),raw);
+   const old=machine(name,false),m=machine(name),key=m.config.storageKey,previewKey=key+'-audit1225-test';
+   assert.equal(key,old.config.storageKey);assert.equal(key,name+'-checker-v1');
+   const patch=name==='basilisk4'?{nanaEnd:{pair:2,future:'keep'}}:name==='mahoako'?{counts:{atOther:3,future:'keep'}}:{trophy:{gold:2,future:'keep'}};
+   const raw=JSON.stringify({...clone(old.config.defaults),future:'keep',...patch}),preview=JSON.stringify({future:'preview',sample:41});
+   m.map.set(key,raw);m.map.set(previewKey,preview);
+   const fresh=m.engine.createApp(m.config,m.env);
+   const s=fresh.getState();assert.equal(s.future,'keep');
+   const group=Object.keys(patch)[0];assert.deepEqual(clone(s[group]),{...clone(m.config.defaults[group]),...patch[group]});
+   assert.equal(m.map.get(key),raw);assert.equal(m.map.get(previewKey),preview);
+   fresh.setState(s);
+   const saved=m.map.get(key),reloaded=m.engine.createApp(m.config,m.env);assert.deepEqual(clone(reloaded.getState()),clone(s));
+   assert.equal(m.map.get(key),saved);
    const full=state(m);
    for(const k of m.config.mergeKeys){if(full[k]&&typeof full[k]==='object')for(const v of Object.keys(full[k]))if(typeof full[k][v]==='number')full[k][v]=3;}
    if(name==='basilisk4')full.goldResult={noReturn:1,returned:1};
    if(name==='mahoako')full.atRoute={direct:1,viaCz:1};
    reloaded.setState(full);assert.ok(reloaded._detailRows().length<=40,name);
-   assert.equal(m.map.get(oldkey),raw);
+   assert.equal(m.map.get(previewKey),preview);
    for(const kind of ['checker','guide']){
-    const html=read(name+'-audit1225-test-'+kind+'.html');
-    assert.match(html,/<meta name="robots" content="noindex,nofollow">/);
-    assert.ok(html.includes(name+'-audit1225-test-'+kind+'.html'));
-    assert.ok(!html.includes('href="'+name+'-'+(kind==='checker'?'guide':'checker')+'.html"'));
+    const file=name+'-'+kind+'.html',html=read(file);
+    assert.doesNotMatch(html,/noindex|確認版|audit1225-test/);
+    assert.ok(html.includes('https://slot-tools.jp/'+file));
+    assert.ok(html.includes(name+'-'+(kind==='checker'?'guide':'checker')+'.html'));
+    assert.ok(!fs.existsSync(new URL('../'+name+'-audit1225-test-'+kind+'.html',import.meta.url)));
    }
+   assert.ok(!fs.existsSync(new URL('../checker-data/'+name+'-audit1225-test.js',import.meta.url)));
+   assert.match(read(name+'-checker.html'),new RegExp('checker-data/'+name+'[.]js[?]v=20261225-audit-final'));
    for(const f of ['index.html','checkers.html','sitemap.xml'])assert.ok(!read(f).includes(name+'-audit1225-test'),f);
  }
+});
+test('B4 minor display changes preserve original template when no extra records',()=>{
+ const m=machine('basilisk4'),old=machine('basilisk4',false);
+ assert.match(page(m,state(m),1),/鷹（赤）/);
+ assert.doesNotMatch(page(m,state(m),1),/鷹（赤枠）（赤）/);
+ assert.equal(tpl(m,state(m)),tpl(old,state(old)));
+ const s=state(m,{over:{o456:1}});
+ assert.match(tpl(m,s),/弦之介[.]朧▶︎ 0回\n\n■獲得枚数表示/);
+ const p=state(m,{plate:{copper:1},over:{o456:1}});
+ assert.match(tpl(m,p),/ユニバプレート[^\n]+\n■獲得枚数表示/);
+});
+test('publication NEW has eight visible rows and one new row with all three live links',()=>{
+ const html=read('index.html').split('<section class="updates">')[1].split('</section>')[0];
+ const [main,more]=html.split('<details>');
+ assert.equal((main.match(/class="news"/g)||[]).length,8);
+ assert.equal((more.match(/class="news"/g)||[]).length,5);
+ assert.match(more,/ほかの更新を見る（5件）/);
+ const first=main.split('class="news"')[1].split('</div>')[0];
+ assert.match(first,/<time>12\/25<\/time>/);
+ for(const m of ['basilisk4','mahoako','assaultlily']) assert.ok(first.includes(m+'-checker.html'));
 });

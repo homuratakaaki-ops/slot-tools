@@ -170,13 +170,18 @@
     "hint": "BT終了時に出現したプレートを記録します。シリーズ前作の示唆は流用しません。"
   }
 };
+  groups.over={label:'獲得枚数表示',rows:[
+    ['o456','456枚突破！','設定4以上濃厚',4],
+    ['o666','666枚突破！','設定6濃厚',6]
+  ],hint:'画面中央の「○○枚突破！」だけを記録します。獲得枚数や上乗せが同じ数字だっただけでは押しません。'};
   const inputKeys=[
   "cz",
   "bt",
   "other"
 ];
   const hintKeys=[
-  "plate"
+  "plate",
+  "over"
 ];
   const totalDefs=[
   [
@@ -222,7 +227,7 @@
   const creditExtra="";
 
   const keys=Object.keys(groups);
-  const defaults={gameLog:[],normalPlays:null,...Object.fromEntries(keys.map(k=>[k,Object.fromEntries(groups[k].rows.map(r=>[r[0],0]))])),img:null,iconChoice:null};
+  const defaults={schemaVersion:2,goldResult:{noReturn:0,returned:0},gameLog:[],normalPlays:null,...Object.fromEntries(keys.map(k=>[k,Object.fromEntries(groups[k].rows.map(r=>[r[0],0]))])),img:null,iconChoice:null};
   defaults.cz.hagenSuccess=0;
   const integer=v=>Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):0;
   const n=(S,k,id)=>integer(S[k]?.[id]);
@@ -240,7 +245,12 @@
   const readPath=(S,p)=>{const [k,id]=p.split('.');return n(S,k,id);};
   const totals=S=>totalDefs.map(([label,paths])=>({label,value:paths.reduce((sum,p)=>sum+readPath(S,p),0)}));
   const chartValue=(S,path)=>path.startsWith('@')?totals(S)[Number(path.slice(1))].value:path.split('+').reduce((sum,p)=>sum+readPath(S,p),0);
-  const strongRank=S=>Math.max(0,...hintKeys.flatMap(k=>groups[k].rows.filter(r=>r[3]>0&&n(S,k,r[0])>0).map(r=>r[3])));
+  const goldResult=S=>{
+    const pair=n(S,'nanaEnd','pair'),noReturn=n(S,'goldResult','noReturn'),returned=n(S,'goldResult','returned');
+    const valid=Number.isSafeInteger(noReturn+returned)&&noReturn+returned<=pair;
+    return {pair,noReturn,returned,valid,unknown:valid?pair-noReturn-returned:null};
+  };
+  const strongRank=S=>Math.max(goldResult(S).valid&&goldResult(S).noReturn>0?4:0,...hintKeys.flatMap(k=>groups[k].rows.filter(r=>r[3]>0&&n(S,k,r[0])>0).map(r=>r[3])));
   const best=S=>{const rank=strongRank(S);return rank?'設定'+rank+(rank===6?'':'以上')+'濃厚':'まだ記録なし';};
   const normalizeState=S=>{
     S.normalPlays=normalPlays(S);
@@ -251,10 +261,13 @@
       for(const [id] of groups[k].rows)S[k][id]=integer(S[k][id]);
     }
     S.cz.hagenSuccess=integer(S.cz.hagenSuccess);
+    S.schemaVersion=Math.max(2,integer(S.schemaVersion));
+    S.goldResult={...(S.goldResult&&typeof S.goldResult==='object'&&!Array.isArray(S.goldResult)?S.goldResult:{})};
+    for(const k of ['noReturn','returned'])S.goldResult[k]=integer(S.goldResult[k]);
     return S;
   };
   const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const links=()=>[['ちょんぼりすた（12/18解析）',source],...extraSources].map(([label,url])=>'<a href="'+html(url)+'" target="_blank" rel="noopener">'+html(label)+'</a>').join('・');
+  const links=()=>[['ちょんぼりすた（12/25解析）',source],...extraSources].map(([label,url])=>'<a href="'+html(url)+'" target="_blank" rel="noopener">'+html(label)+'</a>').join('・');
   const css='<style>.dec21-actions{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}.dec21-actions button,#gameLogIn+button{min-height:44px}.dec21-table{width:100%;font-size:12px;border-collapse:collapse;table-layout:fixed}.dec21-table td,.dec21-table th{padding:8px 2px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}.dec21-table td:first-child,.dec21-table th:first-child{text-align:left;width:40px}.dec21-links a{color:var(--cyan);text-decoration:underline}.dec21-warning:not(:empty){margin-top:6px;font-size:13px;color:#ffc94d}.dec21-summary{font-size:14px;line-height:1.8}.dec21-best{font-size:18px;color:var(--gold);font-weight:700}.dec21 .crow .nm{font-size:16px}.dec21 .crow .mn{font-size:13px}.dec21 .crow .plus{min-width:44px;min-height:44px}.dec21 .inrow{flex-wrap:wrap}.dec21 .inrow input{width:100px}.dec21 .sub{overflow-wrap:anywhere}</style>';
   const hagenResult=S=>'突入 '+n(S,'cz','hagen')+'回 ／ 成功 '+n(S,'cz','hagenSuccess')+'回';
   const hagenCss='<style>.hagen-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:10px}.hagen-label{font-size:14px}.hagen-inline-counts{display:block;margin-top:3px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--gold);overflow-wrap:anywhere}.hagen-row .hd-btn{min-width:0;min-height:44px;padding:3px;font-size:12px;color:var(--txt)}.hagen-row .hagen-entry{color:var(--pink);border-color:var(--pink-dim)}.hagen-readout{padding:7px 9px;border:1px solid var(--line);border-radius:10px;font-size:14px}.hagen-readout small{font-size:12px;color:var(--muted);display:block;margin-top:3px}</style>';
@@ -297,7 +310,7 @@
   }
   function suggest(ctx){
     const S=ctx.S;
-    return css+'<section class="sec"><div class="sec-h">記録した確定演出</div><div class="dec21-best" data-strongest>'+html(best(S))+'</div><p class="hint">出現した示唆のうち、最も高い設定下限（濃厚）を表示します。画面と枠色は出た場面を確認してそれぞれ記録してください。</p></section>'+
+    return css+'<section class="sec"><div class="sec-h">記録した確定演出</div><div class="dec21-best" data-strongest>'+html(best(S))+'</div><p class="hint">出現した示唆のうち、最も高い設定下限（濃厚）を表示します。画面と枠色を確認して該当する行に記録してください。金枠は復帰なしまで確認できた回だけが設定4以上濃厚です。</p></section>'+
       hintKeys.map(k=>section(ctx,k)).join('')+'<p class="hint dec21-links">出典：'+links()+'</p>';
   }
   function refs(){
@@ -346,13 +359,15 @@
       <p><b>金プレートと金枠の終了画面は別。</b> 枠色にこの表は使えません。</p></details>
       <details><summary>終了画面・CZ失敗ボイス</summary>
       <table>
-      <tr><th>枠色</th><th>BT終了画面</th></tr>
-      <tr><td>白</td><td>駿府城</td></tr>
-      <tr><td>青</td><td>朧</td></tr>
-      <tr><td>緑</td><td>弦之介</td></tr>
-      <tr><td>赤</td><td>鷹</td></tr>
-      <tr><td>金</td><td>弦之介＆朧</td></tr></table>
-      <p>CZ失敗の次ゲームで水晶が光ったら、タッチまたはCHANCEボタンでボイス確認。終了画面・ボイスとも設定別の意味は調査中。</p></details></section>
+      <tr><th>枠色</th><th>BT終了画面</th><th>示唆</th></tr>
+      <tr><td>白</td><td>駿府城</td><td>デフォルト</td></tr>
+      <tr><td>青</td><td>朧</td><td>偶数設定 期待度UP</td></tr>
+      <tr><td>緑</td><td>弦之介</td><td>設定3・5・6 期待度UP</td></tr>
+      <tr><td>赤</td><td>鷹</td><td>高設定 期待度UP</td></tr>
+      <tr><td>金</td><td>弦之介＆朧</td><td>BT復帰なしなら設定4以上濃厚</td></tr></table>
+      <p>緑は設定2・4の否定ではありません。赤は設定3でも出現例があり、下限には使いません。金枠は金プレートとは別です。復活も32G以内の当選による引き戻しもないことを確認します。前兆・CZが32Gをまたいだときは結果まで確認し、途中やめは未確認。</p>
+      <p>CZ失敗の次ゲームで水晶が光ったら、タッチまたはCHANCEボタンでボイス確認。CZ失敗ボイスの設定別の意味は調査中。</p></details>
+      <details><summary>獲得枚数表示</summary><table><tr><th>表示</th><th>示唆</th></tr><tr><td>456枚突破！</td><td>設定4以上濃厚</td></tr><tr><td>666枚突破！</td><td>設定6濃厚</td></tr></table><p>画面中央の「○○枚突破！」だけを記録します。獲得枚数や上乗せが同じ数字だっただけでは押しません。</p></details></section>
       <section id="b4-ref-D">
       <h2>D　実戦示唆</h2>
       <details open><summary>破幻ラインと天井の違い</summary>
@@ -374,9 +389,17 @@
       <tr><th>契機・演出</th><th>示唆</th></tr>
       <tr><td>BTが1セットで終了</td><td>50%で開眼モードE</td></tr>
       <tr><td>液晶の同色リプレイ</td><td>高確B当選を示唆</td></tr>
-      <tr><td>土岐峠</td><td>高確Aを示唆。前兆でも移行</td></tr></table>
-      <p>開眼モードは高確Bの抽選に関係。単発だけで次のCZ当選は確定しません。<br><a target="_blank" rel="noopener" href="basilisk4-kaigan-mode.html">実戦考察｜同色リプレイと開眼モードE ↗</a></p></details></section>
-      <footer>解析情報・出典（2026年12月22日確認）
+      <tr><td>土岐峠</td><td>高確（A・B）を示唆。前兆でも移行</td></tr></table>
+      <p>開眼モードは高確Bの抽選に関係。単発だけで次のCZ当選は確定しません。<br><a target="_blank" rel="noopener" href="basilisk4-kaigan-mode.html">実戦考察｜同色リプレイと開眼モードE ↗</a></p></details>
+      <details><summary>状況別ステージ</summary><table class="audit-stage"><tr><th>ステージ</th><th>通常時</th><th>BT終了時</th><th>CZ終了時</th></tr>
+      <tr><td>甲賀卍谷</td><td>基本</td><td>基本</td><td>基本</td></tr>
+      <tr><td>伊賀鍔隠れ</td><td>基本</td><td>破幻ライン到達濃厚</td><td>基本</td></tr>
+      <tr><td>土岐峠</td><td>高確（A・B）か前兆の示唆</td><td>高確A以上濃厚</td><td>高確A以上濃厚</td></tr>
+      <tr><td>弾正屋敷</td><td>前兆示唆</td><td>記載なし</td><td>BT前兆濃厚</td></tr>
+      <tr><td>弾正屋敷（赤月）・駿府城</td><td>前兆示唆</td><td>記載なし</td><td>記載なし</td></tr></table>
+      <p>高確A以上か前兆：木彫りのフクロウ／青文字セリフ（ともにハズレ・通常リプレイ・共通ベル時）、将監の釣りでハズレ。</p>
+      <p>高確Bか前兆：予告音だけで何もなし、木彫り第3停止のカエルでハズレ、夜叉丸と蛍火の土産なしでハズレ。前兆中の場合もあるため、高確とは確定しません。詳しくは出典へ。</p></details></section>
+      <footer>解析情報・出典（2026年12月25日確認）
         <a href="${source}" target="_blank" rel="noopener">ちょんぼりすた｜スペック・設定差・示唆</a>
         <a href="https://nana-press.com/kaiseki/machine/1267/41636/" target="_blank" rel="noopener">ななプレス｜ベルポイントと鷹の眼</a>
         <a href="${extraSources[1][1]}" target="_blank" rel="noopener">DMMぱちタウン｜CZ合算・高確A</a>
@@ -437,13 +460,51 @@
   const roles=[['chance','チャンスベル'],['scroll','巻物'],['weak','弱チェリー'],['strong','強チェリー'],['bell','強ベル']];
   const cz=[['normalScroll','通常・巻物'],['normalBell','通常・強ベル'],['aScroll','高確A・巻物'],['aBell','高確A・強ベル'],['bBoth','高確B・巻物／強ベル']];
   const bt=[['normalWeak','通常・弱レア'],['normalStrong','通常・強レア'],['highWeak','高確・弱レア'],['highStrong','高確・強レア']];
-  const end=[['castle','駿府城'],['oboro','朧'],['gennosuke','弦之介'],['hawk','鷹（赤枠）'],['pair','弦之介・朧']];
+  const end=[['castle','駿府城','白','デフォルト','#f1f3fa'],['oboro','朧','青','偶数設定 期待度UP','#99c8ff'],['gennosuke','弦之介','緑','設定3・5・6 期待度UP','#86f7ae'],['hawk','鷹（赤枠）','赤','高設定 期待度UP','#ff929c'],['pair','弦之介・朧','金','BT復帰なしなら設定4以上濃厚','#ffdc6d']];
+  const goldInstruction='復活も、32G以内の当選による引き戻しも無かったと確認できたら「復帰なし」。途中でやめたときは未確認のままにします。金プレートとは別です。';
+  const goldWarning=ctx=>{const x=goldResult(ctx.S);return !x.valid?'金枠の合計より結果の回数が多くなっています。先に結果を減らしてください。':'';};
+  const goldError=msg=>{if(typeof document!=='undefined'){const el=document.getElementById('auditGoldWarning');if(el)el.textContent=msg;}return false;};
+  c.actions.goldPair=ctx=>{
+    const x=goldResult(ctx.S),d=ctx.mode<0?-1:1,next=x.pair+d;
+    if(!x.valid)return goldError(goldWarning(ctx));
+    if(d<0&&x.unknown===0)return goldError('未確認が0回です。先に金枠の結果を減らしてください。');
+    if(!Number.isSafeInteger(next)||next<0)return false;
+    ctx.S.nanaEnd.pair=next;return '弦之介・朧 '+(d>0?'＋1':'−1');
+  };
+  c.actions.goldAllocate=(ctx,data)=>{
+    const k=data.kind;if(!['noReturn','returned'].includes(k))return false;
+    const x=goldResult(ctx.S),d=ctx.mode<0?-1:1,next=x[k]+d;
+    if(d>0&&(!x.valid||x.unknown===0))return goldError(x.valid?'先に金枠の出現回数を記録してください。':goldWarning(ctx));
+    if(!Number.isSafeInteger(next)||next<0)return false;
+    ctx.S.goldResult[k]=next;return (k==='noReturn'?'復帰なし':'復帰した')+(d>0?' ＋1':' −1');
+  };
+  function goldControls(ctx){
+    const x=goldResult(ctx.S),minus=ctx.mode<0;
+    const button=(k,label)=>'<button type="button" class="hd-btn" data-action="goldAllocate" data-kind="'+k+'" '+((minus?x[k]===0:!x.valid||x.unknown===0)?'disabled':'')+'>'+label+' '+x[k]+'回 '+(minus?'−':'＋')+'</button>';
+    return '<div class="audit-result"><div>未確認 '+(x.valid?x.unknown+'回':'—')+'</div><div class="audit-buttons">'+button('noReturn','復帰なし')+button('returned','復帰した')+'</div><p class="hint" data-fold="no">'+goldInstruction+' 前兆・CZが32Gをまたいだら結果まで確認してください。</p><div class="dec21-warning" id="auditGoldWarning" role="alert">'+goldWarning(ctx)+'</div></div>';
+  }
+  function endControls(ctx){
+    return '<div class="cgrid">'+end.map(([id,label,color,hint,tone])=>{
+      const displayLabel=id==='hawk'?'鷹':label;
+      let row=ctx.crow('nanaEnd.'+id,displayLabel,hint,false).replace('class="nm">'+displayLabel+'<','class="nm"><span style="color:'+tone+'">'+displayLabel+'（'+color+'）</span><');
+      if(id==='pair')row=row.replace('data-c="nanaEnd.pair"','data-action="goldPair"').replace('class="plus"','class="b4-direct-plus"')+goldControls(ctx);
+      return row;
+    }).join('')+'</div>';
+  }
   const config={nanaRole:roles,nanaCz:cz.flatMap(([id,label])=>[[id+'Hit',label],[id+'Miss',label]]).concat([['unknown','謎当たり']]),nanaBt:bt.flatMap(([id,label])=>[[id+'Hit',label],[id+'Miss',label]]),nanaEnd:end};
   const count=(s,k,id)=>Number.isSafeInteger(s[k]?.[id])&&s[k][id]>=0?s[k][id]:0;
   const rate=(s,k,id)=>{const h=count(s,k,id+'Hit'),m=count(s,k,id+'Miss');return h+'/'+(h+m);};
   const plateLine=s=>{
     const rows=groups.plate.rows.slice().sort((a,b)=>b[3]-a[3]).filter(([id])=>n(s,'plate',id)>0);
-    return rows.length?['','■ユニバプレート▶︎ '+rows.map(([id,label])=>label+'×'+n(s,'plate',id)).join('・')+'（'+best(s)+'）']:[];
+    return rows.length?['','■ユニバプレート▶︎ '+rows.map(([id,label])=>label+'×'+n(s,'plate',id)).join('・')+'（設定'+rows[0][3]+(rows[0][3]===6?'':'以上')+'濃厚）']:[];
+  };
+  const additionalLines=s=>{
+    const out=[],coins=groups.over.rows.filter(([id])=>n(s,'over',id)>0);
+    if(coins.length)out.push('■獲得枚数表示▶︎ '+coins.map(([id,label,note])=>label.replace('！','')+'×'+n(s,'over',id)+'（'+note+'）').join('・'));
+    const x=goldResult(s);
+    // 未確認だけの旧記録は既存テンプレのまま。結果を振り分けたら内訳を追記。
+    if(x.noReturn||x.returned)out.push('■金枠の結果▶︎ '+(x.valid?'復帰なし×'+x.noReturn+(x.noReturn?'（設定4以上濃厚）':'')+'・復帰×'+x.returned+'・未確認×'+x.unknown:'回数要確認（復帰なし×'+x.noReturn+'・復帰×'+x.returned+'）'));
+    return out.length&&!plateLine(s).length?['',...out]:out;
   };
   // 役別の試験版で入力した分を、対応する合算へ一度だけ戻す。
   const restoreBtGroups=state=>{
@@ -471,9 +532,18 @@
     if(changed)state.roleBreakdownArchive=archive;
   };
   const normal=c.normalizeState;
-  c.mergeKeys=c.mergeKeys.concat(Object.keys(config));
+  c.mergeKeys=c.mergeKeys.concat(Object.keys(config),["goldResult"]);
   const baseDetail=c.card.detail;
   c.card.detail=ctx=>baseDetail(ctx).concat(Object.entries(config).filter(([k])=>k!=='nanaRole').map(([k,rows],i)=>({title:['CZ抽選の記録','BT抽選の記録','BT終了画面'][i],items:rows.filter(([id])=>count(ctx.S,k,id)>0).map(([id,label])=>({label:label+(id.endsWith('Hit')?' 当選':id.endsWith('Miss')?' 非当選':''),value:count(ctx.S,k,id)}))})));
+  const oldDetail=c.card.detail;
+  c.card.detail=ctx=>{
+    const x=goldResult(ctx.S),items=x.pair||x.noReturn||x.returned?[
+      {label:x.valid?'復帰なし':'復帰なし（要確認）',value:x.noReturn,hot:x.valid&&x.noReturn>0},
+      {label:'復帰した',value:x.returned,hot:false},
+      {label:x.valid?'未確認':'内訳要確認',value:x.valid?x.unknown:0,hot:false,show:x.valid?x.unknown>0:true,text:x.valid?'未確認 ×'+x.unknown:'金枠内訳 要確認'}
+    ]:[];
+    return oldDetail(ctx).concat([{title:'金枠の結果',items}]);
+  };
   for(const [k,rows] of Object.entries(config)){
     c.defaults[k]=Object.fromEntries(rows.map(([id])=>[id,0]));
   }
@@ -507,7 +577,7 @@
           bucket(ctx,'nanaBt','通常',[['normalWeak','弱レア'],['normalStrong','強レア']])+
           bucket(ctx,'nanaBt','高確',[['highWeak','弱レア'],['highStrong','強レア']]),
           '弱レア：チャンスベル・巻物・弱チェリー。強レア：強チェリー・強ベル。高確はA・Bをまとめます。CZ経由のBT成功とは別集計です。レア役でCZ・BTの同時当選が確認できたら、それぞれに1回記録します。'),
-      ()=>hints()+header('BT終了画面',plain(ctx,'nanaEnd',end),'画面は出現回数だけを記録します。ユニバプレートは別欄です。'),
+      ()=>hints()+header('BT終了画面',endControls(ctx),'ユニバプレートは別欄です。'),
       reference,
       cardPage
     ];
@@ -536,6 +606,7 @@
     '↪︎CZ.AT同時当選あり(CZが先)','','■AT終了画面',
     ...['駿府城　','朧　　　','弦之介　','鷹(赤枠) ','弦之介.朧'].map((label,i)=>label+'▶︎ '+count(s,'nanaEnd',end[i][0])+'回'),
     ...plateLine(s),
+    ...additionalLines(s),
     '', 'by slot-tools.jp',nanaCreditText?.('text')||'ﾃﾝﾌﾟﾚ:鈴白なな様 @nana_szsr','解析出典:ちょんぼりすた様'
   ].join('\n');
 })();
