@@ -62,29 +62,55 @@ textarea{width:100%;min-height:110px;font:inherit;color:inherit;background:var(-
 
 /* ViVY analysis: scoped, read-only view. */
 #vivy-analysis{min-width:0;overflow-wrap:anywhere}
-#vivy-analysis .vv-controls{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-#vivy-analysis .vv-controls button{flex:1 1 auto;min-height:44px}
+#vivy-analysis h2{margin-bottom:2px}
+#vivy-analysis .panel{padding:12px 10px}
+#vivy-analysis .panel h3{margin:0 0 6px}
+#vivy-analysis .vv-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:8px 0}
+#vivy-analysis .vv-seg button{min-height:44px;padding:6px 4px;font-size:15px}
+#vivy-analysis .vv-seg.vv-tabs button{font-weight:700}
+#vivy-analysis .vv-seg button[aria-pressed=true]{background:#3a2d14}
 #vivy-analysis .vv-period{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#vivy-analysis input{min-width:0;width:100%;min-height:44px;box-sizing:border-box}
-#vivy-analysis .vv-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
-#vivy-analysis .vv-kpis strong{display:block;font-size:clamp(16px,4.7vw,24px);font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap}
-#vivy-analysis .vv-kpis small{font-size:11px}
-#vivy-analysis .vv-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) minmax(0,.9fr) minmax(0,.9fr);align-items:center;gap:4px}
-#vivy-analysis .vv-grid span:not(:first-child){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-#vivy-analysis summary{min-height:44px;box-sizing:border-box;cursor:pointer;padding:10px 3px;border-bottom:1px solid var(--line)}
-#vivy-analysis .vv-head{font-size:12px;color:var(--dim);padding:8px 3px}
-#vivy-analysis .vv-row{font-size:13px}
-#vivy-analysis .vv-row[open]>.vv-grid{color:var(--accent)}
-#vivy-analysis .vv-details{padding:8px 4px 12px;font-size:13px}
-#vivy-analysis .vv-details p{margin:5px 0}
-#vivy-analysis .vv-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-#vivy-analysis .vv-pairs div{padding:5px;border-bottom:1px solid var(--line)}
-#vivy-analysis .vv-pairs strong{display:block;white-space:nowrap;font-variant-numeric:tabular-nums}
-#vivy-analysis .vv-log{border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0}
-#vivy-analysis .vv-log button{min-height:44px;width:100%}
+#vivy-analysis input{min-width:0;width:100%;min-height:44px}
+#vivy-analysis summary{min-height:44px}
+#vivy-analysis table{table-layout:fixed;font-size:14px}
+#vivy-analysis th,#vivy-analysis td{padding:9px 3px;vertical-align:middle;line-height:1.35}
+#vivy-analysis thead th{font-size:12px;font-weight:400;color:var(--dim);padding:4px 3px}
+#vivy-analysis tbody th{font-weight:400}
+#vivy-analysis tr:last-child>*{border-bottom:0}
+#vivy-analysis td b{display:block;font-size:17px;white-space:nowrap}
+#vivy-analysis td small{display:block;font-size:12px;white-space:nowrap}
+#vivy-analysis .vv-compare thead th{font-size:15px;font-weight:700;color:var(--ink)}
+#vivy-analysis .vv-compare th:first-child{width:34%;font-size:13px;color:var(--dim)}
+#vivy-analysis .vv-compare td b{font-size:22px;color:var(--accent)}
+#vivy-analysis .vv-few b{opacity:.62}
+#vivy-analysis .vv-note{margin:6px 0 0;font-size:12px;color:var(--dim)}
+#vivy-analysis .vv-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+#vivy-analysis .vv-flow div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 2px}
+#vivy-analysis .vv-flow b{display:block;font-size:19px}
+#vivy-analysis .vv-flow small{display:block;font-size:12px;line-height:1.35}
+#vivy-analysis .vv-big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;margin:4px 0}
+#vivy-analysis .vv-big b{display:block;font-size:22px;color:var(--accent);white-space:nowrap}
+#vivy-analysis .vv-big small{display:block;font-size:12px;line-height:1.4}
+#vivy-analysis .vv-line{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.55fr) minmax(0,1fr) minmax(0,.9fr);align-items:center;gap:4px;text-align:right;font-size:14px;line-height:1.35}
+#vivy-analysis .vv-line>:first-child{text-align:left}
+#vivy-analysis .vv-line b{display:block;font-size:17px;white-space:nowrap}
+#vivy-analysis .vv-line small{display:block;font-size:12px}
+#vivy-analysis .vv-headline{font-size:12px;color:var(--dim);padding:0 3px}
+#vivy-analysis .vv-row{border-bottom:1px solid var(--line)}
+#vivy-analysis .vv-row>summary{list-style:none;padding:8px 3px}
+#vivy-analysis .vv-row>summary::-webkit-details-marker{display:none}
+#vivy-analysis .vv-row>summary .vv-name::before{content:'▸ ';color:var(--dim)}
+#vivy-analysis .vv-row[open]>summary .vv-name::before{content:'▾ '}
+#vivy-analysis .vv-row[open]{background:var(--panel2);border-radius:8px}
+#vivy-analysis .vv-body{padding:2px 6px 10px}
+#vivy-analysis .vv-group{margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--accent)}
+#vivy-analysis .vv-rec{display:block;width:100%;margin:6px 0;padding:8px 10px;text-align:left;background:var(--panel);line-height:1.45}
+#vivy-analysis .vv-rec span{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+#vivy-analysis .vv-rec small{display:block;font-size:12px}
+#vivy-analysis .vv-hit{color:var(--positive);font-weight:700}
 </style>
 </head>
-<body><div class="shell"><header><h1>稼働日誌</h1><small>UI nisshi3-vivy1</small></header><div id="notice" role="status"></div><main id="app"><p>記録を読み込んでいます…</p></main></div>
+<body><div class="shell"><header><h1>稼働日誌</h1><small>UI nisshi3-vivy2</small></header><div id="notice" role="status"></div><main id="app"><p>記録を読み込んでいます…</p></main></div>
 <dialog id="preview" aria-labelledby="preview-title"><h2 id="preview-title">取り込み前の確認</h2><div id="rec-source-choice" hidden></div><div id="preview-body"></div><div class="row" id="preview-actions"><button id="import-confirm">取り込む</button><button id="import-cancel">やめる</button></div></dialog>
 <input id="file-import" type="file" accept=".json,application/json" hidden><input id="file-restore" type="file" accept=".json,application/json" hidden>
 <script src="../../js/rec-store.js?v=20261031"></script>
@@ -466,13 +492,13 @@ $('app').addEventListener('click',async event=>{const b=event.target.closest('bu
   await flushDiary();
   if(b.hasAttribute('data-dt-action')){await dayTagsAction(b);return}
   if(b.dataset.action){await phase2Action(b);return}
-  if(b.hasAttribute('data-back')){await flushDiary();page=historyStack.pop()||{name:'home'};render();window.scrollTo(0,0)}
+  if(b.hasAttribute('data-back')){await flushDiary();page=historyStack.pop()||{name:'home'};render();window.scrollTo(0,page.name==='vivy-analysis'&&page.vvScroll||0)}
   else if(b.dataset.vvTab){page.vvTab=b.dataset.vvTab;render()}
-  else if(b.dataset.vvOrigin){page.vvOrigin=b.dataset.vvOrigin;render()}
+  else if(b.dataset.vvCycle){page.vvCycle=b.dataset.vvCycle;render()}
   else if(b.dataset.vvKind){page.vvKind=b.dataset.vvKind;render()}
   else if(b.hasAttribute('data-vv-clear')){page.vvFrom='';page.vvTo='';render()}
   else if(b.dataset.page){go({name:b.dataset.page});if(page.name==='settings')updateStorage()}
-  else if(b.dataset.play)go({name:'detail',id:b.dataset.play});else if(b.dataset.day)go({name:'day',date:b.dataset.day});
+  else if(b.dataset.play){if(page.name==='vivy-analysis')page.vvScroll=window.scrollY;go({name:'detail',id:b.dataset.play})}else if(b.dataset.day)go({name:'day',date:b.dataset.day});
   else if(b.dataset.month){const date=new Date((page.month||localDate(new Date()).slice(0,7))+'-01T12:00:00');date.setMonth(date.getMonth()+Number(b.dataset.month));page.month=localDate(date).slice(0,7);render()}
   else if(b.hasAttribute('data-tag')){page.tag=b.dataset.tag;render()}
   else if(b.hasAttribute('data-logs')){page.all=!page.all;render()}
@@ -903,43 +929,78 @@ function statsFilterView(def,display,list,f){
   return {chips:chips.length?chips.join(' '):'なし',fields:fields.join('')};
 }
 // ViVY analysis is derived only from the visible completed records.
-const vvN=n=>n==null?'—':Number(n).toLocaleString('ja-JP',{maximumFractionDigits:1});
+const vvN=n=>n==null?'—':Number(n).toLocaleString('ja-JP',{maximumFractionDigits:0});
 const vvPct=n=>n==null?'—':(100*n).toFixed(1)+'%';
 const vvProb=n=>n==null?'—':'1/'+Number(n).toFixed(1);
 const vvG=n=>n==null?'—':vvN(n)+'G';
-const vvCause={cycle:'周期',ex:'AC EX',ac:'AC',ceiling:'天井（推定）',unknown:'不明',miss:'ハズレ',stop:'途中ヤメ'};
-const vvYN={yes:'あり',no:'なし',unknown:'未確認'};
-const vvKind=k=>k==='reset'?'リセット':'AT後';
-const vvFormatCauses=c=>Object.entries(c).filter(([,n])=>n).map(([k,n])=>esc(vvCause[k]||k)+' '+n+'件').join(' ／ ')||'なし';
-function vvToggle(attr,choices,value){return '<div class="vv-controls">'+choices.map(([k,l])=>'<button data-'+attr+'="'+esc(k)+'" aria-pressed="'+(k===value)+'">'+esc(l)+'</button>').join('')+'</div>';}
-function vvMetric(label,value){return '<div><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>'}
-function vvCycle(c){return '完走 '+c.completed+'件 ／ 周期当選 '+c.hits+'件 ／ '+vvPct(c.rate)+' ／ 平均 '+vvG(c.average)+'（G有効 '+c.gCount+'件）'}
-function vvPeriodRows(items,kind){return items.map(c=>'<p><b>'+esc(kind==='batch'?c.from+'〜'+c.to+'件（'+c.start+'〜'+c.end+'）':c.number+'周期目')+'</b><br>'+esc(vvCycle(c))+'<br><small>完走外 '+c.excluded+'件：'+vvFormatCauses(Object.fromEntries(Object.entries(c.results).filter(([k])=>!['miss','cycle'].includes(k))))+'</small></p>').join('')||'<p class="muted">該当する記録なし</p>';}
-function vvPerformance(label,a){
-  return '<section class="panel"><h3>'+esc(label)+'</h3><p class="muted">通常区間 '+a.count+'件 ／ 実消化 '+vvG(a.g)+' ／ AT '+a.hits+'回</p><div class="vv-kpis">'+vvMetric('1周期当選率',vvPct(a.first.rate))+vvMetric('1周期平均G',vvG(a.first.average))+vvMetric('実績 AT 1/x',vvProb(a.probability))+'</div><p>'+esc(vvCycle(a.first))+'</p><p class="muted">1周期完走外 '+a.first.excluded+'件：'+vvFormatCauses(Object.fromEntries(Object.entries(a.first.results).filter(([k])=>!['miss','cycle'].includes(k))))+'</p><p class="muted">AT契機：'+vvFormatCauses(a.causes)+'。G要確認 '+a.needsCheck+'区間、G欠損 '+a.missingG+'区間（確率の有効AT '+a.rateHits+'回）。</p><details><summary>周期ごとの実績</summary>'+vvPeriodRows(a.cycles,'cycle')+'</details><details><summary>1周期目の10件ごとの実績</summary>'+vvPeriodRows(a.batches,'batch')+'</details></section>';
+const vvDay=d=>d.slice(5).replace(/^0/,'').replace(/-0?/,'/');
+const vvCause={cycle:'周期当選',ex:'AC EXで当選',ac:'ACで当選',ceiling:'天井（推定）',unknown:'契機不明の当選',miss:'ハズレ',stop:'途中ヤメ'};
+const vvSecond={cycle:'周期当選',miss:'ハズレ',ex:'EX',ac:'AC',ceiling:'天井',unknown:'契機不明',stop:'ヤメ'};
+const vvShort={ex:'EX',ac:'AC',ceiling:'天井',unknown:'不明',stop:'ヤメ'};
+const vvPlateHint={1:'基本',2:'通常B示唆',3:'通常B濃厚',4:'今か次の周期',5:'6周期目を否定',6:'333pt以下',7:'444pt以下',8:'今の周期 約50%',9:'今の周期 約75%',10:'今の周期で濃厚',11:'OD 約50%',12:'OD 約75%',13:'OD 濃厚',14:'OD＋500枚以上',15:'OD＋1000枚',16:'マツモト3回以内',17:'マツモト2回以内',18:'初回マツモト'};
+const vvLabel={'OD 約50%（プレート）':'プレート 約50%','OD 約75%（プレート）':'プレート 約75%','OD 濃厚（プレート）':'プレート 濃厚','1周期目 OD 青②':'青②カード','1周期目 OD 赤②・金':'赤②・金カード','会話あり':'あり','会話なし':'なし','会話不明':'記録前で不明','即AC 未確認':'即AC 不明','即規定到達 未確認':'即規定到達 不明'};
+const vvFew=n=>n<10?' class="vv-few"':'';
+function vvSeg(attr,choices,value,cls=''){return '<div class="vv-seg '+cls+'">'+choices.map(([k,l])=>'<button data-'+attr+'="'+esc(k)+'" aria-pressed="'+(k===value)+'">'+esc(l)+'</button>').join('')+'</div>';}
+// 開いた場所は page に覚え、「記録を開く」から戻ったときに復元する。
+function vvFold(key,summary,body,cls=''){return '<details class="'+cls+'" data-vv-open="'+esc(key)+'"'+(page.vvOpen?.[key]?' open':'')+'><summary>'+summary+'</summary>'+body+'</details>';}
+const vvCell=(big,small,few='')=>'<td'+few+'><b>'+esc(big)+'</b>'+(small?'<small>'+esc(small)+'</small>':'')+'</td>';
+const vvHits=c=>c.completed?c.hits+'/'+c.completed+'件':'';
+const vvHitCell=c=>vvCell(vvPct(c.rate),vvHits(c),vvFew(c.completed));
+const vvAvgSub=c=>c.gCount<c.completed?c.gCount+'件で計算':'';
+const vvAvgCell=c=>vvCell(vvG(c.average),vvAvgSub(c),vvFew(c.gCount));
+// 確率は、Gが分かる区間のAT回数で割る。全AT回数と違うときは必ず添える。
+const vvNoG=a=>a.missingG?'<small>G不明'+a.missingG+'回</small>':'';
+const vvProbCell=(a,withG)=>'<td'+vvFew(a.rateHits)+'><b>'+vvProb(a.probability)+'</b><small>'+a.rateHits+'回'+(withG?'／'+vvG(a.g):'')+'</small>'+vvNoG(a)+'</td>';
+const vvMissing=(a,label='')=>a.missingG?'<p class="vv-note">'+label+'ATは全部で'+a.hits+'回。Gが分からない'+a.missingG+'回（うちAT '+(a.hits-a.rateHits)+'回）は、確率に入れていません。</p>':'';
+const vvOthers=c=>Object.entries(vvShort).filter(([k])=>c.results[k]).map(([k,l])=>l+c.results[k]).join('・')||'—';
+function vvPerformanceView(a,parts){
+  const R=a.reset,A=a.after,pair=(label,f)=>'<tr><th scope="row">'+label+'</th>'+f(R)+f(A)+'</tr>';
+  let html='<section class="panel"><table class="vv-compare"><thead><tr><th></th><th scope="col">リセット</th><th scope="col">AT後</th></tr></thead><tbody>'+
+    pair('1周期目の<br>当選率',p=>vvHitCell(p.first))+pair('1周期目の<br>平均消化',p=>vvAvgCell(p.first))+
+    pair('AT初当たり<br>確率',p=>vvProbCell(p,true))+'</tbody></table>'+vvMissing(R,'リセットの')+vvMissing(A,'AT後の')+'</section>';
+  const kind=page.vvCycle||'reset',P=kind==='reset'?R:A;
+  html+='<section class="panel"><h3>周期ごとの成績</h3>'+vvSeg('vv-cycle',[['reset','リセット'],['after','AT後']],kind)+
+    (P.cycles.length?'<table><thead><tr><th style="width:21%">周期</th><th>当選率</th><th>平均消化</th><th style="width:33%">率に入れない回</th></tr></thead><tbody>'+P.cycles.map(c=>'<tr><th scope="row">'+c.number+'周期目</th>'+vvHitCell(c)+vvAvgCell(c)+'<td>'+esc(vvOthers(c))+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">該当する記録なし</p>')+
+    '<p class="vv-note">EX・天井・途中ヤメは当選率に入れず、右に回数を出しています。</p></section>';
+  html+='<section class="panel"><h3>1周期目の推移（10件ごと）</h3>'+(P.batches.length?'<p class="vv-note">'+(kind==='reset'?'リセット':'AT後')+'・古い順</p><table><thead><tr><th style="width:42%">期間</th><th>当選率</th><th>平均消化</th></tr></thead><tbody>'+P.batches.map(c=>'<tr><th scope="row">'+c.from+'〜'+c.to+'件目<br><small>'+esc(vvDay(c.start)+'〜'+vvDay(c.end))+'</small></th>'+vvHitCell(c)+vvAvgCell(c)+'</tr>').join('')+'</tbody></table>':'<p class="muted">該当する記録なし</p>')+'</section>';
+  html+='<section class="panel"><h3>AT後の内訳</h3><table><thead><tr><th style="width:31%">始め方</th><th>1周期目</th><th>平均消化</th><th>AT確率</th></tr></thead><tbody>'+parts.map(([l,p])=>'<tr><th scope="row">'+esc(l)+'</th>'+vvHitCell(p.first)+vvAvgCell(p.first)+vvProbCell(p,false)+'</tr>').join('')+'</tbody></table><p class="vv-note">ストックは、始めたときのメモに「ストック」とある回です。</p></section>';
+  const keys=['cycle','ex','ac','ceiling','unknown'].filter(k=>R.causes[k]||A.causes[k]);
+  html+='<section class="panel"><h3>ATの当選契機</h3><table><thead><tr><th style="width:44%">契機</th><th>リセット</th><th>AT後</th></tr></thead><tbody>'+keys.map(k=>'<tr><th scope="row">'+esc(vvCause[k])+'</th><td>'+R.causes[k]+'回</td><td>'+A.causes[k]+'回</td></tr>').join('')+'</tbody></table></section>';
+  return html;
 }
 function vvRecord(r){
-  const markers=[r.bStrong?'通常B濃厚':r.bHint?'通常B示唆':null,r.white2?'白② '+r.white2+'回':null,r.matsumoto?'マツモト示唆':null,r.odPlate?'ODプレート '+({50:'約50%',75:'約75%',strong:'濃厚'}[r.odPlate]):null,r.odCards.length?'1周期目ODカード '+r.odCards.map(c=>({b2:'青②',r2:'赤②',gold:'金'}[c])).join('・'):null].filter(Boolean);
-  return '<article class="vv-log"><b>'+esc(r.date+' '+vvKind(r.kind)+' ／ '+(r.plate===null?'プレート未入力':'No.'+r.plate))+'</b><p>突入時：1周期 '+esc(vvG(r.firstG))+' ／ pt '+esc(r.ptNeedsCheck?'要確認（'+vvN(r.pt)+'）':vvN(r.pt))+' ／ 会話 '+esc(r.talk==='unknown'?'不明':vvYN[r.talk])+'</p><p>'+esc(markers.join(' ／ ')||'上記示唆の記録なし')+'</p><p>突入後：即AC '+esc(vvYN[r.instantAc])+' ／ 即規定到達 '+esc(vvYN[r.instantReg])+'</p><p>2周期 '+esc(vvCause[r.secondResult]||'不明')+' '+esc(vvG(r.secondG))+' ／ 2周期以降 '+esc(vvG(r.followG))+' ／ '+esc(r.cause?vvCause[r.cause]:r.stop==='immediate'?'即ヤメ':'途中ヤメ')+'</p><button data-play="'+esc(r.playId)+'">記録を開く</button></article>';
+  const marks=['1周期目 '+vvG(r.firstG),r.pt===null?'開始pt 不明':'開始 '+vvN(r.pt)+'pt'+(r.ptNeedsCheck?'（要確認）':''),r.white2?'白②×'+r.white2:null,r.talk==='yes'?'会話あり':r.talk==='unknown'?'会話不明':null,...r.odCards.map(c=>({b2:'青②',r2:'赤②',gold:'金カード'}[c])),({yes:'即AC',unknown:'即AC不明'})[r.instantAc],({yes:'即規定到達',unknown:'即規定到達不明'})[r.instantReg]].filter(Boolean);
+  const end=r.cause?vvCause[r.cause]:r.stop==='immediate'?'すぐヤメ':'途中ヤメ';
+  return '<button class="vv-rec" data-play="'+esc(r.playId)+'"><span><b>'+esc(vvDay(r.date)+' '+vvKind(r.kind)+'・'+(r.plate===null?'プレート未入力':'No.'+r.plate))+'</b><b class="'+(r.cause?'vv-hit':'muted')+'">'+esc(end)+'</b></span><small>'+esc(marks.join('・'))+'</small><small><b>2周期目 '+esc((r.secondResult==='stop'&&r.stop==='immediate'?'すぐヤメ':vvCause[r.secondResult]||'不明')+' '+(r.secondG===null?'G不明':vvG(r.secondG)))+'</b>'+(r.followG===r.secondG?'':'　その後も含めて '+esc(r.followG===null?'G不明':vvG(r.followG)))+'</small></button>';
 }
-function vvFollowDetails(a,withRecords=false){
-  return '<div class="vv-details"><div class="vv-pairs">'+vvMetric('到達／続行',a.count+'／'+a.continued+'件')+vvMetric('即ヤメ／途中ヤメ',a.immediate+'／'+a.partial+'件')+vvMetric('2周期当選率',vvPct(a.second.rate))+vvMetric('2周期平均G',vvG(a.second.average))+vvMetric('2周期以降の実消化',vvG(a.g))+vvMetric('AT回数',a.hits+'回')+vvMetric('実績 1/x（全契機）',vvProb(a.probability))+vvMetric('実績 1/x（周期のみ）',vvProb(a.cycleProbability))+'</div><p>2周期：'+esc(vvCycle(a.second))+'。完走外 '+a.second.excluded+'件：'+vvFormatCauses(Object.fromEntries(Object.entries(a.second.results).filter(([k])=>!['miss','cycle'].includes(k))))+'</p><p>AT契機：'+vvFormatCauses(a.causes)+'。G欠損 '+a.missingG+'件（確率の有効AT '+a.rateHits+'回、周期 '+a.cycleRateHits+'回）。</p><p><b>3周期目以内 周期当選：'+vvPct(a.lower)+'〜'+vvPct(a.upper)+'</b></p><p>当選 '+a.within.cycle+' ／ 別契機 '+a.within.other+' ／ 両方ハズレ '+a.within.miss+' ／ 追えず '+a.within.untracked+'件</p>'+(a.count<10?'<p class="muted">参考：10件未満</p>':'')+(withRecords?a.rows.map(vvRecord).join('')||'<p class="muted">該当する記録なし</p>':'')+'</div>';
+const vvKind=k=>k==='reset'?'リセット':'AT後';
+function vvFollowBig(a){return '<div class="vv-big"><div'+vvFew(a.second.completed)+'><small>2周期目の当選率</small><b>'+vvPct(a.second.rate)+'</b><small>'+vvHits(a.second)+'</small></div><div'+vvFew(a.second.gCount)+'><small>2周期目の平均</small><b>'+vvG(a.second.average)+'</b><small>'+(vvAvgSub(a.second)||'外れた回も含む')+'</small></div><div'+vvFew(a.rateHits)+'><small>2周期目以降のAT</small><b>'+vvProb(a.probability)+'</b><small>'+a.rateHits+'回／'+vvG(a.g)+'</small>'+vvNoG(a)+'</div></div>'+vvMissing(a);}
+function vvWithin(a){return '<p class="vv-group">3周期目までの結果（'+a.count+'件）</p><div class="vv-flow"><div><b class="vv-hit">'+a.within.cycle+'</b><small>周期当選</small></div><div><b>'+a.within.other+'</b><small>EXなどで<br>当選</small></div><div><b>'+a.within.miss+'</b><small>2回とも<br>ハズレ</small></div><div><b>'+a.within.untracked+'</b><small>ヤメて<br>結果不明</small></div></div><p class="vv-note">周期当選は '+(a.within.untracked?vvPct(a.lower)+'〜'+vvPct(a.upper)+' の間。ヤメた回の結果が分からないため、幅で出しています。':vvPct(a.lower)+'。')+'</p>';}
+function vvFollowRow(a,key,hint=''){
+  return vvFold(key,'<span class="vv-line"><span><span class="vv-name">'+esc(vvLabel[a.label]||a.label)+'</span>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</span><span>'+a.count+'件</span><span'+vvFew(a.second.completed)+'><b>'+vvPct(a.second.rate)+'</b><small>'+vvHits(a.second)+'</small></span><span'+vvFew(a.second.gCount)+'><b>'+vvG(a.second.average)+'</b>'+(vvAvgSub(a.second)?'<small>'+vvAvgSub(a.second)+'</small>':'')+'</span></span>',
+    '<div class="vv-body"><p class="vv-note">続けた '+a.continued+'件・すぐヤメ '+a.immediate+'件・途中ヤメ '+a.partial+'件</p><p class="vv-note">2周期目以降のAT確率 '+vvProb(a.probability)+'（'+a.rateHits+'回／'+vvG(a.g)+'）</p>'+vvMissing(a)+'<p class="vv-note">2周期目の結果：'+esc(['cycle','miss','ex','ac','ceiling','unknown','stop'].filter(k=>a.second.results[k]).map(k=>vvSecond[k]+' '+a.second.results[k]+'件').join('・'))+'</p>'+vvWithin(a)+'<p class="vv-group">記録（押すと開きます）</p><p class="vv-note">会話・即AC・即規定到達は、書いていなければ「なし」です。</p>'+a.rows.slice().reverse().map(vvRecord).join('')+'</div>','vv-row');
 }
-function vvFollowTable(title,groups){
-  return '<section class="panel"><h3>'+esc(title)+'</h3><div class="vv-grid vv-head"><span>条件</span><span>件数</span><span>当選/完走</span><span>平均G</span></div>'+groups.map(a=>'<details class="vv-row"><summary class="vv-grid"><span>'+esc(a.label)+(a.label==='No.6'?'（333pt）':a.label==='No.7'?'（444pt）':'')+'</span><span>'+a.count+'</span><span>'+a.second.hits+'/'+a.second.completed+'</span><span>'+esc(vvG(a.second.average))+'</span></summary>'+vvFollowDetails(a,true)+'</details>').join('')+'</section>';
+const vvHeadline='<div class="vv-line vv-headline"><span>条件</span><span>突入</span><span>当選率</span><span>平均消化</span></div>';
+function vvFollowView(a){
+  let html=vvSeg('vv-kind',[['all','全体'],['reset','リセット'],['afterAt','AT後']],page.vvKind||'all');
+  if(!a.follow.count)return html+'<p class="empty">2周期目に入った記録がありません。</p>';
+  html+='<section class="panel"><h3>2周期目に入った '+a.follow.count+'件</h3>'+vvFollowBig(a.follow)+'<p class="vv-note">続けた '+a.follow.continued+'件（うち途中ヤメ '+a.follow.partial+'件）・すぐヤメ '+a.follow.immediate+'件</p>'+vvWithin(a.follow)+'</section>';
+  const seen=a.plates.filter(p=>p.count),none=a.plates.filter(p=>!p.count&&p.label!=='未入力').map(p=>p.label);
+  html+='<section class="panel"><h3>プレート別</h3>'+vvHeadline+seen.map(p=>vvFollowRow(p,'plate:'+p.label,vvPlateHint[p.label.slice(3)]||'')).join('')+(none.length?'<p class="vv-note">まだ出ていない：'+esc(none.join('、'))+'</p>':'')+'</section>';
+  const groups=[['通常B・白②',/^(通常B|白②)/],['会話演出',/^会話/],['オーバードライブ・マツモト示唆',/^(OD|1周期目 OD|マツモト)/],['2周期目に入って10G以内',/^即/]];
+  html+='<section class="panel"><h3>条件別</h3><p class="vv-note">1件が複数の条件に入ります。</p>'+vvHeadline+groups.map(([title,re])=>{const list=a.conditions.filter(c=>c.count&&re.test(c.label));return list.length?'<p class="vv-group">'+title+'</p>'+list.map(c=>vvFollowRow(c,'cond:'+c.label)).join(''):''}).join('')+'</section>';
+  return html+'<p class="vv-note">続けると決めた台だけの実績です。全部の台を続けた場合の当選率ではありません。</p>';
 }
 function vivyAnalysisView(){
   if(!window.VivyStats)return back()+'<p>ViVYの分析機能を読み込めませんでした。再読み込みしてください。</p>';
-  const from=page.vvFrom||'',to=page.vvTo||'',tab=page.vvTab||'performance',origin=page.vvOrigin||'all',kind=page.vvKind||'all',a=VivyStats.aggregate(plays,{from,to,afterOrigin:origin,followKind:kind});
-  let html=back()+'<section id="vivy-analysis"><h2>ViVYの分析</h2><p class="muted">日誌に取り込んだ終了済みの記録を自動集計。動画検証は対象外。</p><div class="panel"><div class="vv-period"><label>開始日<input type="date" data-vv-date="from" value="'+esc(from)+'"></label><label>終了日<input type="date" data-vv-date="to" value="'+esc(to)+'"></label></div><button data-vv-clear>期間を解除</button><p>対象 '+a.targets+'台 ／ 旧汎用など対象外 '+a.excluded+'件 ／ 開始状況不明 '+a.unknown+'区間 ／ 要確認 '+a.needsCheck+'区間</p></div>'+vvToggle('vv-tab',[['performance','戦績'],['second','2周期目']],tab);
-  if(tab==='performance'){
-    html+=vvPerformance('リセット',a.reset)+vvToggle('vv-origin',[['all','AT後 全体'],['seat','着席'],['own','自分のATの続き']],origin)+vvPerformance('AT後',a.after)+'<details class="panel"><summary>AT後のマツモトストック別</summary>'+vvPerformance('ストックあり',a.stock)+vvPerformance('記載なし',a.unrecorded)+'</details>';
-  }else{
-    html+=vvToggle('vv-kind',[['all','全体'],['reset','リセット'],['afterAt','AT後']],kind)+'<section class="panel"><h3>2周期目突入 全体</h3>'+vvFollowDetails(a.follow)+'</section><p class="muted">当選/完走は周期契機のみ。EX・天井・途中ヤメは分母外。No.2などは続けると決めた台だけの実績で、全台の当選率ではありません。</p>'+vvFollowTable('プレート別',a.plates)+'<p class="muted">条件別は重複あり。合計は到達数と合いません。1周期目のODカードが2周期目以降にも有効かは未確認。</p>'+vvFollowTable('条件別',a.conditions)+'<details class="panel"><summary>2周期目到達の一覧（'+a.rows.length+'件）</summary>'+a.rows.map(vvRecord).join('')+'</details>';
-  }
-  return html+'<p class="muted">実績は自分が消化した通常G。天井はG数からの推定。元の記録は変更しません。</p></section>';
+  const from=page.vvFrom||'',to=page.vvTo||'',tab=page.vvTab||'performance',get=afterOrigin=>VivyStats.aggregate(plays,{from,to,afterOrigin,followKind:page.vvKind||'all'}),a=get('all');
+  let html=back()+'<section id="vivy-analysis"><h2>ViVYの分析</h2>'+vvFold('period','<b>'+a.targets+'台</b>　期間：'+(from||to?esc((from?vvDay(from):'最初')+'〜'+(to?vvDay(to):'最新')):'すべて')+' <small>変更</small>','<div class="vv-period"><label>開始日<input type="date" data-vv-date="from" value="'+esc(from)+'"></label><label>終了日<input type="date" data-vv-date="to" value="'+esc(to)+'"></label></div><button data-vv-clear>すべての期間に戻す</button>')+
+    vvSeg('vv-tab',[['performance','戦績'],['second','2周期目のフォロー']],tab,'vv-tabs');
+  html+=tab==='performance'?vvPerformanceView(a,[['着席',get('seat').after],['自分のATの続き',get('own').after],['ストックあり',a.stock],['ストックの記載なし',a.unrecorded]]):vvFollowView(a);
+  return html+'<p class="vv-note">薄い数字は10件未満の参考値です。</p>'+vvFold('notes','集計のルールと確認が必要な記録','<ul class="muted"><li>当選率は、アーカイブ失敗か周期当選まで進んだ回で計算します。</li><li>通常Gは自分が消化した液晶Gです。</li><li>天井は、リセット500G・AT後800G以上の当選を推定で数えます。</li><li>動画検証は入れません。</li><li>専用画面より前の記録など、集計できない台：'+a.excluded+'台</li><li>前回の状況が不明で、どちらにも入れていない回：'+a.unknown+'回</li><li>Gか開始ptの確認が必要な回：'+a.needsCheck+'回</li><li>Gが分からず確率に入れていない回：'+(a.reset.missingG+a.after.missingG)+'回</li><li>1周期目に出たODカードが、2周期目以降も有効かは分かっていません。</li></ul>')+'</section>';
 }
-$('app').addEventListener('change',event=>{const k=event.target.dataset.vvDate;if(page.name==='vivy-analysis'&&(k==='from'||k==='to')){page[k==='from'?'vvFrom':'vvTo']=event.target.value;render();}});
+$('app').addEventListener('change',event=>{const k=event.target.dataset.vvDate;if(page.name==='vivy-analysis'&&(k==='from'||k==='to')){page[k==='from'?'vvFrom':'vvTo']=event.target.value;page.vvOpen={...page.vvOpen,period:true};render();}});
+$('app').addEventListener('toggle',event=>{const k=event.target.dataset?.vvOpen;if(page.name==='vivy-analysis'&&k)page.vvOpen={...page.vvOpen,[k]:event.target.open};},true);
 
 function statsAnalysis(list){
   const machines=page.filters?.machine||[],entry=Object.entries(statsDisplays).find(([,d])=>machines.includes(d.machine));if(!entry)return '';if(machines.length!==1){const title=entry[1].title;return `<p class="muted">${esc(title+'は、機種を'+title.replace(/の集計$/,'')+'だけにすると出ます')}</p>`}
