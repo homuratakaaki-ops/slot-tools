@@ -1,16 +1,16 @@
-# SLOT-UPDATE-AUDIT-1225 PR-2 — 分離確認版
+# SLOT-UPDATE-AUDIT-1225 PR-2 — 正式版
 
 - 設計正本：<https://app.notion.com/p/440e6e8ef88d81ed8465c903c703afb1>（シオン・2026-12-25）。基準 main: a489e8c9f7ab9beffc5b817db65c8991f66d4460。
-- 夢爽の承認：2026-12-25 01:02:47 JST、実装・Draft PR・シオン独立検収依頼まで。本番・テスト版の公開、Ready化、マージは未承認。
-- 参照だけの3機種は別PR #193。PR-2では本番コード・保存キー・URLを変更しない。NEW/機種一覧/sitemapへの導線なし。通常ページの既存計測・広告タグ・共通エンジン・設定推測エンジンは変更しない。
+- 確認版 #194 はシオン独立検収合格・02:21 配信確認。夢爽 08:09:15 JST 実機確認OK、08:09:51 正式版制作・シオン検収合格後の本番反映を承認（2026-12-25）。
+- 参照だけの3機種は別PR #193。PR-2正式版は既存URL・既存保存キーを使用し、確認版9ファイルを撤去する。既存の機種一覧/sitemapは変更せず、NEWのみ1行追加。通常ページの既存計測・広告タグ・共通エンジン・設定推測エンジンは変更しない。
 
-| 機種 | 確認用ファイル（HTML） | 確認用保存キー |
+| 機種 | 本番HTML | 本番保存キー |
 |---|---|---|
-| バジリスクⅣ | basilisk4-audit1225-test-checker.html / basilisk4-audit1225-test-guide.html | basilisk4-checker-v1-audit1225-test |
-| まほあこ | mahoako-audit1225-test-checker.html / mahoako-audit1225-test-guide.html | mahoako-checker-v1-audit1225-test |
-| アサルトリリィ | assaultlily-audit1225-test-checker.html / assaultlily-audit1225-test-guide.html | assaultlily-checker-v1-audit1225-test |
+| バジリスクⅣ | basilisk4-checker.html / basilisk4-guide.html | basilisk4-checker-v1 |
+| まほあこ | mahoako-checker.html / mahoako-guide.html | mahoako-checker-v1 |
+| アサルトリリィ | assaultlily-checker.html / assaultlily-guide.html | assaultlily-checker-v1 |
 
-各ページは noindex,nofollow、独立した機種JSを読み込み、既存保存キーから自動コピーしない。旧形式は架空の記録を確認用キーに直接置いた状態で互換性を検証する。本番移行は別承認と検収、夢爽の実機確認後に行う。
+確認版の記録は本番に移さず、読み込み・上書き・削除しない。既存本番キーの旧形式を読み込んで新規項目だけ既定0を補う。未知項目を保持する。正式版に移す際のシオン任意3点（鷹の赤表示、テンプレ追加行の区切り、ステージ表の列幅）も反映する。
 
 ## バジリスクⅣ
 - goldResult.noReturn / returned は nanaEnd.pair の内数。未確認は差分で計算し保存しない。内訳合計が親を越すデータは消さず要確認・金枠の下限表示を停止し、結果の減算で訂正可能。
@@ -29,6 +29,6 @@
 - ヒュージバトルは実戦示唆の参照のみ。リフレイン非滞在の説明を追加。従来の奇偶逆・上位AT後50G等は維持。
 
 ## 検証
-- `node --test tests/audit1225-input.test.mjs`：旧形式、未知キー、内訳上限・不正復旧、ナナ様テンプレ、推測不変、確定演出数、参照値、別キー・詳細カード最大40行。
-- `CHROME_PATH=/path/to/chrome node tests/audit1225-input.browser.mjs`（Windowsでは環境変数 CHROME_PATH を設定）：localhost・一時プロファイル、外部通信遮断、実クリック・減算・取消・再読込・本番キーの架空非ゼロデータのバイト一致・カード・320/360/390/412/1280pxの全タブとガイド。
-- 本番・実機・実データは使わない。独立検収では設計書の全セル、画面、旧記録・カードを再確認する。
+- `node --test tests/audit1225-input.test.mjs`：旧形式、未知キー、内訳上限・不正復旧、ナナ様テンプレ、推測不変、確定演出数、参照値、本番キーの旧記録継承・確認版キー不変・詳細カード最大40行。
+- `CHROME_PATH=/path/to/chrome node tests/audit1225-input.browser.mjs`（Windowsでは環境変数 CHROME_PATH を設定）：localhost・一時プロファイル、外部通信遮断、実クリック・減算・取消・再読込・旧形式の架空非ゼロ本番データの継承と再読込・確認版キーのバイト一致・カード・320/360/390/412/1280pxの全タブとガイド。
+- 検証では配信中のページ・実データを使わない。正式版の独立検収では設計書、画面、旧記録・カード、確認版撤去、NEWを再確認する。

@@ -50,7 +50,7 @@ const undo=()=>click('#undoBtn');
 const plus=p=>click('[data-c="'+p+'"] .plus');
 const action=(a,k)=>click('[data-action="'+a+'"]'+(k?'[data-kind="'+k+'"]':''));
 async function load(name,width=390,guide=false){
- const page='/'+name+'-audit1225-test-'+(guide?'guide':'checker')+'.html';
+ const page='/'+name+'-'+(guide?'guide':'checker')+'.html';
  await send('Emulation.setDeviceMetricsOverride',{width,height:850,deviceScaleFactor:1,mobile:width<500});
  await send('Page.navigate',{url:origin+page});
  let ready=false;
@@ -60,7 +60,7 @@ async function load(name,width=390,guide=false){
  }
  assert.ok(ready,page);await delay(120);
  assert.equal(await run('return innerWidth;'),width);
- assert.equal(await run('return d.querySelector("meta[name=robots]").content;'),'noindex,nofollow');
+ assert.equal(await run('return d.querySelector("meta[name=robots]")?.content??null;'),null);
 }
 async function layout(width,label,guide=false){
  await run('d.querySelectorAll("details").forEach(e=>e.open=true);');await delay(80);
@@ -109,20 +109,20 @@ try{
  await send('Page.enable');await send('Runtime.enable');await send('Fetch.enable',{patterns:[{urlPattern:'http*'}]});
  await send('Page.addScriptToEvaluateOnNewDocument',{source:`window.__errors=[];window.__texts={};window.confirm=()=>true;window.alert=()=>{};addEventListener('error',e=>{if(e.message)window.__errors.push(e.message)});addEventListener('unhandledrejection',e=>window.__errors.push(String(e.reason)));const ft=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,x,y,...args){(window.__texts[this.canvas.id]??=[]).push({text:String(t),x,y,width:Math.min(this.measureText(String(t)).width,args[0]??Infinity),align:this.textAlign});return ft.call(this,t,x,y,...args)};`});
  for(const id of ids){
-  const prod=id+'-checker-v1',testKey=prod+'-audit1225-test',raw=JSON.stringify(samples[id]);
+  const prod=id+'-checker-v1',previewKey=prod+'-audit1225-test',raw=JSON.stringify(samples[id]),preview=JSON.stringify({future:'preview',sample:41});
   await load(id);
-  await run('localStorage.setItem('+JSON.stringify(prod)+','+JSON.stringify(raw)+');localStorage.setItem('+JSON.stringify(testKey)+','+JSON.stringify(raw)+');');
+  await run('localStorage.setItem('+JSON.stringify(prod)+','+JSON.stringify(raw)+');localStorage.setItem('+JSON.stringify(previewKey)+','+JSON.stringify(preview)+');');
   await load(id);
-  assert.equal((await state()).future,samples[id].future);
+  assert.equal((await state()).future,samples[id].future);assert.equal(await stored(prod),raw);assert.equal(await stored(previewKey),preview);
   if(id==='basilisk4'){
-   await tab(1);assert.match(await run('return d.getElementById("main").textContent;'),/未確認 2回/);
+   await tab(1);assert.match(await run('return d.getElementById("main").textContent;'),/未確認 2回/);assert.match(await run('return d.getElementById("main").textContent;'),/鷹（赤）/);
    assert.match(await tpl(),/■ユニバプレート▶︎ 銅×1（設定2以上濃厚）/);
    await action('goldAllocate','noReturn');await action('goldAllocate','returned');
    assert.equal((await state()).goldResult.noReturn,1);assert.equal((await state()).goldResult.returned,1);
    assert.equal(await run('return d.querySelector("[data-action=goldAllocate][data-kind=noReturn]").disabled;'),true);
    assert.match(await tpl(),/復帰なし×1（設定4以上濃厚）・復帰×1・未確認×0/);
-   await mode();const before=await stored(testKey);await click('[data-action=goldPair] button');
-   assert.equal(await stored(testKey),before);assert.match(await run('return d.getElementById("auditGoldWarning").textContent;'),/先に金枠の結果を減らして/);
+   await mode();const before=await stored(prod);await click('[data-action=goldPair] button');
+   assert.equal(await stored(prod),before);assert.match(await run('return d.getElementById("auditGoldWarning").textContent;'),/先に金枠の結果を減らして/);
    await action('goldAllocate','noReturn');await click('[data-action=goldPair] button');assert.equal((await state()).nanaEnd.pair,1);
    await undo();assert.equal((await state()).nanaEnd.pair,2);await undo();assert.equal((await state()).goldResult.noReturn,1);
    await mode();await plus('over.o456');await plus('over.o666');assert.match(await tpl(),/456枚突破×1（設定4以上濃厚）・666枚突破×1（設定6濃厚）/);
@@ -133,8 +133,8 @@ try{
    await tab(0);assert.match(await run('return d.getElementById("main").textContent;'),/内訳未確認 3回/);
    await action('allocateAtRoute','direct');await action('allocateAtRoute','viaCz');await action('allocateAtRoute','direct');
    assert.equal((await state()).counts.atOther,3);assert.equal((await state()).atRoute.direct,2);
-   await mode();const before=await stored(testKey);await click('[data-action=bumpAtOther] button');
-   assert.equal(await stored(testKey),before);assert.match(await run('return d.getElementById("auditRouteWarning").textContent;'),/先に内訳を減らして/);
+   await mode();const before=await stored(prod);await click('[data-action=bumpAtOther] button');
+   assert.equal(await stored(prod),before);assert.match(await run('return d.getElementById("auditRouteWarning").textContent;'),/先に内訳を減らして/);
    await action('allocateAtRoute','direct');await click('[data-action=bumpAtOther] button');assert.equal((await state()).counts.atOther,2);
    await undo();await undo();assert.equal((await state()).counts.atOther,3);assert.equal((await state()).atRoute.direct,2);
    await mode();await shot(id+'-route');await tab(1);await plus('edPush.rainbow');await plus('edPush.white');await plus('edPush.unknown');
@@ -149,14 +149,15 @@ try{
    await undo();await mode();assert.match(await run('return d.querySelector("[data-al-certain]").textContent;'),/計 4回/);
    await shot(id+'-notice');await card(id,3);
   }
-  const saved=await stored(testKey);assert.ok(saved);assert.equal(await stored(prod),raw);
-  await load(id);assert.equal(await stored(testKey),saved);assert.equal(await stored(prod),raw);pass(id+' actual clicks, undo, reload and production storage byte isolation');
+  const saved=await stored(prod);assert.ok(saved);assert.equal(await stored(previewKey),preview);
+  await load(id);assert.equal(await stored(prod),saved);assert.equal(await stored(previewKey),preview);pass(id+' actual clicks, undo, reload and old production data reload and preview storage byte isolation');
   for(const width of [320,360,390,412,1280]){
    await load(id,width);
    const tabs=await run('return d.querySelectorAll("#nav button").length;');
    for(let i=0;i<tabs;i++){await tab(i);await layout(width,id+' tab'+i);if(width===390)await shot(id+'-tab'+i);}
+   if(id==='basilisk4'&&width===360){await tab(2);await run('d.querySelectorAll("details").forEach(e=>e.open=true);');const rows=await run('return [...d.querySelectorAll(".audit-stage td")].filter(e=>e.textContent==="記載なし").map(e=>{const r=d.createRange();r.selectNodeContents(e);return r.getClientRects().length;});');assert.ok(rows.length>=3&&rows.every(x=>x===1),JSON.stringify(rows));pass('B4 stage labels single line 360px');}
    await load(id,width,true);await layout(width,id+' guide',true);
-   assert.equal(await stored(prod),raw);
+   assert.equal(await stored(previewKey),preview);
   }
  }
  assert.deepEqual(errors,[]);console.log('PASS '+checks+' checks; artifacts '+artifacts);
