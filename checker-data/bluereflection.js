@@ -388,6 +388,18 @@
       [r[0],'1/'+r[4].toFixed(1),rewrite[r[0]-1]+'%']))+
       '<p>通常リプレイからのAT直撃は打-WIN LITEで契機を確認。右列は帝乗せ0回でATが終わった場合の書き換え率です。</p>',true);
     const transform=panel('変身チャレンジ・AT引き戻し',blueRefTable+'<p>'+html(extraRef)+'</p>');
+    const pct=(headers,rows)=>table(['設定',...headers],rows.map((r,i)=>[i+1,...r.map(v=>v.toFixed(1)+'%')]));
+    const returnRoles=panel('AT終了後60G｜ココロトープ移行率',
+      pct(['リプレイ','スイカ'],[[1.0,7.3],[1.3,8.0],[1.6,9.0],[2.4,11.6],[2.9,13.5],[3.3,13.8]])+
+      '<p>成立役1回ごとの移行率。60G全体のAT引き戻し平均期待度とは別です。</p>');
+    const normalMelon=panel('通常状態｜スイカから変身チャレンジ',
+      pct(['当選率'],[[0.8],[1.2],[1.2],[1.6],[1.6],[2.0]])+'<p>高確を除く通常状態でスイカが成立したときの当選率です。</p>');
+    const lockOutcome=panel('リールロック3段階｜当選の振り分け',
+      pct(['AT＋屍神法則','CZ'],[[12.5,87.5],[12.9,87.1],[13.3,86.7],[14.1,85.9],[14.5,85.5],[15.2,84.8]])+
+      '<p>3段階が発生した後の振り分け。チャンス目の3段階発生率2.5%とは別です。1日の回数では判別しにくい差です。</p>');
+    const modeRate=panel('平均モード選択率',
+      pct(['通常A','通常B','通常C','天国A','天国B'],[[30.4,5.3,10.5,52.6,1.1],[30.3,5.2,10.4,53.0,1.1],[29.7,5.1,10.1,54.0,1.1],[29.4,5.0,10.0,54.5,1.1],[28.3,4.7,9.5,56.5,1.1],[28.0,4.7,9.3,56.9,1.1]])+
+      '<p>CZ失敗・AT終了・上位CZ失敗時の平均です。現在のモードを決めるものではなく、1日の回数では判別しにくい差です。</p>');
     const modes=panel('液晶G数と次回モード',table(['モード','最大規定G数','次回の特徴'],[
       ['通常A','300G＋α','全モードに移行可能'],['通常B','200G＋α','通常B以上'],
       ['通常C','300G＋α','天国へ'],['天国A','100G＋α','約56%で天国A'],['天国B','100G＋α','約80%で天国B']
@@ -397,7 +409,7 @@
       '<p>奇偶の意味は「設定示唆」で確認できます。</p>'+
       '<p>リフレクションチャージの赤背景は通常B以上の可能性。ココロトープなら即前兆へ。</p>');
     const locks=panel('リールロック発生率',lockRef+'<p>ゲーム数前兆中・引き戻し区間中を除く通常時の値。</p>');
-    return css+render([basic+ceiling,rates+transform,signs,modes+message+locks],links().replaceAll('</a>・<a','</a><a'));
+    return css+render([basic+ceiling,rates+transform+returnRoles+normalMelon+lockOutcome+modeRate,signs,modes+message+locks],links().replaceAll('</a>・<a','</a><a'));
   }
   function template(ctx){
     const S=ctx.S;
