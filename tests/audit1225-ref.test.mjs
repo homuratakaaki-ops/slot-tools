@@ -13,7 +13,7 @@ const load=(name,old=false)=>{
 };
 const rows=(ref,label)=>{
  const body=ref.split('<summary>'+label+'</summary>')[1]?.split('</details>')[0];assert.ok(body,label);
- return [...body.matchAll(/<tbody>(.*?)<\/tbody>/gs)].map(t=>[...t[1].matchAll(/<tr><th scope="row">(.*?)<\/th>(.*?)<\/tr>/gs)].map(r=>[r[1],...[...r[2].matchAll(/<td>(.*?)<\/td>/gs)].map(x=>x[1])]));
+ return [...body.matchAll(/<tbody>(.*?)<\/tbody>/gs)].map(t=>[...t[1].matchAll(/<tr><th scope="row">(.*?)<\/th>(.*?)<\/tr>/gs)].map(r=>[r[1],...[...r[2].matchAll(/<td>(.*?)<\/td>/gs)].map(x=>x[1].replace(/<\/?span[^>]*>/g,''))]));
 };
 const ref=name=>load(name).pages({})[2]();
 const pct=matrix=>matrix.map((r,i)=>[String(i+1),...r.map(n=>n.toFixed(1)+'%')]);

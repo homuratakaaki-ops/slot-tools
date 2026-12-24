@@ -155,7 +155,7 @@
         ['会話「積みあがってる？」','1/599.9','1/334.7','1/359.8'],
         ['会話「積みあがってる！」','出現なし','1/1785.1','1/1199.2'],
         ['合算','1/508.4','1/211.9','1/185.4']
-      ])+'<p>タル・雪だるま・会話「？」はLv3以上に期待、クッキー・会話「！」はLv3以上濃厚。イカジャム大はLv5以上濃厚、小は基本です。</p>');
+      ].map(r=>r.map((v,i)=>i?'<span style="white-space:nowrap">'+v+'</span>':v)))+'<p>タル・雪だるま・会話「？」はLv3以上に期待、クッキー・会話「！」はLv3以上濃厚。イカジャム大はLv5以上濃厚、小は基本です。</p>');
     return render([spec,diff,signs,play+stacks],'<a href="https://chonborista.com/slot/kyoraku-slot/267264/" target="_blank" rel="noopener">ちょんぼりすた様の解析ページ（12/22確認）</a>');
   }
   function tplText(ctx){
