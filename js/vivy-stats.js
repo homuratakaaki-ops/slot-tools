@@ -66,7 +66,9 @@
         if(next===null||prior.number===null||next!==prior.number+1){seg.needsCheck=true;prior.number=null;}
         openCycle(next,e.lcdG,e.realG,e.plate,e.pt,i);
         if(next===2&&prior.number===1){
-          cy.ptStale=cy.pt!==null&&cy.pt===count(e.prevPt);
+          // 失敗を押す前に、同じGでptを下げて直していれば訂正済み。
+          const fixed=events.slice(Math.max(0,prior.index),i).some(x=>x?.type==='pt'&&x.lcdG===e.lcdG&&count(x.pt)===cy.pt&&count(x.prevPt)!==null&&x.prevPt>x.pt);
+          cy.ptStale=cy.pt!==null&&cy.pt===count(e.prevPt)&&!fixed;
           seg.second={previous:prior,cycle:cy};
         }
         acEnd=null;

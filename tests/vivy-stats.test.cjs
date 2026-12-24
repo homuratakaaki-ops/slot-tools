@@ -1,5 +1,5 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),V=require('../js/vivy-stats.js');
+const test=require('node:test'),assert=require('node:assert/strict'),V=(require('../js/vivy-stats.js'),globalThis.VivyStats);
 let seq=0;
 const e=(type,lcdG,c3,more={})=>({type,lcdG,realG:lcdG,c3,mode:'normal',...more});
 const fail=(g,n,plate=1,pt=20,prevPt=222)=>e('vZenFail',g,n,{plate,pt,prevPt});
@@ -62,4 +62,8 @@ test('開始時メモのみストック・AT着席と自AT後の選別',()=>{
 });
 test('3周期結果4分類・10件単位・入力の不変性',()=>{
   const plays=Array.from({length:11},()=>play([fail(100,2),fail(140,3),fail(180,4)],180));const before=JSON.stringify(plays);const a=V.aggregate(plays);assert.equal(JSON.stringify(plays),before);assert.deepEqual(a.reset.batches.map(b=>b.completed),[10,1]);assert.equal(a.follow.within.miss,11);assert.equal(a.follow.lower,0);assert.equal(a.follow.upper,0);
+});
+test('失敗前に同じGでptを下げて直した記録は要確認にしない、上げただけなら要確認',()=>{
+  const pre=(pt,prevPt)=>play([e('pt',100,1,{pt,prevPt}),fail(100,2,2,pt,pt)],120);
+  assert.equal(row(one(pre(5,240))).ptNeedsCheck,false);assert.equal(row(one(pre(240,200))).ptNeedsCheck,true);
 });
