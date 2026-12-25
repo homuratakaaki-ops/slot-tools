@@ -78,7 +78,7 @@ test('page keeps analytics and ads, indexable, five tabs and isolated config',()
   assert.doesNotMatch(html,/noindex/i);assert.match(html,/repeat\(5,1fr\)/);
   assert.match(html,/<title>押忍！番長番付 簡易型カウンター/);assert.doesNotMatch(html,/ツインエンジェル|\?\?/);
   assert.match(html,/CheckerEngine.mount\(CheckerConfigs.banchobdSimple\)/);assert.doesNotMatch(html,/banchobd-test\.js|banchobd-v05/);
-  assert.match(html,/checker-data\/banchobd-simple\.js\?v=20261222-card/);
+  assert.match(html,/checker-data\/banchobd-simple\.js\?v=20261225-analysis-evening/);
 });
 test('normal games use entered endpoints; zero, missing, reversed and legacy states are distinct',()=>{
   for(const [start,end,startSet,endSet,expected,warn] of [
