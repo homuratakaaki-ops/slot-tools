@@ -27,6 +27,7 @@ function renderReference(){
     ['奇数','初期の金パネル、上位ATの鏡対決、絶拳インパクト'],
     ['設定5','奇数の特徴が最も強い。出玉率113.0%でもAT初当りは1/344.1']
   ])+'<p>CZとATの初当りはどちらも偶数設定が軽く、最も軽いのは設定6です。設定別の確率はAで確認できます。</p>',true)+
+    block('謎番番ゾーン｜リプレイ契機','<p>リプレイ成立時の番番ゾーン当選は高設定ほど優遇。設定別の具体的な当選率は未公表です（12/25 ちょんぼりすた）。レア役や契機不明の突入と区別し、判別計算には使いません。</p>')+
     block('AT中の設定差｜数える条件',table(['項目','確認する場面'],[
       ['金パネル','書道・ロボコンの初期パネルのみ。レア役で昇格した分は除く'],
       ['鏡対決','上位ATの2戦目以降。初戦は必ず鏡。設定1の選択率は約40%'],
@@ -45,6 +46,8 @@ function renderReference(){
       ['昼','基本'],['夕方','偶数設定に期待'],['宗次郎／応援団／宗次郎＆舎弟＆牡丹','高設定に期待'],
       ['牡丹とサキの舎弟／牡丹＆操＆ライバル','設定4以上濃厚'],['舞衣（舞衣と牡丹）','設定5に期待'],['操と雫','設定6濃厚']
     ])+'<p>資料によって登場人物の表記が異なるため、入力候補を併記しています。実際の絵柄は出典の画像で確認できます。</p>')+
+    block('舞衣のAT終了画面｜設定別出現率',table(['設定','出現率'],[[1,'1%'],[2,'1%'],[3,'1%'],[4,'1%'],[5,'10%'],[6,'1%']])+
+      '<p>設定5はほかの設定の10倍ですが、設定5確定ではありません。AT終了画面の舞衣と牡丹のみが対象で、番長カード・番番ゾーンのボイスとは別です（12/25 ちょんぼりすた掲載値）。</p>')+
     block('番長カード｜キャラ7種',table(['キャラ','設定示唆'],cards(['shatei','botan','mai','rival','todoroking','cheer','kongou']))+
       '<p>50G・150G・250G…で液晶右側を確認。舞衣のカードは設定5への期待、舞衣が撮った写真は番記者モードの示唆です。</p>')+
     block('番番ゾーン終了ボイス｜設定',push+'残りptや前兆だけを示すボイスはDへ。</p>'+
@@ -81,7 +84,7 @@ function renderReference(){
     ['https://p-town.dmm.com/machines/5127','DMMぱちタウン｜機種情報']];
   root.innerHTML='<checker-reference><div class="ref-buttons">'+labels.map((label,i)=>'<button type="button" data-ref="'+i+'" aria-controls="ban-ref-'+i+'">'+label+'</button>').join('')+'</div>'+
     [spec,differences,settings,play].map((body,i)=>'<section id="ban-ref-'+i+'"><h2>'+labels[i]+'</h2>'+body+'</section>').join('')+
-    '<footer>解析情報・出典（12/22確認）'+links.map(([url,title])=>'<a target="_blank" rel="noopener" href="'+url+'">'+title+' ↗</a>').join('')+'</footer></checker-reference>';
+    '<footer>解析情報・出典（12/22確認・12/25追加）'+links.map(([url,title])=>'<a target="_blank" rel="noopener" href="'+url+'">'+title+' ↗</a>').join('')+'</footer></checker-reference>';
   const bar=root.querySelector('.ref-buttons'), sections=[...root.querySelectorAll('section')];
   const offset=s=>s.getBoundingClientRect().top-bar.offsetHeight-8;
   let selected=null;

@@ -76,7 +76,7 @@
     return section('規定ポイント（押忍ポイント）ゾーン','','その帯を通過したら1回。前兆がなくても通過は数える。見ていない帯は押さない。不明は記録に残すが、当選率（当選/確認）には含めない')+
       section('通常時（設定変更・AT後以外）',rows('Usual'))+'<details id="bs-opening" class="sec"'+(open?' open':'')+'><summary>設定変更・AT後</summary><div class="cgrid">'+rows('Opening')+'</div></details>';
   }
-  function hints(ctx){return section('AT終了画面',singles(ctx,'screen',screens),'星空・花火は復活・エンディング専用の画面')+section('番長カード（設定示唆カード）',singles(ctx,'card',cards))+section('番番ゾーン終了ボイス（設定示唆のみ）',singles(ctx,'voice',voices));}
+  function hints(ctx){return section('AT終了画面',singles(ctx,'screen',screens),'星空・花火は復活・エンディング専用の画面。舞衣と牡丹のAT終了画面は設定5で10%、設定1〜4・6で各1%（12/25 ちょんぼりすた）。設定5確定ではありません。')+section('番長カード（設定示唆カード）',singles(ctx,'card',cards))+section('番番ゾーン終了ボイス（設定示唆のみ）',singles(ctx,'voice',voices))+'<details class="sec"><summary>謎番番ゾーン｜リプレイ契機（参照）</summary><p class="hint">リプレイでの番番ゾーン当選は高設定ほど優遇。設定別の具体的な当選率は未公表です（12/25 ちょんぼりすた）。レア役・契機不明の突入と区別し、判別計算には使いません。</p></details>';}
   function during(ctx){return section('CCCジャッジメント突入抽選（500枚）',row(ctx,'ccc','500枚',[['yes','突入'],['no','突入せず']]),'伍王像を突破して500枚に到達したときの抽選。設定1で約33%')+
     section('伍王像 継続',[1,2,3,4].map(id=>row(ctx,'level'+id,'レベル'+['①','②','③','④'][id-1],levelOptions)).join('')+ctx.crow('level5','レベル⑤',''))+
     section('ビクトリーチャージ 金パネル（初期パネル）',[['Shodo','書道'],['Robo','ロボコン']].map(([id,label])=>row(ctx,'gold'+id,label,goldOptions)).join(''),'昇格後ではなく、開始時の初期パネル')+

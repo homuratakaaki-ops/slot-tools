@@ -34,8 +34,9 @@ test('終了画面・ボイス・番長カードの最大段階を使い、削�
   assert.equal(summary(S),'設定6濃厚');
   assert.equal(model.hintTotals([card('cheer'),{form:{event:'voice',voice:'kongou'}}]).rank,6);
 });
-test('通常版の画面・モデル・カードデータは同じ読込番号を使う',()=>{
+test('通常版は参照を変えた画面JSのみ読込番号を更新し、未変更モデル・カードデータは同じ番号を維持する',()=>{
   const ui=read('js/banchobd-v05-ui.js');
-  for(const [s,file] of [[read('banchobd-checker.html'),'banchobd-v05-ui.js'],[ui,'banchobd-v05-model.mjs'],[ui,'banchobd-v05.mjs'],[read('js/banchobd-v05-model.mjs'),'banchobd-v05.mjs']])
+  assert.ok(read('banchobd-checker.html').includes('banchobd-v05-ui.js?v=20261225-analysis-evening'));
+  for(const [s,file] of [[ui,'banchobd-v05-model.mjs'],[ui,'banchobd-v05.mjs'],[read('js/banchobd-v05-model.mjs'),'banchobd-v05.mjs']])
     assert.ok(s.includes(file+'?v=20261222-card'),file);
 });
