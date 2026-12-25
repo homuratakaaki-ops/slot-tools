@@ -417,6 +417,18 @@ textarea{min-height:80px;resize:vertical}
 #sheet:not(.ed-sheet) .sub{font-size:16px;color:var(--pop-sub);background:transparent;border-color:var(--pop-btn-line)}
 #sheet:not(.ed-sheet) .sub.store-top{font-size:1.15em;background:var(--accent);border-color:var(--accent);color:#1A1509}
 #sheet:not(.ed-sheet) button:disabled{background:var(--pop-panel);border:1px dashed var(--pop-btn-line);color:var(--dim);filter:none}
+/* 「記録を直す」専用の配置 */
+.ee-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 6px}
+.ee-head:first-child{margin-top:0}
+#sheet .sb .ee-head .lbl{margin:0}
+.ee-unc{flex:none;min-height:44px;padding:6px 12px;font-size:15px;font-weight:700;white-space:nowrap;background:var(--pop-btn);border:1px solid var(--pop-btn-line);color:var(--pop-ink)}
+.ee-unc::before{content:"☐ "}
+.ee-unc.on{background:var(--accent);border-color:var(--pop-sel-line);color:#17120A}
+.ee-unc.on::before{content:"☑ "}
+.ee-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ee-two.one{grid-template-columns:minmax(0,1fr)}
+#sheet .sb .ee-two .lbl{margin-top:0}
+.ee-two+.opts{margin-top:8px}
 /* 履歴の分類色は文字と左端で併記 */
 .log .lg.rh{display:grid;grid-template-columns:5ch 8ch minmax(0,1fr);font:13px/1.5 var(--mono);border-left:3px solid var(--tone,var(--line));padding:10px 7px;column-gap:7px;row-gap:3px;align-items:baseline}
 .log .rh .tm,.log .rh .gs{width:auto;font-size:1em;color:var(--label);overflow-wrap:anywhere}
@@ -552,7 +564,7 @@ button.sess.n-select-card[aria-pressed=true]:before{content:"✓";background:var
 </head>
 <body>
 <div class="shell">
-  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI REC-B4-1221D</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
+  <div class="hd"><div class="titles"><div class="t" id="hdTitle">実戦記録</div><div class="sub hide" id="hdSub"></div><div class="ui-version">UI REC-EDIT-1225</div></div><button id="hdMenu" aria-expanded="false" aria-controls="navMenu"><span class="nav-trigger">移動</span></button></div>
   <div id="storeWarn" class="warn hide">保存できません。閉じる前に必ず書き出してください。<button id="storeExport" style="margin-left:8px;padding:6px 10px">今すぐ書き出す</button></div>
   <div id="staleWarn" class="warn hide">別のタブでこの記録が更新されています。このタブの操作は保存されません。<button id="staleReload" style="margin-left:8px;padding:6px 10px">再読み込み</button><button id="staleExport" style="margin-left:6px;padding:6px 10px">このタブの内容を書き出す</button></div>
   <div id="brokenWarn" class="warn hide"><span id="brokenMsg">保存データが読めませんでした。このままでは何も保存されません。</span><br>直し方：①「元データを書き出す」でファイルに残す → ②「空の状態で始める」→ ③ 正常だったときのバックアップ（JSON）を「取り込む」。壊れた元データをそのまま取り込んでも直りません。<br><button id="brokenExport" style="margin-left:0;padding:6px 10px">元データを書き出す</button><button id="brokenReset" style="margin-left:6px;padding:6px 10px">空の状態で始める</button></div>
@@ -2134,7 +2146,11 @@ function mark(){if(staleShown)return;_op={id:uid(),snap:snapshot(S.cur),used:fal
 // mark したが push しない経路で呼ぶ（次の push に古いスナップショットを付けない）
 function unmark(){_op=null}
 // ログ行の表示文：曖昧なら「？」、補足があれば括弧で
-function evTxt(ev){return ev.text+(ev.uncertain?" ？":"")+(ev.note?"（"+ev.note+"）":"")}
+// 曖昧の印：uncertain＝どこかが曖昧（旧記録はこれだけ＝場所の指定なし）、uncertainAt＝場所（text 内容／g ゲーム数）
+function uncAt(ev,k){return !!(ev.uncertain&&ev.uncertainAt&&ev.uncertainAt[k])}
+function uncOld(ev){return !!ev.uncertain&&!uncAt(ev,"text")&&!uncAt(ev,"g")}
+function gsMark(ev,def){return gsText(ev,def)+(uncAt(ev,"g")?"？":"")}
+function evTxt(ev){return ev.text+(uncOld(ev)||uncAt(ev,"text")?" ？":"")+(ev.note?"（"+ev.note+"）":"")}
 function gsText(ev,def){const d=def||DEF();const r=ev.realG,l=d.lcdG?ev.lcdG:null;if(r==null&&l==null)return"";if(r==null)return String(l);if(l==null||l===r)return String(r);return r+"/"+l}
 function gsHtml(ev,def){const d=def||DEF();const r=ev.realG,l=d.lcdG?ev.lcdG:null;if(r==null&&l==null)return"";if(r==null)return'<span class="lc">'+l+'</span>';if(l==null||l===r)return String(r);return r+'<span class="sl">/</span><span class="lc">'+l+'</span>'}
 
@@ -4312,10 +4328,19 @@ function editEventIn(sess,id,after){
   const ev=sess.events.find(x=>x.id===id);if(!ev)return;
   const md=MACHINES[sess.machineId]||MACHINES.generic;
   sheet("記録を直す",b=>{
-    b.append(mk("div","lbl","時刻（HH:MM）"));const it_=mk("input");it_.value=hm(ev.at);it_.setAttribute("inputmode","numeric");it_.placeholder="12:34";b.append(it_);
-    const ta=mk("textarea");ta.value=ev.text;
+    // 見出しの右に「記憶が曖昧」。.opts は使わない（positionSheet が最初の .opts を位置合わせの基準にするため）
+    const unc={text:uncAt(ev,"text"),g:uncAt(ev,"g")},hadOld=uncOld(ev);let keepOld=hadOld,oldBtn=null;
+    const paintOld=()=>{if(!oldBtn)return;const placed=unc.text||unc.g;oldBtn.disabled=placed;oldBtn.classList.toggle("on",keepOld&&!placed);oldBtn.setAttribute("aria-pressed",String(keepOld&&!placed))};
+    const head=(label,k)=>{
+      const h=mk("div","ee-head"),bt=mk("button","ee-unc"+(unc[k]?" on":""),"記憶が曖昧");
+      bt.type="button";bt.dataset.unc=k;bt.setAttribute("aria-label",label+"の記憶が曖昧");bt.setAttribute("aria-pressed",String(unc[k]));
+      bt.addEventListener("click",()=>{unc[k]=!unc[k];bt.classList.toggle("on",unc[k]);bt.setAttribute("aria-pressed",String(unc[k]));paintOld()});
+      h.append(mk("div","lbl",label),bt);b.append(h)};
+    head("内容","text");
+    const ta=mk("textarea");ta.value=ev.text;b.append(ta);
     const gs0=gsText(ev,md);
-    const gw=mk("div","two");const ga=mk("div"),gb=mk("div");
+    head("ゲーム数","g");
+    const gw=mk("div","two ee-two"+(md.lcdG?"":" one"));const ga=mk("div"),gb=mk("div");
     const ir=numInput(ev.realG);const il=numInput(ev.lcdG);
     ga.append(mk("div","lbl","実G"),ir);gb.append(mk("div","lbl","液晶G"),il);if(!md.lcdG)gb.classList.add("hide");
     gw.append(ga,gb);b.append(gw);
@@ -4328,10 +4353,13 @@ function editEventIn(sess,id,after){
       il.addEventListener("input",()=>{if(!link)return;const l=int(il.value);if(l!=null)ir.value=Math.max(0,r0+(l-l0))});
       b.append(mk("div","hint","ONのときは片方を直すともう片方も同じだけ動きます。上乗せの入れ忘れなどで差が違うときはOFFにして別々に直してください。"));
     }
-    b.append(mk("div","lbl","内容"));b.append(ta);
-    b.append(mk("div","lbl","確かさ"));
-    const uw=mk("div","opts");const ub=mk("button","q2"+(ev.uncertain?" on":""),"記憶が曖昧（？を付ける）");
-    let unc=!!ev.uncertain;ub.addEventListener("click",()=>{unc=!unc;ub.classList.toggle("on",unc)});uw.append(ub);b.append(uw);
+    b.append(mk("div","lbl","時刻（HH:MM）"));const it_=mk("input");it_.value=hm(ev.at);it_.setAttribute("inputmode","numeric");it_.placeholder="12:34";b.append(it_);
+    // 旧記録（場所の指定なし）だけに出す。場所を選ばなければ印はそのまま残る
+    if(hadOld){
+      b.append(mk("div","lbl","以前の「曖昧」の印"));const ow=mk("div","opts");
+      oldBtn=mk("button","q2","場所の指定なしで残す");oldBtn.dataset.unc="old";
+      oldBtn.addEventListener("click",()=>{keepOld=!keepOld;paintOld()});ow.append(oldBtn);b.append(ow);paintOld();
+    }
     b.append(mk("div","lbl","補足"));const nt=mk("input");nt.placeholder="例：恐らく強、G数はうろ覚え";nt.value=ev.note||"";b.append(nt);
     const getTags=tagPicker(b,ev.tags);
     // 運命盤の開始行：報酬を選び直す
@@ -4359,7 +4387,10 @@ function editEventIn(sess,id,after){
       if(r!=null)ev.realG=r;
       if(md.lcdG&&l!=null)ev.lcdG=l;
       const gs1=gsText(ev,md);if(gs0&&gs1&&gs0!==gs1&&ev.text.includes(gs0+"G"))ev.text=ev.text.replace(gs0+"G",gs1+"G");
-      ev.uncertain=unc||undefined;ev.note=nt.value.trim()||undefined;
+      const placed=unc.text||unc.g;
+      ev.uncertain=placed||(hadOld&&keepOld)||undefined;
+      if(placed){ev.uncertainAt={};if(unc.text)ev.uncertainAt.text=true;if(unc.g)ev.uncertainAt.g=true}else delete ev.uncertainAt;
+      ev.note=nt.value.trim()||undefined;
       if(newReward&&newReward!==ev.reward){
         const old=ev.reward;ev.reward=newReward;ev.sel=Object.assign({},ev.sel||{},{reward:newReward});
         ev.text=ev.text.replace(old,newReward)+"（報酬修正）";
@@ -4480,7 +4511,7 @@ function sessionText(s){
   const h=[d.lcdG?"開始 実"+s.startRealG+"G／液晶"+s.startLcdG+"G":"開始 "+s.startRealG+"G"];if(s.money.startMedal)h.push("持 "+s.money.startMedal+"枚");L.push(h.join(" ／ "));
   if(s.expected!=null)L.push("想定期待値 "+sgn(s.expected)+"円"+((s.follow&&s.follow.length)?"　＋フォロー "+s.follow.map(f=>sgn(f.amount)+(f.note?"（"+f.note+"）":"")).join(" ")+"　合計 "+sgn(expectedTotal(s))+"円":""));if(s.startNote)L.push(s.startNote);
   L.push("────────");
-  logDisplayOrder(s.events).slice().reverse().forEach(ev=>L.push(hm(ev.at)+"  "+gsText(ev,d)+"  "+evTxt(ev)));
+  logDisplayOrder(s.events).slice().reverse().forEach(ev=>L.push(hm(ev.at)+"  "+gsMark(ev,d)+"  "+evTxt(ev)));
   if(s.endAt)L.push(hm(s.endAt)+"  "+gsText({realG:s.realG,lcdG:s.lcdG},d)+"  "+(s.endNote||"ヤメ"));
   if(s.revive)L.push("SHOW TIME復活 "+s.revive+"回");
   if(s.modeHints&&s.modeHints.length)L.push("モード示唆："+s.modeHints.map(h=>h.text+"（区間"+h.era+(h.span>1?"〜"+(h.era+h.span-1):"")+"）").join("、"));
@@ -4569,6 +4600,7 @@ function historyRow(ev,d,full){
     g.append(mk("span","lc",String(l)));
     if(r!=null&&gsText(ev,d).length>6)row.classList.add("stacked");
   }
+  if(uncAt(ev,"g"))g.append("？");
   if(kind){
     row.style.setProperty("--tone",kind[1]);
     if(!evTxt(ev).startsWith(kind[0]))txt.prepend(mk("span","kind",kind[0]));else txt.style.color=kind[1];
@@ -4784,7 +4816,7 @@ function toEnvelope(s){
   const m=s.money,p=profit(s),logs=[];
   const md=MACHINES[s.machineId]||MACHINES.generic;
   if(s.startNote)logs.push({t:new Date(s.startAt).getTime(),type:"memo",text:"打ち始め "+gsText({realG:s.startRealG,lcdG:s.startLcdG},md)+"G　"+s.startNote});
-  s.events.forEach(ev=>{const g=gsText(ev,md);logs.push({t:new Date(ev.at).getTime(),type:"memo",text:(g?g+"G　":"")+evTxt(ev)})});
+  s.events.forEach(ev=>{const g=gsText(ev,md);logs.push({t:new Date(ev.at).getTime(),type:"memo",text:(g?g+"G"+(uncAt(ev,"g")?"？":"")+"　":uncAt(ev,"g")?"G数？　":"")+evTxt(ev)})});
   if(s.endAt)logs.push({t:new Date(s.endAt).getTime(),type:"memo",text:gsText({realG:s.realG,lcdG:s.lcdG},md)+"G　"+(s.endNote||"ヤメ")});
   if(md.atGain)logs.push({t:new Date(s.endAt||s.events.at(-1)?.at||s.startAt).getTime(),type:"memo",text:"まとめ　"+recordSummary(s).join("／")});
   const memo=[s.machine+((s.shop||s.dai)?"　"+[s.shop,s.dai?s.dai+"番":null].filter(Boolean).join(" "):"")];if(s.expected!=null)memo.push("想定期待値 "+sgn(expectedTotal(s))+"円");if(p)memo.push("差枚 "+sgn(p.medalDiff)+"枚");memo.push("開始持 "+(m.startMedal||0)+"枚／再プレイ "+replayed(m)+"枚／終了持 "+(m.endMedal||0)+"枚（回収は純増枚数）");
