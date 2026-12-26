@@ -93,12 +93,14 @@ test('only updated JS references, source guides and NEW limits',()=>{
  assert.match(vis,/アサルトリリィ500pt・リフレイン／まほあこCZ前兆/);
 });
 
-test('Assault Lily: stage entry, not the conditional return, is the new setting clue',()=>{
+test('Assault Lily: stage entry is added as a setting clue, separate from the return',()=>{
  const s=ref(load('assaultlily'),2);
  const a=block(s,'高設定ほど優遇されるとされる抽選');
  const b=block(s,'終了後｜スルー救済・引き戻し');
  assert.match(a,/ボーナス・AT終了後.*ソメイヨシノステージへの移行（高設定ほど優遇・設定別移行率は未公表）/);
- assert.doesNotMatch(a,/ソメイヨシノ滞在中.*引き戻し/);
+ assert.match(a,/ソメイヨシノ滞在中.*引き戻し/);
+ assert.match(b,/ボーナス・AT終了後（上位ATも含む）/);
+ assert.match(b,/l-assaultlily\/11287\//);
  assert.match(b,/20G継続。移行した場合の引き戻し期待度は約70%/);
  assert.match(b,/約70%は移行した後の期待度で、移行率とは別です。設定別の移行率は未公表のため参照のみ/);
  assert.match(read('assaultlily-guide.html'),/ソメイヨシノステージへの移行率も高設定ほど優遇/);
