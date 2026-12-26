@@ -22,7 +22,7 @@ const origin='http://127.0.0.1:'+server.address().port;
 const cases=[
  {id:'banchobd',tab:'#tab-reference',key:'banchobd-checker',sample:M.encode([{id:1,form:{...M.fresh(),event:'at',normalG:'999'},createdAt:'2026-12-25T12:00:00.000Z'}],null),expect:['舞衣のAT終了画面｜設定別出現率','謎番番ゾーン｜リプレイ契機','設定5確定ではありません']},
  {id:'banchobd-simple',tab:'#nav [data-p="2"]',key:'banchobd-simple-checker-v1',sample:JSON.stringify({screen:{maiBotan:2},voice:{copanda:1},gameStart:1,gameEnd:101,gameStartSet:1,gameEndSet:1}),expect:['舞衣と牡丹のAT終了画面は設定5で10%、設定1〜4・6で各1%','謎番番ゾーン｜リプレイ契機']},
- {id:'assaultlily',tab:'#nav [data-p="2"]',key:'assaultlily-checker-v1',sample:JSON.stringify({cz:{riri:3},trophy:{gold:1},gameLog:[300,400],future:'keep'}),expect:['白7揃い時｜リフレインモード当選率','通常時の500pt｜ランプ・ミニキャラ','73.7%']},
+ {id:'assaultlily',tab:'#nav [data-p="2"]',key:'assaultlily-checker-v1',sample:JSON.stringify({cz:{riri:3},trophy:{gold:1},gameLog:[300,400],future:'keep'}),expect:['白7揃い時｜リフレインモード当選率','通常時の500pt｜ランプ・ミニキャラ','73.7%','ソメイヨシノステージへの移行（高設定ほど優遇・設定別移行率は未公表）','約70%は移行した後の期待度で、移行率とは別です']},
  {id:'mahoako',tab:'#nav [data-p="3"]',key:'mahoako-checker-v1',sample:JSON.stringify({counts:{atOther:3,cz:4},czType:{tm:3,pa:1},startGames:100,currentGames:1200,future:'keep'}),expect:['上位CZへの昇格抽選は行いません','ストック当選率は未公表']}
 ];
 let pass=0;

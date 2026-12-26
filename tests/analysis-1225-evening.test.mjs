@@ -78,8 +78,9 @@ test('unchanged configs, storage, actions, normalizers, template, card and non-r
 test('only updated JS references, source guides and NEW limits',()=>{
  for(const [p,j] of [['banchobd','js/banchobd-v05-ui.js'],['banchobd-simple','checker-data/banchobd-simple.js'],['assaultlily','checker-data/assaultlily.js'],['mahoako','checker-data/mahoako.js']]){
   const name=p+'-checker.html',a=prior(name),b=read(name);
-  assert.ok(b.includes(j+'?v=20261225-analysis-evening'));
-  assert.equal(b.replace(j+'?v=20261225-analysis-evening',a.match(new RegExp(j+'\\?v=[^"]+'))[0]),a);
+  const cache=p==='assaultlily'?'20261226-someiyoshino':'20261225-analysis-evening';
+  assert.ok(b.includes(j+'?v='+cache));
+  assert.equal(b.replace(j+'?v='+cache,a.match(new RegExp(j+'\\?v=[^"]+'))[0]),a);
  }
  assert.match(read('banchobd-guide.html'),/設定5で10%、設定1〜4・6で各1%/);
  assert.match(read('assaultlily-guide.html'),/白7揃い時のリフレインモード当選率/);
@@ -90,4 +91,15 @@ test('only updated JS references, source guides and NEW limits',()=>{
  assert.equal((more.match(/class="news"/g)||[]).length,6);
  assert.match(vis,/banchobd-checker.html/);
  assert.match(vis,/アサルトリリィ500pt・リフレイン／まほあこCZ前兆/);
+});
+
+test('Assault Lily: stage entry, not the conditional return, is the new setting clue',()=>{
+ const s=ref(load('assaultlily'),2);
+ const a=block(s,'高設定ほど優遇されるとされる抽選');
+ const b=block(s,'終了後｜スルー救済・引き戻し');
+ assert.match(a,/ボーナス・AT終了後.*ソメイヨシノステージへの移行（高設定ほど優遇・設定別移行率は未公表）/);
+ assert.doesNotMatch(a,/ソメイヨシノ滞在中.*引き戻し/);
+ assert.match(b,/20G継続。移行した場合の引き戻し期待度は約70%/);
+ assert.match(b,/約70%は移行した後の期待度で、移行率とは別です。設定別の移行率は未公表のため参照のみ/);
+ assert.match(read('assaultlily-guide.html'),/ソメイヨシノステージへの移行率も高設定ほど優遇/);
 });
