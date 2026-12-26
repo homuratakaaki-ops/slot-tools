@@ -59,15 +59,18 @@ const clearAll=()=>ev(`localStorage.clear();`);
 const shot=async name=>{const s=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(artifacts,name+'.png'),Buffer.from(s.data,'base64'));};
 // 開始画面：汎用の c3 欄（見出し行・2択・入力）
 const setupInfo=()=>ev(`const row=document.querySelector('#stCycleOptions .cycle-label-options');
-  const inputs=[...document.querySelectorAll('#stNumbers [data-setup-field=c3] input')];
+  const inputs=[...document.querySelectorAll('#stFields [data-setup-field=c3] input')];
   if(!row)return {row:null,labels:[...document.querySelectorAll('#stNumbers [data-setup-field] .lbl,#stFields .lbl')].map(l=>l.textContent),inputs:inputs.length};
   const r=row.getBoundingClientRect(),btns=[...row.querySelectorAll('button')];
-  const title=document.querySelector('#stNumbers [data-setup-field=c3] .lbl span');const range=document.createRange();range.selectNodeContents(title);
+  const title=document.querySelector('#stFields [data-setup-field=c3] .lbl span');const range=document.createRange();range.selectNodeContents(title);
   return {row:true,title:title.textContent,lines:range.getClientRects().length,rowH:Math.round(r.height),rowRight:Math.round(r.right),W:innerWidth,
     buttons:btns.map(b=>{const q=b.getBoundingClientRect();return {t:b.textContent,on:b.classList.contains('on'),pressed:b.getAttribute('aria-pressed'),w:Math.round(q.width),h:Math.round(q.height),top:Math.round(q.top)};}),
     input:inputs[0]?inputs[0].value:null,scroll:document.documentElement.scrollWidth-innerWidth};`);
 const clickSeg=v=>ev(`document.querySelector('#stCycleOptions .cycle-label-options button[data-value="${v}"]').click();`);
-const typeC3=v=>ev(`const i=document.querySelector(location.pathname==='/old/tools/rec/index.html'?'#stFields input':'#stNumbers [data-setup-field=c3] input');i.value=${JSON.stringify(v)};i.dispatchEvent(new Event('input',{bubbles:true}));`);
+// 7a5a375 marks a cycle as user-edited only after calculator confirmation.
+const typeC3=v=>ev(`document.querySelector('#stFields [data-setup-field=c3] input').click();
+  for(const digit of ${JSON.stringify(v)})[...document.querySelectorAll('#calcKeys button')].find(b=>b.textContent===digit).click();
+  document.querySelector('#calcOk').click();`);
 // 開始には機種名とレートが要る（汎用は一覧にない名前を入れる）
 const start=()=>ev(`const set=(id,v)=>{const i=document.getElementById(id);if(!i.value){i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));}};
   set('stMachine','テスト汎用台');set('stLend','46');document.getElementById('stStart').click();
@@ -115,10 +118,12 @@ try{
   await clickSeg('cycle');s=await setupInfo();assert.equal(s.title,'周期');assert.equal(s.input,'3');
   assert.equal(await ev(`return localStorage.getItem('${PREF}');`),'cycle');
   await clickSeg('through');
-  // 空欄のまま切り替えても空欄
-  await typeC3('');await clickSeg('cycle');await clickSeg('through');s=await setupInfo();assert.equal(s.input,'');
-  await typeC3('3');
-  console.log('PASS 2: 3 を入れて切り替えても入力は 3、空欄は空欄のまま、設定は '+PREF+' に保存');
+  // An untouched field follows the label default. Confirmed zero is retained.
+  await open();assert.equal((await setupInfo()).input,'0');
+  await clickSeg('cycle');assert.equal((await setupInfo()).input,'1');
+  await typeC3('0');await clickSeg('through');await clickSeg('cycle');assert.equal((await setupInfo()).input,'0');
+  await clickSeg('through');await typeC3('3');
+  console.log('PASS 2: 既定値は周期1・スルー0、入力済みの3と0は維持');
 
   // 3. スルー表記で開始 → 保存値 3・カウンター「スルー 3」・+1 ボタン・履歴の文
   await start();await pause(150);
@@ -137,7 +142,9 @@ try{
   console.log('PASS 3: スルー表記で開始して保存値 3、カウンター「スルー 3」、「スルー +1」で 4・履歴「スルー 4に加算」、直接入力の案内も「スルー」');
 
   // 4. ボーナス終了画面「スルーをリセットしますか（今 n）」と、リセットの履歴の文
-  await ev(`const c=__rec.S.cur;c.hit={label:'AT',via:'AT',kind:'at',keepG:false,phase:null,at:new Date().toISOString(),realG:0,lcdG:0,c3:c.c3};c.mode='at';__rec.render();__rec.atEndSheet();`);await pause(100);
+  for(const [scope,label] of [['#gridRows','当選'],['#shBody','AT'],['#gridRows','AT 終了']]){
+    await ev(`[...document.querySelectorAll('${scope} button')].find(b=>b.getClientRects().length && b.textContent==='${label}').click();`);
+  }
   const lbls=await ev(`return [...document.querySelectorAll('#shBody .lbl')].map(l=>l.textContent);`);
   assert.ok(lbls.includes('スルーをリセットしますか（今 4）'),JSON.stringify(lbls));
   await shot('atend-through-390');
@@ -146,8 +153,8 @@ try{
   await ev(`const b=[...document.querySelectorAll('#shBody button,#sheet button')].filter(x=>x.offsetParent).find(x=>/終了|記録|OK|決定/.test(x.textContent)&&!/取消/.test(x.textContent));if(b)b.click();`);await pause(100);
   c=await cur();
   const resetTxt=c.texts.find(t=>t.includes('リセット'));
-  if(resetTxt){assert.ok(resetTxt.includes('スルーリセット'),resetTxt);assert.equal(c.c3,0);console.log('PASS 4b: リセットの履歴「…スルーリセット」・保存値 0');}
-  else console.log('NOTE 4b: 終了ボタンを押せなかったため、リセットの履歴文はコードの置き換え（c3Label）で確認');
+  assert.match(resetTxt,/スルーリセット/);assert.equal(c.c3,0);
+  console.log('PASS 4b: スルーリセットと保存値0');
 
   // 5. 周期に戻す（リロードで読み直し）：表示は「周期」、切り替え前の履歴の文は「スルー」のまま、保存値は不変
   const c3Before=(await stored()).cur.c3;
