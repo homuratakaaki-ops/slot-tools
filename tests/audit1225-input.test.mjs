@@ -136,7 +136,7 @@ test('production keys preserved, synthetic old data and unknown fields survive; 
     assert.ok(!fs.existsSync(new URL('../'+name+'-audit1225-test-'+kind+'.html',import.meta.url)));
    }
    assert.ok(!fs.existsSync(new URL('../checker-data/'+name+'-audit1225-test.js',import.meta.url)));
-   const cache=name==='basilisk4'?'20261225-audit-final':'20261225-analysis-evening';
+   const cache=name==='basilisk4'?'20261225-audit-final':name==='assaultlily'?'20261226-someiyoshino':'20261225-analysis-evening';
    assert.match(read(name+'-checker.html'),new RegExp('checker-data/'+name+'[.]js[?]v='+cache+'"'));
    for(const f of ['index.html','checkers.html','sitemap.xml'])assert.ok(!read(f).includes(name+'-audit1225-test'),f);
  }
