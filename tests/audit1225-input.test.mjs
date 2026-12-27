@@ -136,7 +136,7 @@ test('production keys preserved, synthetic old data and unknown fields survive; 
     assert.ok(!fs.existsSync(new URL('../'+name+'-audit1225-test-'+kind+'.html',import.meta.url)));
    }
    assert.ok(!fs.existsSync(new URL('../checker-data/'+name+'-audit1225-test.js',import.meta.url)));
-   const cache=name==='basilisk4'?'20261225-audit-final':name==='assaultlily'?'20261226-someiyoshino':'20261225-analysis-evening';
+   const cache='20261227-analysis-evening';
    assert.match(read(name+'-checker.html'),new RegExp('checker-data/'+name+'[.]js[?]v='+cache+'"'));
    for(const f of ['index.html','checkers.html','sitemap.xml'])assert.ok(!read(f).includes(name+'-audit1225-test'),f);
  }
@@ -157,5 +157,5 @@ test('publication NEW has eight visible rows and one new row with all three live
  assert.equal((main.match(/class="news"/g)||[]).length,8);
  assert.ok(more.includes('ほかの更新を見る（'+(more.match(/class="news"/g)||[]).length+'件）'));
  const row=html.split('class="news"').find(r=>['basilisk4','mahoako','assaultlily'].every(m=>r.includes(m+'-checker.html')));
- assert.ok(row);assert.match(row,/<time>12\/25<\/time>/);
+ assert.ok(row);assert.match(row,/<time>12\/27<\/time>/);
 });
