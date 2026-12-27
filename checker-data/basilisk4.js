@@ -391,6 +391,12 @@
       <tr><td>液晶の同色リプレイ</td><td>高確B当選を示唆</td></tr>
       <tr><td>土岐峠</td><td>高確（A・B）を示唆。前兆でも移行</td></tr></table>
       <p>開眼モードは高確Bの抽選に関係。単発だけで次のCZ当選は確定しません。<br><a target="_blank" rel="noopener" href="basilisk4-kaigan-mode.html">実戦考察｜同色リプレイと開眼モードE ↗</a></p></details>
+      <details><summary>BT開始画面｜ループストック率</summary>
+      <table><tr><th>開始画面</th><th>示唆</th></tr>
+      <tr><td>弦之介</td><td>25・50・66・80%のいずれも可能</td></tr>
+      <tr><td>朧</td><td>50%以上濃厚</td></tr>
+      <tr><td>天膳</td><td>80%濃厚</td></tr></table>
+      <p>争忍の刻のセット開始時のBTストック抽選率で、BT全体の継続率とは別です。奇数設定ほど上位が選ばれやすい可能性があると解析媒体に記載されていますが、設定別の振り分けは未公表のため、この画面だけでは設定を絞れません（12/27 ちょんぼりすた）。</p></details>
       <details><summary>状況別ステージ</summary><table class="audit-stage"><tr><th>ステージ</th><th>通常時</th><th>BT終了時</th><th>CZ終了時</th></tr>
       <tr><td>甲賀卍谷</td><td>基本</td><td>基本</td><td>基本</td></tr>
       <tr><td>伊賀鍔隠れ</td><td>基本</td><td>破幻ライン到達濃厚</td><td>基本</td></tr>
@@ -399,7 +405,7 @@
       <tr><td>弾正屋敷（赤月）・駿府城</td><td>前兆示唆</td><td>記載なし</td><td>記載なし</td></tr></table>
       <p>高確A以上か前兆：木彫りのフクロウ／青文字セリフ（ともにハズレ・通常リプレイ・共通ベル時）、将監の釣りでハズレ。</p>
       <p>高確Bか前兆：予告音だけで何もなし、木彫り第3停止のカエルでハズレ、夜叉丸と蛍火の土産なしでハズレ。前兆中の場合もあるため、高確とは確定しません。詳しくは出典へ。</p></details></section>
-      <footer>解析情報・出典（2026年12月25日確認）
+      <footer>解析情報・出典（2026年12月25日確認、BT開始画面は12月27日追加）
         <a href="${source}" target="_blank" rel="noopener">ちょんぼりすた｜スペック・設定差・示唆</a>
         <a href="https://nana-press.com/kaiseki/machine/1267/41636/" target="_blank" rel="noopener">ななプレス｜ベルポイントと鷹の眼</a>
         <a href="${extraSources[1][1]}" target="_blank" rel="noopener">DMMぱちタウン｜CZ合算・高確A</a>

@@ -24,7 +24,7 @@ test('Assault Lily 500pt and White 7: all 24 values and qualified conditions',()
  ['4','36.6%','46.6%','69.8%'],['5','38.2%','49.0%','71.8%'],['6','40.5%','50.7%','73.7%']]);
  const b=block(r,'白7揃い時｜リフレインモード当選率');
  assert.deepEqual(matrix(b),['1.6','2.0','2.7','3.9','5.1','6.3'].map((n,i)=>[String(i+1),n+'%']));
- assert.match(b,/上位AT中のエピソードボーナス当選時37.5%、上位AT終了時50.0%は全設定共通/);
+ assert.match(b,/上位AT中のエピソードボーナス当選時37.5%は全設定共通/);
  assert.match(b,/美鈴ボイスが出なくても非滞在とは限りません/);
  assert.match(r,/天上ノ庭チャレンジ中の追加到達とは別/);
  assert.doesNotMatch(r,/設定別の具体的な割合は未公表/);
@@ -78,7 +78,7 @@ test('unchanged configs, storage, actions, normalizers, template, card and non-r
 test('only updated JS references, source guides and NEW limits',()=>{
  for(const [p,j] of [['banchobd','js/banchobd-v05-ui.js'],['banchobd-simple','checker-data/banchobd-simple.js'],['assaultlily','checker-data/assaultlily.js'],['mahoako','checker-data/mahoako.js']]){
   const name=p+'-checker.html',a=prior(name),b=read(name);
-  const cache=p==='assaultlily'?'20261226-someiyoshino':'20261225-analysis-evening';
+  const cache=['assaultlily','mahoako'].includes(p)?'20261227-analysis-evening':'20261225-analysis-evening';
   assert.ok(b.includes(j+'?v='+cache));
   assert.equal(b.replace(j+'?v='+cache,a.match(new RegExp(j+'\\?v=[^"]+'))[0]),a);
  }
