@@ -246,9 +246,9 @@
     ]],
     ['百合メーターMAX時｜AT中（全設定共通）',[
       ['非当選','38.67%'],['BAR揃い高確','50.00%'],['あこがれATTACK','11.33%'],
-      ['出典','<a href="https://www.newgin.co.jp/devfaq/devfaq_tag/%E9%AD%94%E6%B3%95%E5%B0%91%E5%A5%B3%E3%81%AB%E3%81%82%E3%81%93%E3%81%8C%E3%82%8C%E3%81%A6/#:~:text=No.038" target="_blank" rel="noopener">ニューギン開発Q&A No.038（12/26）</a>。数値は概算。AT中と通常時の抽選は別。参照のみ。']
+      ['出典','<a href="https://www.newgin.co.jp/devfaq/devfaq_tag/%E9%AD%94%E6%B3%95%E5%B0%91%E5%A5%B3%E3%81%AB%E3%81%82%E3%81%93%E3%81%8C%E3%82%8C%E3%81%A6/#:~:text=No.038" target="_blank" rel="noopener" style="color:var(--cyan)">ニューギン開発Q&A No.038（12/26）</a>。数値は概算。AT中と通常時の抽選は別。参照のみ。']
     ]],
-    ['百合メーター・CZストック',[['百合メーター','「次回MAXでCZ以上」の権利はAT突入でリセットされ、AT後にも戻りません（開発Q&A No.034）。'],['CZ本前兆中のレア役','CZのストック抽選を行います（開発Q&A No.033・036）。上位CZへの昇格抽選は行いません（12/25 ちょんぼりすた）。ストック当選率は未公表。CZが続いても実際に突入したCZをそれぞれ1回数えます。'],['出典','<a href="https://chonborista.com/slot/newgin-slot/264698/" target="_blank" rel="noopener">ちょんぼりすた</a>・ニューギン開発Q&A（No.028・031・033・034・036）']]]
+    ['百合メーター・CZストック',[['百合メーター','「次回MAXでCZ以上」の権利はAT突入でリセットされ、AT後にも戻りません（開発Q&A No.034）。'],['CZ本前兆中のレア役','CZのストック抽選を行います（開発Q&A No.033・036）。上位CZへの昇格抽選は行いません（12/25 ちょんぼりすた）。ストック当選率は未公表。CZが続いても実際に突入したCZをそれぞれ1回数えます。'],['出典','<a href="https://chonborista.com/slot/newgin-slot/264698/" target="_blank" rel="noopener" style="color:var(--cyan)">ちょんぼりすた</a>・ニューギン開発Q&A（No.028・031・033・034・036）']]]
   ];
   function pageReference(){
     return pageStyle()+`<div class="jump-grid">${REF_SECTIONS.map((s,i)=>`<a href="#ref${i+1}">${s[0]}</a>`).join('')}</div>`+
