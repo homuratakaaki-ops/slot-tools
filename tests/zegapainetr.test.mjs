@@ -22,7 +22,7 @@ test('ゼーガETR：トロフィーは専用欄、通常終了画面や右メ�
  const hint=c.pages(x,()=>{})[1]();
  assert.match(hint,/ケロット柄\|設定5または6濃厚/);
  assert.match(hint,/レインボー\|設定6濃厚/);
- assert.match(hint,/リール右横のメダルとは別/);
+ assert.match(hint,/リール右横のコイン（AT終了時）とは別/);
  assert.match(c.template(x),/確定演出 5回/);
  assert.match(c.card.bottom(x).columns[0].items[0].text,/濃厚：設定5以上 ×2/);
 });

@@ -10,7 +10,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const artifacts=fs.mkdtempSync(path.join(process.env.CHECKER_ARTIFACTS||os.tmpdir(),'slot-zegapainetr-'));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'slot-zegapainetr-profile-'));
 const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const KEY='zegapainetr-checker-v1-analysis1228-test',errors=[],measures=[];
+const KEY='zegapainetr-checker-v1',errors=[],measures=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const types={'.css':'text/css','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
 const server=http.createServer((req,res)=>{
@@ -43,7 +43,7 @@ async function tab(i){await click(`#nav [data-p="${i}"]`);await pause(80);
   if(i<2)await run("d.querySelectorAll('details.trio-fold').forEach(el=>el.open=true);");
   if(i===2)await run("d.querySelectorAll('checker-reference details').forEach(el=>el.open=true);");
 }
-async function load(width=390,page='/zegapainetr-analysis1228-test-checker.html'){
+async function load(width=390,page='/zegapainetr-checker.html'){
   await send('Emulation.setDeviceMetricsOverride',{width,height:740,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:origin+page});
   let ready=false;
@@ -94,8 +94,21 @@ try{
   `});
   await load();
   assert.deepEqual(await run('return [...d.querySelectorAll("#nav button")].map(b=>b.textContent);'),['入力','示唆','参照','カード']);
-  const key='zegapainetr-checker-v1', sentinel='{"counts":{"cz":9,"bonus":3},"trophy":{"gold":1},"gameLog":[100]}', other='{"counts":{"at":8}}';
+  const key='zegapainetr-checker-v1-analysis1228-test', sentinel='{"counts":{"cz":9,"bonus":3},"trophy":{"gold":1},"gameLog":[100]}', other='{"counts":{"at":8}}';
   await run(`localStorage.setItem(${JSON.stringify(key)},${JSON.stringify(sentinel)});localStorage.setItem('garo-checker-v1',${JSON.stringify(other)});`);
+  // Local isolated origin: simulate nonzero pre-upgrade production records and preview records.
+  const legacy={counts:{cz:9,bonus:3,unknown:4},trophy:{gold:1},gameLog:[100],future:{keep:true}};
+  await seed(legacy);
+  await tab(1);await plus('atEndCoin.blue');
+  const migrated=await state();
+  assert.equal(migrated.schemaVersion,1);
+  assert.equal(migrated.counts.cz,9);assert.equal(migrated.counts.bonus,3);assert.equal(migrated.counts.unknown,4);
+  assert.equal(migrated.trophy.gold,1);assert.deepEqual(migrated.gameLog,[100]);assert.deepEqual(migrated.future,{keep:true});
+  assert.deepEqual(migrated.atEndCoin,{blue:1,yellow:0,black:0});
+  await click('#undoBtn');assert.deepEqual((await state()).atEndCoin,{blue:0,yellow:0,black:0});
+  assert.equal(await run(`return localStorage.getItem(${JSON.stringify(key)});`),sentinel);
+  pass('legacy production counts survive upgrade and coin undo; preview is not imported');
+  await run(`localStorage.removeItem(${JSON.stringify(KEY)});`);await load();
   let count=0;
   for(const p of [0,1]){
     await tab(p);
@@ -115,7 +128,7 @@ try{
     const swatch=await run(`const e=d.querySelector('[data-c="atEndCoin.${id}"] .zc-swatch');return !!e&&e.getBoundingClientRect().width>0&&getComputedStyle(e).borderWidth==='1px';`);
     assert.ok(swatch,id);
   }
-  pass('three separate coin controls, color markers, subtract/undo and nonzero production unchanged');
+  pass('three separate coin controls, color markers, subtract/undo and nonzero preview unchanged');
   await click('#modeBtn');await plus('trophy.rainbow');await plus('trophy.rainbow');
   assert.equal((await state()).trophy.rainbow,0);await click('#undoBtn');
   assert.equal((await state()).trophy.rainbow,1);await click('#modeBtn');
@@ -190,13 +203,13 @@ try{
   assert.deepEqual((await state()).atEndCoin,{blue:0,yellow:0,black:0});
   await click('#undoBtn');assert.deepEqual(await state(),snap);
   assert.equal(await run(`return localStorage.getItem(${JSON.stringify(key)});`),sentinel);
-  pass('preview reset and one-step undo do not touch production');
+  pass('production reset and undo do not touch preview');
   for(const width of [320,360,390,412]){
-    await load(width,'/zegapainetr-analysis1228-test-guide.html');
+    await load(width,'/zegapainetr-guide.html');
     assert.equal(await run('return d.documentElement.scrollWidth-d.documentElement.clientWidth;'),0);
     const guide=await run('return d.querySelector("main").textContent;');
     assert.match(guide,/ゼーガシステムでの連チャンはボーナス初当りに足しません/);
-    assert.match(guide,/本番版とは別の保存場所/);
+    assert.doesNotMatch(guide,/確認版|本番版とは別の保存場所/);
     assert.match(guide,/リール右横のコイン/);
     assert.doesNotMatch(guide,/番長番付|対決だけ、/);
     if(width===390)await shot('mobile-guide',width);
