@@ -47,7 +47,7 @@
   groups.atEndCoin={label:'AT終了時のコイン',rows:coinRows};
   const hints={
     counts:'CZは突入した種類を1つだけ記録。CZからボーナスに当たったら、CZとボーナス初当りを各1回数えます。',
-    trophy:'ボーナス終了時にサブ液晶へ出たものを記録。リール右横のメダルとは別です。',
+    trophy:'ボーナス終了時にサブ液晶へ出たものを記録。リール右横のコイン（AT終了時）とは別です。',
     endScreen:'ボーナス終了時に出た画面を1回記録します。キョウ＆ハル＆シズノは次回ハル決戦濃厚。回数の記録だけで設定は推測しません。',
     atEndCoin:'ゼーガバースト終了画面で、リール右横のコイン色を確認できたときだけ記録。ボーナス終了時のトロフィーとは別です。いずれも期待度の示唆で設定確定ではありません。',
     episodeKind:'エピソードボーナスで流れた話を記録します。示唆は期待度アップで、確定ではありません。通常時に直撃したエピソードは、入力タブの「通常時エピソード」にも1回記録します（種類の記録は直撃以外でも構いません）。'
@@ -72,7 +72,7 @@
     return S;
   };
   const css='<style>.ban-actions{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}.ban-actions button,#gameLogIn+button{min-height:44px}.ban-card{width:100%;font-size:12px;border-collapse:collapse}.ban-card td,.ban-card th{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right}.ban-card td:first-child,.ban-card th:first-child{text-align:left}.ban-links a{color:var(--cyan);text-decoration:underline}.ban-g-warning:not(:empty){margin-top:6px;font-size:13px;color:#ffc94d}</style>';
-  const coinStyle='<style>.zc-swatch{display:inline-block;width:.95em;height:.95em;border-radius:50%;border:1px solid #dce1ed;margin-right:.35em;vertical-align:-.06em}.zc-blue{background:#438cff}.zc-yellow{background:#ffd34d}.zc-black{background:#08080a}.crow[data-c^="atEndCoin."] .nm{font-size:16px}.crow[data-c^="atEndCoin."] .mn{font-size:13px}.crow[data-c^="atEndCoin."] .plus{width:44px;height:44px}</style>';
+  const coinStyle='<style>.ban-links a{color:var(--cyan);text-decoration:underline}.zc-swatch{display:inline-block;width:.95em;height:.95em;border-radius:50%;border:1px solid #dce1ed;margin-right:.35em;vertical-align:-.06em}.zc-blue{background:#438cff}.zc-yellow{background:#ffd34d}.zc-black{background:#08080a}.crow[data-c^="atEndCoin."] .nm{font-size:16px}.crow[data-c^="atEndCoin."] .mn{font-size:13px}.crow[data-c^="atEndCoin."] .plus{width:44px;height:44px}</style>';
   const coinMark=(id,name)=>'<span class="zc-swatch zc-'+id+'" aria-hidden="true"></span>'+name;
   const coinSum=S=>coinRows.reduce((n0,[id])=>n0+n(S,'atEndCoin',id),0);
   const coinSummary=S=>coinRows.filter(([id])=>n(S,'atEndCoin',id)>0).map(([id,name])=>name+'×'+n(S,'atEndCoin',id)).join('・');
@@ -105,7 +105,7 @@
     const newDiff=
       ratePanel('通常滞在時｜レア役別CZ当選率',['弱レア役','ゼーガ目','強レア役'],[
         [0.4,7.4,40.2],[0.4,8.2,41.4],[0.8,10.2,44.5],[1.2,11.3,46.9],[1.2,11.7,51.2],[1.6,12.5,52.3]
-      ],'弱レア役：弱チェリー・スイカ。強レア役：強チェリー・チャンス目。内部状態や当選契機が不明な回をこの表の分母に含めないでください。')+
+      ],'弱レア役：弱チェリー・スイカ。強レア役：強チェリー・チャンス目。通常と高確で当選率が大きく違うため、状態が分からないときは目安として見てください。')+
       ratePanel('高確滞在時｜レア役別CZ当選率',['弱レア役','ゼーガ目','強レア役'],[
         [1.2,25.0,66.4],[2.0,25.8,69.1],[3.1,28.1,74.2],[4.7,28.9,74.6],[7.4,33.6,81.3],[7.8,34.4,82.4]
       ],'夕方ステージは高確を示唆するだけで確定ではありません。超高確中や前兆中は区別してください。')+
