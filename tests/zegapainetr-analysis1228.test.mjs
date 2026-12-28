@@ -6,13 +6,13 @@ import {execFileSync} from 'node:child_process';
 const base='868cf7650f23545c9ab97f4e4e5c3b49c626db65',prod='zegapainetr',preview=prod+'-analysis1228-test';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const old=p=>execFileSync('git',['show',base+':'+p],{encoding:'utf8'});
-function load(id){
+function load(id,previous=false){
  const box={window:{},customElements:{define(){}},HTMLElement:class{}};
  for(const p of ['checker-reference.js','checker-fold-reference.js'])vm.runInNewContext(read(p),box);
- vm.runInNewContext(read('checker-data/'+id+'.js'),box);
+ vm.runInNewContext((previous?old:read)('checker-data/'+id+'.js'),box);
  return box.window.CheckerConfigs.zegapainetr;
 }
-const prior=load(prod),c=load(preview);
+const prior=load(prod,true),c=load(prod);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const ctx=(S=clone(c.defaults))=>({S,crow:(key,label,meaning,hot)=>'<div class="crow" data-c="'+key+'"><div class="nm">'+label+'</div><span>'+meaning+'</span><button>＋</button></div>'});
 const ref=c.pages(ctx(),()=>{})[2]();
@@ -65,26 +65,42 @@ test('コインだけ追加入力、色別に表示し確定演出・初当り�
 test('旧記録・未知項目保持、何も記録しない場合のテンプレとカードは同一',()=>{
  const s=clone(prior.defaults);s.counts.cz=3;s.trophy.copper=2;s.endScreen.kyo=1;s.gameLog=[120];s.counts.future='keep';s.future={v:1};
  const a=prior.normalizeState(clone(s)),b=c.normalizeState(clone(s));assert.deepEqual(clone(b.atEndCoin),{blue:0,yellow:0,black:0});
- const {atEndCoin,...unchanged}=clone(b);assert.deepEqual(unchanged,clone(a));
+ const {atEndCoin,schemaVersion,...unchanged}=clone(b);assert.equal(schemaVersion,1);assert.deepEqual(unchanged,clone(a));
  assert.equal(c.template(ctx(b)),prior.template(ctx(a)));
  assert.deepEqual(clone(c.card.blocks(ctx(b))),clone(prior.card.blocks(ctx(a))));
  assert.deepEqual(clone(c.card.bottom(ctx(b))),clone(prior.card.bottom(ctx(a))));
  assert.deepEqual(clone(c.card.chart(ctx(b))),clone(prior.card.chart(ctx(a))));
- assert.equal(c.storageKey,'zegapainetr-checker-v1-analysis1228-test');
+ assert.equal(c.storageKey,'zegapainetr-checker-v1');
  assert.equal(prior.storageKey,'zegapainetr-checker-v1');
  assert.deepEqual(clone(c.mergeKeys).filter(k=>k!=='atEndCoin'),clone(prior.mergeKeys));
  b.atEndCoin={blue:2,yellow:-1,black:0.1,other:'keep'};const fixed=c.normalizeState(b);
  assert.deepEqual(clone(fixed.atEndCoin),{blue:2,yellow:0,black:0,other:'keep'});
+ fixed.schemaVersion=9;assert.equal(c.normalizeState(fixed).schemaVersion,9);
 });
-test('新規確認版は独立URL・noindex/nofollow、本番や導線は不変',()=>{
+test('正式版：検収済み機種コード、新規保存項目だけ、本番タグ・導線・NEWと確認版削除',()=>{
+ const reviewed=(p)=>execFileSync('git',['show','00a514bb0267e9f4c5b08002b4134ffec9b02f94:'+p],{encoding:'utf8'});
+ const js=read('checker-data/'+prod+'.js');
+ assert.equal(js.replace("storageKey:'zegapainetr-checker-v1'","storageKey:'zegapainetr-checker-v1-analysis1228-test'").replace('const defaults={schemaVersion:1,','const defaults={').replace('    S.schemaVersion=Math.max(1,integer(S.schemaVersion));\n',''),reviewed('checker-data/'+preview+'.js'));
  for(const kind of ['checker','guide']){
-  const html=read(preview+'-'+kind+'.html');
-  assert.match(html,/<meta name="robots" content="noindex,nofollow">/);
-  assert.ok(html.includes('https://slot-tools.jp/'+preview+'-'+kind+'.html'));
-  assert.ok(html.includes(preview+'-'+(kind==='checker'?'guide':'checker')+'.html'));
-  assert.doesNotMatch(html,/googletagmanager|adsbygoogle/);
+  const file=prod+'-'+kind+'.html',html=read(file);
+  assert.doesNotMatch(html,/noindex|確認版|analysis1228-test/);
+  assert.ok(html.includes('https://slot-tools.jp/'+file));
+  assert.ok(html.includes(prod+'-'+(kind==='checker'?'guide':'checker')+'.html'));
+  assert.equal((html.match(/G-QCKV9H0DT1/g)||[]).length,2);
+  assert.equal((html.match(/adsbygoogle[.]js[?]client=ca-pub-6389066329814944/g)||[]).length,1);
+  assert.ok(read('sitemap.xml').includes('https://slot-tools.jp/'+file+'</loc>'));
+  assert.ok(read('checkers.html').includes('href="'+file+'"'));
+  assert.equal(fs.existsSync(new URL('../'+preview+'-'+kind+'.html',import.meta.url)),false);
  }
- assert.match(read(preview+'-checker.html'),/checker-data\/zegapainetr-analysis1228-test\.js\?v=20261228-analysis/);
- for(const p of ['checker-data/zegapainetr.js','zegapainetr-checker.html','zegapainetr-guide.html','checker-engine.js','checker-reference.js','checker-fold-reference.js','index.html','checkers.html','sitemap.xml'])assert.equal(read(p),old(p),p);
- assert.ok(!read('index.html').includes(preview));assert.ok(!read('sitemap.xml').includes(preview));
+ assert.equal(fs.existsSync(new URL('../checker-data/'+preview+'.js',import.meta.url)),false);
+ assert.match(read(prod+'-checker.html'),/checker-data\/zegapainetr[.]js[?]v=20261228-analysis/);
+ assert.equal(read(prod+'-checker.html').replace('20261228-analysis','20261222-ref'),old(prod+'-checker.html'));
+ assert.match(read(prod+'-guide.html'),/リール右横のコイン/);
+ for(const p of ['checker-engine.js','checker-reference.js','checker-fold-reference.js','checkers.html','sitemap.xml'])assert.equal(read(p),old(p),p);
+ const home=read('index.html'),news=home.split('<section class="updates">')[1].split('</section>')[0];
+ const [visible,more]=news.split('<details>');
+ assert.equal((visible.match(/class="news"/g)||[]).length,8);
+ assert.equal((more.match(/class="news"/g)||[]).length,6);
+ assert.match(visible,/^<h2>更新情報 <small>NEW<\/small><\/h2><a class="news" href="zegapainetr-checker.html"><time>12\/28<\/time>/);
+ assert.ok(!home.includes(preview));assert.ok(!read('sitemap.xml').includes(preview));
 });
