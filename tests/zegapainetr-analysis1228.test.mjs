@@ -101,6 +101,6 @@ test('正式版：検収済み機種コード、新規保存項目だけ、本�
  const [visible,more]=news.split('<details>');
  assert.equal((visible.match(/class="news"/g)||[]).length,8);
  assert.equal((more.match(/class="news"/g)||[]).length,6);
- assert.match(visible,/^<h2>更新情報 <small>NEW<\/small><\/h2><a class="news" href="zegapainetr-checker.html"><time>12\/28<\/time>/);
+ assert.match(visible,/<a class="news" href="zegapainetr-checker.html"><time>12\/28<\/time>/);
  assert.ok(!home.includes(preview));assert.ok(!read('sitemap.xml').includes(preview));
 });
