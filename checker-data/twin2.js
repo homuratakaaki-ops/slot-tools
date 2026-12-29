@@ -156,7 +156,7 @@
     const flash=panel('弱チャンス目・BB中の演出',
       '<p>レッスン1から発展する弱チャンス目のリールフラッシュを確認します。</p>'+
       table(['光り方','ボーナス示唆'],[['左→右','基本'],['右→左','期待度約50%'],['光らずレッスンが進む','濃厚']],true)+
-      '<p>非当選でも光る場合があります。発光だけでボーナスや契機を記録しません。SBB・同色BB中の中段チェリー停止は白7揃い濃厚。ちょんぼりすたでは複数ARTストックにも期待と記載されています。設定別の数値は未公表です。</p>'+
+      '<p>ほかにも3種類の光り方があり、内容は未公表です。非当選でも光る場合があります。発光だけでボーナスや契機を記録しません。SBB・同色BB中の中段チェリー停止は白7揃い濃厚。ちょんぼりすたでは複数ARTストックにも期待と記載されています。設定別の数値は未公表です。</p>'+
       link('https://www.develop-voice.sammy.co.jp/article/sp_twin2/613.html','サミー開発ボイス（12/29） ↗'));
     return css+render([spec+display,roles+promote+triggersRef+bonusKinds,trophy+trophyRates+confirm+voice,stages+stock+challenge+flash],
       link(source,'ちょんぼりすた｜解析・演出')+link('https://pachimaga.com/free/article/20261222/068902.php','パチマガスロマガ｜小役・昇格率')+

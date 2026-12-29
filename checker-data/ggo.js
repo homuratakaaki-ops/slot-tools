@@ -160,7 +160,7 @@
       table(['点灯の向き','報酬Lvの示唆'],[
         ['左から','基本'],['右から','Lv3以上濃厚!?'],['中央から','Lv5以上濃厚!?'],
         ['全点灯（2回目以降）','Lv3以上濃厚!?＋Lv5以上に大きく期待']
-      ],true)+'<p>通常時の速バレットをカスタムで有効にしたときの示唆です。左以外は本前兆濃厚!?。前兆中の再発生はフェイクから本前兆に変わったとき、または本前兆中のレア役の一部。両方で最大3回、2回鳴ってもBIGへの書き換えとは限りません。設定そのものを示す演出ではありません。</p><p><a href="https://www.kyoraku.co.jp/dev-letter/articles/teb5u9eqw11vogalogyk" target="_blank" rel="noopener">KYORAKU開発便り Q&amp;A No.13（12/29）</a></p>');
+      ],true)+'<p>通常時の速バレットをカスタムで有効にしたときの示唆です。左以外は本前兆濃厚!?。前兆中の再発生はフェイクから本前兆に変わったとき、または本前兆中のレア役の一部。本前兆中のレア役で再発生した後は、その前兆ではもう鳴りません。両方で最大3回、2回鳴ってもBIGへの書き換えとは限りません。設定そのものを示す演出ではありません。</p><p><a href="https://www.kyoraku.co.jp/dev-letter/articles/teb5u9eqw11vogalogyk" target="_blank" rel="noopener">KYORAKU開発便り Q&amp;A No.13（12/29）</a></p>');
     return render([spec,diff,signs,play+stacks+quick],'<a href="https://chonborista.com/slot/kyoraku-slot/267264/" target="_blank" rel="noopener">ちょんぼりすた様の解析ページ（12/22確認）</a>');
   }
   function tplText(ctx){
