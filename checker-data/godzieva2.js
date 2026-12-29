@@ -33,6 +33,9 @@
     ['allStars','全員集合','設定5以上濃厚','全員集合',5,[]],
     ['kaworu','カヲル','設定6濃厚','カヲル',6,[]]
   ];
+  // 12/29 ちょんぼりすた：以下4種類の画面内での条件付き出現割合。
+  const END_COMPARE_KEYS=['shinji','rei','mari','asuka'];
+  const END_COMPARE_RATES=[[47,47,5,1],[37,56,6,1],[53,36,8,3],[36,53,8,3],[58,25,11,6],[34,49,11,6]];
   const ED_VOICE=[
     ['shinji','シンジ','奇数設定期待度UP',0],['misato','ミサト','偶数設定期待度UP',0],
     ['mari','マリ','高設定期待度UP(弱)',0],['asuka','アスカ','高設定期待度UP(強)',0],
@@ -95,6 +98,10 @@
   }
   function ratio(a,b){return b>0?`${a}/${b} ${(100*a/b).toFixed(0)}%`:`${a}/0 -`;}
   function endTotal(S){return END_SCREEN.reduce((sum,c)=>sum+n(S.endScreen,c[0]),0);}
+  function endCompare(S){
+    const counts=END_COMPARE_KEYS.map(key=>n(S.endScreen,key)),total=counts.reduce((sum,x)=>sum+x,0);
+    return `<div class="hint" data-end-compare><b>設定別割合との比較（4種類のみ・計${total}回）</b><br>${END_COMPARE_KEYS.map((key,i)=>END_SCREEN.find(c=>c[0]===key)[1]+' '+(total>0?(100*counts[i]/total).toFixed(1)+'%':'—')).join(' ／ ')}<br>モスラ・Xレイなどの残り6種類は比較に含めません。各記録欄の割合は全10種類の内訳です。</div>`;
+  }
   // 補足（目安）のある行は paripi の role-row と同じく1行目を行名＋補足の全幅にし、目安を途中で折らない。
   function rateRow(ctx,group,d,w,name,sub){
     const a=n(ctx.S[group],w),b=n(ctx.S[group],d);
@@ -123,7 +130,7 @@
   }
   function pageSuggest(ctx){
     const S=ctx.S,total=endTotal(S),voices=voiceTotal(S,'edVoice',ED_VOICE),endVoices=voiceTotal(S,'endVoice',END_VOICE);
-    return pageStyle()+`<section class="sec"><div class="sec-h">ボーナス・AT終了画面<span class="sub">計${total}回</span></div><div class="cgrid">${END_SCREEN.map(c=>ctx.crow('endScreen.'+c[0],c[1],c[2],c[4]>0,v=>ctx.pct(v,total))).join('')}</div><div class="hint">${END_HINT}</div></section>
+    return pageStyle()+`<section class="sec"><div class="sec-h">ボーナス・AT終了画面<span class="sub">計${total}回</span></div><div class="cgrid">${END_SCREEN.map(c=>ctx.crow('endScreen.'+c[0],c[1],c[2],c[4]>0,v=>ctx.pct(v,total))).join('')}</div><div class="hint">${END_HINT}</div>${endCompare(S)}</section>
     <section class="sec"><div class="sec-h">ゴジエヴァアタック モスラの初期G数<span class="sub">終了画面のモスラとは別</span></div><div class="cgrid">${MOTHRA_G.map(c=>ctx.crow('mothraG.'+c[0],c[1],c[2],true)).join('')}</div><div class="hint">ゴジエヴァアタックでモスラが選ばれたとき、初期G数が44G・55G・66Gなら押します。終了画面のモスラとは別の項目です。</div></section>
     <section class="sec"><div class="sec-h">終了画面のボイス<span class="sub">計${endVoices}回</span></div><div class="cgrid">${END_VOICE.map(c=>ctx.crow('endVoice.'+c[0],c[1],c[2],false,v=>ctx.pct(v,endVoices))).join('')}</div><div class="hint">ボーナス・AT終了画面でPUSHボタンを押すと発生します。<details class="hint-fold"><summary>説明を見る</summary><div class="hint-body">示唆内容は各行に表示しています。天井や次回ボーナスについての示唆で、設定の示唆ではありません。</div></details></div></section>
     <section class="sec"><div class="sec-h">エンディング中ボイス<span class="sub">計${voices}回</span></div><div class="cgrid">${ED_VOICE.map(c=>ctx.crow('edVoice.'+c[0],c[1],c[2],c[3]>0,v=>ctx.pct(v,voices))).join('')}</div><div class="hint">エンディング中にレア役が成立したときPUSHボタンを押すと発生します。<details class="hint-fold"><summary>説明を見る</summary><div class="hint-body">出現率は公表されていません。％は記録した回数の内訳です。</div></details></div></section>`;
@@ -137,7 +144,8 @@
     const diff=panel('集結バトル・月蝕変異・超高確',table(['設定','集結バトル','月蝕変異','超高確'],SETTINGS.map((s,i)=>[
       s,SUIKA_CZ[i].toFixed(1)+'%','1/'+[5333,4367,3734,3156,2720,2399][i],[0.2,0.2,0.8,1.6,2,3.1][i].toFixed(1)+'%'
     ]))+'<p>集結バトルは通常時のスイカ・小役変異の緑アイコンで抽選。月蝕変異は通常時のみ。超高確は設定変更・ボーナス終了・AT終了後の移行率で、火山上空が目印。</p>',true)+
-      panel('設定1のボーナス当選率',table(['契機','通常','高確','超高確'],[['弱チェリー・ベル3連','0.1%','0.4%','14.1%'],['強レア役・ベル4連・弱レア役2連・強→弱レア役','18.7%','38.2%','100%'],['弱→強レア役','23.7%','44.9%','100%'],['リーチ目役・ベル5連以上・弱レア役3連以上・強レア役2連以上','100%','100%','100%']]).replace('<table>', '<table class="ref-rates">')+'<p>設定2〜6の数値は調査中。</p>');
+      panel('設定1のボーナス当選率',table(['契機','通常','高確','超高確'],[['弱チェリー・ベル3連','0.1%','0.4%','14.1%'],['強レア役・ベル4連・弱レア役2連・強→弱レア役','18.7%','38.2%','100%'],['弱→強レア役','23.7%','44.9%','100%'],['リーチ目役・ベル5連以上・弱レア役3連以上・強レア役2連以上','100%','100%','100%']]).replace('<table>', '<table class="ref-rates">')+'<p>設定2〜6の数値は調査中。</p>')+
+      panel('終了画面の設定別出現割合（4種類のみ）',table(['設定','シンジ','レイ','マリ','アスカ'],SETTINGS.map((s,i)=>[s,...END_COMPARE_RATES[i].map(v=>v+'%')]))+'<p>シンジ・レイ・マリ・アスカの4種類だけを100%とした割合です。モスラ・Xレイなどの残り6種類は含めません。ATに当選したボーナスの後は終了画面が出ません。少ない記録だけで設定を断定できません。</p><p><a href="https://chonborista.com/slot/bisty-slot/267113/" target="_blank" rel="noopener">ちょんぼりすた（12/29更新）</a></p>');
     const signs=signTables([['ボーナス・AT終了画面',END_SCREEN,END_HINT],['エンディングボイス',ED_VOICE],['モスラ初期G数',MOTHRA_G,'基本は50G。52Gは100G以上の上乗せ濃厚。']])+
       pair('獲得枚数表示','OVER','示唆',[['222枚','設定2以上濃厚'],['456枚','設定4以上濃厚'],['666枚','設定6濃厚']])+
       pair('エンディング履歴','順番・特殊映像','示唆',[
