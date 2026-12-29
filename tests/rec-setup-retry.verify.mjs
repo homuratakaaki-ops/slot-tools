@@ -42,10 +42,20 @@ async function retry(machine,url){
   await input(field(key),machine==='vivy'?0:-1);await click('#stStart');
   assert.equal(await state(),null);
   assert.equal(await ev('return document.querySelector("#stErr").textContent'),error);
-  assert.ok(await ev('return !!document.querySelector("#stErr").getClientRects().length'));
+  // 7a5a375 displays an inline alert below the invalid field.
+  if(url===base)assert.ok(await ev('return !!document.querySelector("#stErr").getClientRects().length'));
+  else{
+    const issue=await ev(`await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      const n=document.querySelector("#fieldIssue"),r=n.getBoundingClientRect(),i=n.previousElementSibling;
+      return [n.getAttribute("role"),n.innerText,i.getAttribute("aria-invalid"),
+        n.checkVisibility({visibilityProperty:true,opacityProperty:true}) && r.width>0 && r.height>0 && r.top>=0 && r.bottom<=innerHeight]`);
+    assert.deepEqual(issue,['alert',error,'true',true]);
+  }
   if(machine==='vivy'){
     // Correct through the same in-app keypad used by the player.
-    await click(field(key));await click('#kpClear');await button('2','#kpKeys');await click('#kpOk');
+    await click(field(key));
+    if(url===base){await click('#kpClear');await button('2','#kpKeys');await click('#kpOk')}
+    else{await button('2','#calcKeys');await click('#calcOk')}
   }else await input(field(key),2);
   assert.equal(await ev(`return document.querySelector(${JSON.stringify(field(key))}).value`),'2');
   await click('#stStart');

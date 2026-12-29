@@ -8,9 +8,10 @@ test("ハイビリターン30の開始状態は表示だけを変更し、従来
   const html = fs.readFileSync(path.join(__dirname, "../tools/rec/index.html"), "utf8");
   const slice = (start, end) => html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start)));
   const hibi = slice("  ,hibireturn:{", "    counter3:").match(/setup:\[([\s\S]*?)\n    \]/)[0];
+  const counterDef = html.slice(html.indexOf("  ,hibireturn:{")).match(/^    counter3:.*$/m)[0];
   const another = html.match(/\{key:"state",label:"状態",type:"select",options:\["不明","リセット後","AT後","CZ後"\]\}/)[0];
   function mk(tag, cls, text) {
-    const node = {tag, cls, text, children: [], style: {}, dataset: {}, listeners: {}, classList: {add(){}, remove(){}, toggle(){}}};
+    const node = {tag, cls, text, children: [], style: {}, dataset: {}, listeners: {}, classList: {add(){}, remove(){}, toggle(){}, contains(){return false}}};
     node.setAttribute = () => {};
     node.querySelector = () => null;
     node.replaceChildren = () => { node.children = []; };
@@ -21,11 +22,13 @@ test("ハイビリターン30の開始状態は表示だけを変更し、従来
     return node;
   }
   const fields = mk("div"), lcd = mk("div"), total = mk("div");
-  const box = {mk, el: key => ({stFields:fields,stNumbers:mk("div"),stCycleOptions:mk("div"),stLcdWrap:lcd,stTotalHint:total})[key]};
+  const box = {mk, el: key => ({stFields:fields,stNumbers:mk("div"),stCycleOptions:mk("div"),stLcdWrap:lcd,stTotalHint:total,stMedal:{value:""},handSource:mk("div"),stNote:{value:""},stTotal:{value:""},moreLabel:mk("span")})[key]};
   vm.createContext(box);
   vm.runInContext(
-    "const MACHINES={hibireturn:{" + hibi + "}, generic:{setup:[]}, other:{setup:[" + another + "]}}; " +
+    "const MACHINES={hibireturn:{" + counterDef + hibi + "}, generic:{setup:[]}, other:{setup:[" + another + "]}}; " +
     "let pickedMachine='hibireturn',setupVals;function layoutSetupFields(){}" + slice("function optRow(", "/* 行タグ") +
+    "const acctStartChoice=null;" + slice("function counterDefault(", "function counterCalc(") + slice("function counterInput(", "function openCalc(") +
+    slice("function c3Label(", "/* ---------- 保存") + slice("function setupReadout(){","function clearSetupIssue(){") +
     slice("function renderSetupFields(){", "// Move existing controls") +
     "this.render=id=>{pickedMachine=id;renderSetupFields()};this.pick=()=>setupVals;" +
     "this.makeNote=(id,setup)=>{const d=MACHINES[id];" +

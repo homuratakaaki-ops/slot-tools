@@ -104,7 +104,7 @@ try{
   await setup('/tools/rec/index.html');await game(90);await memo('前');
   await button('#scMain','当選');await button('#shBody','AT');
   await game(200);await memo('区間内');
-  await button('#scMain','AT 終了',true);await button('#shFoot','終了する');
+  await button('#scMain','AT 終了',true);await button('#shBody','そのまま');await button('#shFoot','終了する');
   await game(2);await memo('後');await expand();
   const events=await stored(),si=events.findIndex(e=>e.type==='hitStart'),ei=events.findIndex(e=>e.type==='hitEnd');
   assert.ok(si>=0&&ei>si);
@@ -125,8 +125,8 @@ try{
   ].map(e=>({...e,at:'2026-10-28T00:00:00Z',lcdG:null}));__rec.render();`);
   await button('#log','閉じる');await expand();
   assert.deepEqual((await rows()).map(r=>r.g),['','2','50','','90','']);
-  assert.deepEqual((await rows()).map(r=>r.text),['区切り継承','低G','復帰','継承null','高G','先頭null']);
-  await button('#log','検証');assert.deepEqual((await rows()).map(r=>r.text),['区切り継承','低G','継承null','高G']);
+  assert.deepEqual((await rows()).map(r=>r.text),['メモ区切り継承','メモ低G','復帰','メモ継承null','メモ高G','メモ先頭null']);
+  await button('#log','検証');assert.deepEqual((await rows()).map(r=>r.text),['メモ区切り継承','メモ低G','メモ継承null','メモ高G']);
   assert.deepEqual(await ev(`return __rec.S.cur.events.map(e=>e.id);`),['n0','n1','n2','n3','n4','n5']);
   await shot('null-tags');
   console.log('PASS 4c: hitResume, null inheritance, tag filter, source unchanged');

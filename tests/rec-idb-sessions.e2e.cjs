@@ -30,12 +30,22 @@ async function rows(p){return p.evaluate(db=>new Promise((resolve,reject)=>{cons
 async function settled(p){await p.waitForFunction(k=>{const d=JSON.parse(localStorage.getItem(k));return d.version===3&&!d.outbox.put.length&&!d.outbox.del.length},KEY)}
 async function idbPut(p,list){await p.evaluate(([db,list])=>new Promise((res,rej)=>{const r=indexedDB.open(db);r.onsuccess=()=>{const d=r.result,t=d.transaction('sessions','readwrite');list.forEach(x=>t.objectStore('sessions').put(x));t.oncomplete=()=>{d.close();res()};t.onabort=()=>rej(t.error)};r.onerror=()=>rej(r.error)}),[DB,list])}
 async function metaGen(p){return p.evaluate(db=>new Promise((res,rej)=>{const r=indexedDB.open(db);r.onsuccess=()=>{const d=r.result,t=d.transaction('meta'),q=t.objectStore('meta').get('gen');t.oncomplete=()=>{d.close();res(q.result?q.result.gen:null)}};r.onerror=()=>rej(r.error)}),DB)}
-async function editEndNote(p,text){await note(p);await p.locator('#nList details.sess summary').first().click();await p.getByRole('button',{name:'打ち始め・終了の情報を直す',exact:true}).first().click();await p.locator('#shBody .lbl:text-is("終わりのメモ") + input').fill(text);await p.getByRole('button',{name:'この内容で直す',exact:true}).click()}
+async function editEndNote(p,text){await note(p);await openEdit(p);await p.getByRole('button',{name:'打ち始め・終了の情報を直す',exact:true}).first().click();await p.locator('#shBody .lbl:text-is("終わりのメモ") + input').fill(text);await p.getByRole('button',{name:'この内容で直す',exact:true}).click()}
 // 次の RecStore.commit を1回だけ保留する。window.__release() で本物の commit を走らせ、結果を __heldResult に残す
 const HOLD="{const c=RecStore.commit;let held=false;RecStore.commit=(...a)=>{if(held||!window.__holdNext)return c(...a);held=true;window.__holdNext=false;return new Promise((res,rej)=>{window.__release=()=>c(...a).then(r=>{window.__heldResult='ok';res(r)},e=>{window.__heldResult=e&&e.stale?'stale':'error:'+e;rej(e)})})}}";
 async function note(p){if(await p.locator('#scNote').isVisible())return;await p.locator('#hdMenu').click();await p.getByRole('button',{name:'ノートを開く',exact:true}).click()}
 async function download(p,selector){const wait=p.waitForEvent('download');await p.locator(selector).click();const d=await wait;const file=path.join(tmp,Date.now()+'-'+Math.random()+'.json');await d.saveAs(file);return JSON.parse(fs.readFileSync(file,'utf8'))}
-async function snapshot(p){await note(p);const exp=await download(p,'#nDl');delete exp.exportedAt;
+// 66a5a2e nests edits and downloads. The migration baseline has no disclosure.
+async function openEdit(p){
+  const session=p.locator('#nList details.sess').first();
+  if(!await session.evaluate(n=>n.open))await session.locator(':scope > summary').click();
+  const edits=session.locator('details.n93more');
+  if(!await edits.evaluate(n=>n.open))await edits.locator('summary').click();
+}
+async function snapshot(p){await note(p);
+  if(!p.url().includes('/baseline-rec/') && !await p.locator('#n93export').evaluate(n=>n.open))
+    await p.locator('#n93export summary').click();
+  const exp=await download(p,'#nDl');delete exp.exportedAt;
   const displays=[await p.locator('#hdTitle').innerText(),await p.locator('#nSum').innerText()];
   for(const machine of ['合成機種0','合成機種1','合成機種2']){await p.locator('#nSum').getByRole('button',{name:machine,exact:true}).click();displays.push(await p.locator('#nSum').innerText());await p.locator('#nSum .mrow').first().click();displays.push(await p.locator('#nSum').innerText());await p.locator('#nSum .mrow.on').click()}
   await p.locator('#nSum').getByRole('button',{name:'全部',exact:true}).click();return {exp,displays};
@@ -78,7 +88,7 @@ async function run(){
   await p.evaluate(()=>{RecStore.commit=()=>new Promise(()=>{})});await finish(p);d=await disk(p);assert.equal(d.outbox.put.length,1);const added=d.outbox.put[0].id;assert.match(await p.locator('#hdTitle').innerText(),/201/);example(2,`note=201; outbox.put=1 (${JSON.stringify(d.outbox.put).length} chars)`);
   await p.close();const resumed=await c.newPage();await ready(resumed);await settled(resumed);assert((await rows(resumed)).some(s=>s.id===added));await note(resumed);assert.match(await resumed.locator('#hdTitle').innerText(),/201/);example(3,'after close/reload sessions=201; outbox.put=0');
   // Expand the first rendered session, then delete through its real button.
-  await resumed.locator('#nList details.sess summary').first().click();
+  await openEdit(resumed);
   await resumed.evaluate(()=>{RecStore.commit=()=>new Promise(()=>{})});await resumed.getByRole('button',{name:'この記録を削除',exact:true}).first().click();
   d=await disk(resumed);assert.equal(d.outbox.del.length,1);assert.equal(await resumed.locator('#nList details.sess').count(),200);await resumed.reload();await resumed.waitForFunction(()=>!document.body.inert);await settled(resumed);assert.equal((await rows(resumed)).length,200);example(4,'note 201 -> 200 immediately; outbox.del 1 -> 0; IDB=200');
   // Stop after the migration transaction completes, before its verification read returns.
@@ -109,7 +119,7 @@ async function run(){
   await retry.evaluate(()=>{RecStore.commit=window.__commit});await start(retry);await settled(retry);assert.equal((await rows(retry)).length,201);
   // Delete a just-finished record while its put is in flight; complete must not resurrect it.
   await retry.evaluate(()=>{const c=RecStore.commit;let first=true;RecStore.commit=(...args)=>{if(!first)return c(...args);first=false;return new Promise(resolve=>{window.__release=()=>resolve(c(...args))})}});await finish(retry);
-  await retry.locator('#nList details.sess summary').first().click();await retry.getByRole('button',{name:'この記録を削除',exact:true}).first().click();assert.equal((await disk(retry)).outbox.del.length,1);
+  await openEdit(retry);await retry.getByRole('button',{name:'この記録を削除',exact:true}).first().click();assert.equal((await disk(retry)).outbox.del.length,1);
   await retry.evaluate(()=>window.__release());await settled(retry);assert.equal((await rows(retry)).length,201);
   console.log('EXTRA PASS failed put retained/retried; delete during put -> IDB=201, outbox=0');
   // Migration verification failure must not rewrite the v2 raw string, even at boot.
