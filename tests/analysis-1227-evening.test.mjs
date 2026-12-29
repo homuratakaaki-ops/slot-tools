@@ -50,7 +50,7 @@ test('3機種の参照範囲外はbyte一致、保存・入力・集計・テン
   assert.equal(b.slice(0,b.indexOf(start)),a.slice(0,a.indexOf(start)));
   assert.equal(b.slice(b.indexOf(end)),a.slice(a.indexOf(end)));
   const h=id+'-checker.html',old=prior(h),now=read(h);
-  const cache='checker-data/'+id+'.js?v=20261227-analysis-evening';
+  const cache='checker-data/'+id+'.js?v='+(id==='assaultlily'?'20261229-clues':'20261227-analysis-evening');
   assert.ok(now.includes(cache));
   assert.equal(now.replace(cache,old.match(new RegExp('checker-data/'+id+'[.]js[?]v=[^"]+'))[0]),old);
  }

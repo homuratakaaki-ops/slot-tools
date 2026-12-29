@@ -240,10 +240,16 @@
         ['ミリアム','あと2回以上'],['結梨','あと3回以上（1セット目なら9回勝利濃厚）'],
         ['前回と同じキャラ','継続濃厚']
       ],true)+table(['勝利時｜戦目','ラストバレットジャッジメント獲得率'],[['3・6戦目','50.0%'],['9戦目','100%'],['ほか','6.3%']]));
+    const rushClues=panel('RUSH中の演出（設定示唆ではありません）',
+      table(['演出の目印','示唆'],[
+        ['ステージセレクトの3枠すべてがヒュージ探索モード','勝利が確定した報酬CZ（ボスヒュージ襲来）に入ることが濃厚!?'],
+        ['ラプラスの虹色フラッシュが長い','300枚以上の上乗せ濃厚!?']
+      ],true)+'<p>AT中の報酬・上乗せの目印です。通常時のCZや設定示唆とは別で、回数は加えません。</p>'+
+      link(trivia+'11307/','開発記事 #064（12/28） ↗')+link(trivia+'11313/','開発記事 #065（12/29） ↗'));
     const sources=link(analysis,'ちょんぼりすた｜解析・示唆')+link(source,'一撃｜初当たり・RUSH')+
       link(media,'Re.design｜スペック')+link('https://spiky-crossalpha-trivia.jp/category/l-assaultlily/','開発記事一覧｜#027・#028・#045〜047・#057〜059ほか');
     return css+render([spec+ceiling,rates+trends+refrain,signs('atEnd',true)+signs('trophy')+signs('over')+signs('bonusEnd')+signs('voice')+signs('notice'),
-      ticket+signs('eyecatch')+points+garden+post+huge],sources);
+      ticket+signs('eyecatch')+points+garden+post+huge+rushClues],sources);
   }
   function template(ctx){
     const S=ctx.S;

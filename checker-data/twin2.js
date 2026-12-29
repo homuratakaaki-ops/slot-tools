@@ -148,12 +148,17 @@
         ['ガチ恋AGEてょ☆てんてけ天テン!!<br>8BIT版','超MB濃厚']
       ]));
     const challenge=panel('チャンスとチャレンジの見分け方',
-      '<p>エンジェルチャンスは66G到達でARTストック5個以上濃厚。途中でボーナスに当選した場合は、当選時点までの消化G数を次回のエンジェルチャンスに引き継ぎます（ボーナス入賞待ちのG数は除く）。</p>'+
+      '<p>エンジェルチャンスは66G到達でARTストック5個以上濃厚。途中でボーナスに当選した場合は、当選ゲームの直前までの消化G数を次回のエンジェルチャンスに引き継ぎます。10G目に当選した場合は9G（当選ゲーム・ボーナス入賞待ちのG数は除く、サミー開発ボイス12/29訂正）。</p>'+
       '<p>BB中にすべてベルが成立した場合はARTストック3個以上濃厚。いずれもストックの示唆で、設定別の出現率は未公表です（12/28 ちょんぼりすた）。</p>'+
       '<p>次のエンジェルチャレンジではリプレイの停止形を確認します。</p>'+
       table(['停止形','移行先'],[['リプレイ揃い','継続'],['リプレイ・リプレイ・羽','ARTへ'],['リプレイ・リプレイ・ベル','通常時へ']])+
       '<p>押し順ベルのナビはストックがなくても出ます。</p>');
-    return css+render([spec+display,roles+promote+triggersRef+bonusKinds,trophy+trophyRates+confirm+voice,stages+stock+challenge],
+    const flash=panel('弱チャンス目・BB中の演出',
+      '<p>レッスン1から発展する弱チャンス目のリールフラッシュを確認します。</p>'+
+      table(['光り方','ボーナス示唆'],[['左→右','基本'],['右→左','期待度約50%'],['光らずレッスンが進む','濃厚']],true)+
+      '<p>ほかにも3種類の光り方があり、内容は未公表です。非当選でも光る場合があります。発光だけでボーナスや契機を記録しません。SBB・同色BB中の中段チェリー停止は白7揃い濃厚。ちょんぼりすたでは複数ARTストックにも期待と記載されています。設定別の数値は未公表です。</p>'+
+      link('https://www.develop-voice.sammy.co.jp/article/sp_twin2/613.html','サミー開発ボイス（12/29） ↗'));
+    return css+render([spec+display,roles+promote+triggersRef+bonusKinds,trophy+trophyRates+confirm+voice,stages+stock+challenge+flash],
       link(source,'ちょんぼりすた｜解析・演出')+link('https://pachimaga.com/free/article/20261222/068902.php','パチマガスロマガ｜小役・昇格率')+
       link(devVoice,'サミー開発ボイス｜表示上の合算')+link(official,'サミー公式製品情報'));
   }

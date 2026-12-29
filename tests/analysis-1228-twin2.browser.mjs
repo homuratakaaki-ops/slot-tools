@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
 const cases=[
- {id:'twin2',tab:2,sample:{bb:{cherry:2},mb:{weak:1},trophies:{gold:1},future:'keep'},expect:['66G到達でARTストック5個以上濃厚','当選時点までの消化G数を次回のエンジェルチャンスに引き継ぎ','ボーナス入賞待ちのG数は除く','BB中にすべてベルが成立した場合はARTストック3個以上濃厚','設定別の出現率は未公表']}
+ {id:'twin2',tab:2,sample:{bb:{cherry:2},mb:{weak:1},trophies:{gold:1},future:'keep'},expect:['66G到達でARTストック5個以上濃厚','当選ゲームの直前までの消化G数を次回のエンジェルチャンスに引き継ぎ','10G目に当選した場合は9G','ボーナス入賞待ちのG数は除く','BB中にすべてベルが成立した場合はARTストック3個以上濃厚','設定別の出現率は未公表']}
 ];
 let pass=0;
 try{
@@ -54,7 +54,7 @@ try{
    pass++;console.log('PASS',c.id,'reference',width);
    await page.goto(origin+'/'+c.id+'-guide.html');
    const guide=page.locator('main');
-   for(const t of ['66G到達時のARTストック5個以上濃厚','消化G数引き継ぎ（入賞待ちを除く）','BB中オールベル時のARTストック3個以上濃厚'])assert.ok(await guide.getByText(t,{exact:false}).isVisible());
+   for(const t of ['66G到達時のARTストック5個以上濃厚','消化G数引き継ぎ（当選ゲームと入賞待ちを除く。10G目で当選なら9G）','BB中オールベル時のARTストック3個以上濃厚'])assert.ok(await guide.getByText(t,{exact:false}).isVisible());
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,c.id+' guide '+width);
    assert.deepEqual(errors,[]);
    pass++;console.log('PASS',c.id,'guide',width);

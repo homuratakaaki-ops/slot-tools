@@ -78,7 +78,7 @@ test('unchanged configs, storage, actions, normalizers, template, card and non-r
 test('only updated JS references, source guides and NEW limits',()=>{
  for(const [p,j] of [['banchobd','js/banchobd-v05-ui.js'],['banchobd-simple','checker-data/banchobd-simple.js'],['assaultlily','checker-data/assaultlily.js'],['mahoako','checker-data/mahoako.js']]){
   const name=p+'-checker.html',a=prior(name),b=read(name);
-  const cache=['assaultlily','mahoako'].includes(p)?'20261227-analysis-evening':'20261225-analysis-evening';
+  const cache=p==='assaultlily'?'20261229-clues':p==='mahoako'?'20261227-analysis-evening':'20261225-analysis-evening';
   assert.ok(b.includes(j+'?v='+cache));
   assert.equal(b.replace(j+'?v='+cache,a.match(new RegExp(j+'\\?v=[^"]+'))[0]),a);
  }
