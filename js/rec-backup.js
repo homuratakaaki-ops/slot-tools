@@ -19,6 +19,8 @@ const now=()=>new Date().toISOString();
 const day=t=>{const n=Date.parse(t);return Number.isFinite(n)?new Date(n+32400000).toISOString().slice(0,10):null};
 const localTime=t=>new Date(Date.parse(t)+32400000).toISOString().slice(0,19)+"+09:00";
 const EPOCH="1970-01-01T00:00:00.000Z";
+// 付属データ1項目ごとの状態。SETTLED は片付いた項目で、二度と書かない。UNSURE は「書く直前に記録し、結果の記録がない」＝書けたか分からない項目で、自動では書かない。
+const SETTLED=["復元","一致","端末を保持","変更あり・端末を保持"], UNSURE="戻せたか不明";
 function safeJSON(v){
   if(v===null||typeof v==="string"||typeof v==="boolean")return true;
   if(typeof v==="number")return Number.isFinite(v);
@@ -123,7 +125,8 @@ function create(opts){
     for(const k of ["persist","persistAsked"])if(typeof m[k]==="boolean")out[k]=m[k];
     if(Number.isSafeInteger(m.restoredBoot))out.restoredBoot=m.restoredBoot;
     if(object(m.restored)&&shaOK(m.restored.hash))out.restored=m.restored;
-    if(object(m.extras)&&shaOK(m.extras.hash)&&typeof m.extras.remaining==="boolean"&&(m.extras.cycleBefore===null||typeof m.extras.cycleBefore==="string"))out.extras={...m.extras,result:object(m.extras.result)?m.extras.result:{}};
+    if(object(m.extras)&&shaOK(m.extras.hash)&&typeof m.extras.remaining==="boolean"&&(m.extras.cycleBefore===null||typeof m.extras.cycleBefore==="string")&&Array.isArray(m.extras.toolsBefore)&&object(m.extras.result))
+      out.extras={...m.extras,result:Object.fromEntries(Object.entries(m.extras.result).map(([k,v])=>[k,[...SETTLED,"未復元"].includes(v)?v:UNSURE]))};
     return out;
   }
   const readMeta=()=>{try{return cleanMeta(JSON.parse(storage.getItem(metaKey)||"null"))}catch(e){return cleanMeta(null)}};
@@ -315,10 +318,10 @@ function create(opts){
     });
   }
   // 確認画面に出した時点の端末の状態。本人が見て決めたのはこの内容なので、復元はこれと照合する。
-  function preview(){return {raw:raw(),cycle:storage.getItem(cycleKey)}}
+  function preview(b){return {raw:raw(),cycle:storage.getItem(cycleKey),tools:Object.keys(b.payload.tools).filter(k=>storage.getItem(toolKey(k))!==null)}}
   async function prepareRestore(b,seen){
     // Caller must have obtained an affirmative confirmation and closed other tabs.
-    if(!object(seen)||typeof seen.raw!=="string"||!(seen.cycle===null||typeof seen.cycle==="string"))fail("復元の確認画面をもう一度開いてください");
+    if(!object(seen)||typeof seen.raw!=="string"||!(seen.cycle===null||typeof seen.cycle==="string")||!Array.isArray(seen.tools))fail("復元の確認画面をもう一度開いてください");
     return locked(async()=>{
       await opts.gate({restore:true});
       const original=raw();
@@ -329,7 +332,7 @@ function create(opts){
       if(!Number.isSafeInteger(gen))fail("保存世代が不正です");
       const j={phase:"claimed",hash:b.hash,old:original,oldGen:v.gen,gen,at:now(),rows:await hashes(b.payload.rec.sessions)};
       j.completedHash=await sha(canonical(completedBody(b,j)));
-      j.cycleBefore=seen.cycle;
+      j.cycleBefore=seen.cycle;j.toolsBefore=seen.tools;
       const claim=JSON.stringify({...v.d,gen,restore:j});
       if(opts.missedSave?.())fail("復元の準備中に記録の変更がありました。復元していません");
       replaceRaw(original,claim);
@@ -356,10 +359,10 @@ function create(opts){
     const j=st.j;
     // Persist a separate resume pointer BEFORE removing journal. No existing
     // extra keys are changed yet. If journal state is uncertain, don't clear it.
-    const saved=editMeta(x=>{x.extras={hash:j.hash,cycleBefore:j.cycleBefore??null,remaining:true,result:{}};x.restoredBoot=j.gen;if(b){x.restored={hash:b.hash,createdAt:b.header.createdAt}}});
+    const saved=editMeta(x=>{x.extras={hash:j.hash,cycleBefore:j.cycleBefore??null,toolsBefore:j.toolsBefore||[],remaining:true,result:{}};x.restoredBoot=j.gen;if(b){x.restored={hash:b.hash,createdAt:b.header.createdAt}}});
     if(!saved)fail("復元後の確認情報を保存できません。容量を確認してください");
     replaceRaw(m.r,JSON.stringify(bare(m.d)));
-    if(b){try{return await extras(b,j.cycleBefore)}catch(e){return {core:true,extrasPending:true,error:e.message}}}
+    if(b){try{return extrasRun(b)}catch(e){return {core:true,extrasPending:true,error:e.message}}}
     return {core:true,extrasPending:true};
   }
   async function resume(b){return locked(()=>continueRestore(b,marker()))}
@@ -374,33 +377,53 @@ function create(opts){
     if(v.rec.sessions.length||v.gen!==st.j.gen)fail("別画面の変更がありました");
     const original=disk(st.j.old);replaceRaw(m.r,JSON.stringify({...original,gen:st.j.gen}));return true;
   })}
-  async function extras(b,cycleBefore=readMeta().extras?.cycleBefore){
+  // 付属データ（周期ラベルと他ツールの控え）を1項目ずつ戻す。
+  // 書く前に「これから書く」を保存して読み戻す。保存できなければ、その項目もその先も書かない。
+  // decide：書けたか分からない項目について本人が選んだ答え（"restore"＝ファイルの内容で戻す／"keep"＝今のまま）。無ければ触らない。
+  function extrasRun(b,decide){
     const pending=readMeta().extras;
     if(pending?.hash!==b.hash)fail("本体を戻した時と同じファイルを選んでください");
-    // 一度片付いた項目は、やり直しの時に触らない（復元後に本人が変えた値を上書きしない）
-    const settled=x=>typeof x==="string"&&!["未確認","未復元"].includes(x);
-    const result={}, done=pending.result||{}, note=()=>editMeta(m=>{if(m.extras?.hash===b.hash)m.extras.result={...done,...result}});
-    if(b.payload.sources.cycle==="ok"&&settled(done.cycle))result.cycle=done.cycle;
-    else if(b.payload.sources.cycle==="ok"){
-      const val=b.payload.cycleLabel, current=storage.getItem(cycleKey);
-      if(current===val)result.cycle="一致";
-      else if(current!==cycleBefore)result.cycle="変更あり・端末を保持";
-      else try{storage.setItem(cycleKey,val);result.cycle=storage.getItem(cycleKey)===val?"復元":"未確認"}catch(e){result.cycle="未復元"}
-      note();
+    if(!pending.remaining)fail("付属データの復元は終わっています");
+    const done=pending.result, has=k=>Object.hasOwn(done,k);
+    const note=(k,v)=>{done[k]=v;return editMeta(m=>{if(m.extras?.hash===b.hash)m.extras.result[k]=v})&&readMeta().extras?.result[k]===v};
+    const items=[];
+    if(b.payload.sources.cycle==="ok")items.push(["cycle",cycleKey,b.payload.cycleLabel]);
+    for(const [k,v] of Object.entries(b.payload.tools)){if(!allowed(k))fail("対象外キー");items.push([k,toolKey(k),v])}
+    let stopped=false;
+    for(const [k,dest,v] of items){
+      if(has(k)&&SETTLED.includes(done[k]))continue;
+      const unsure=has(k)&&done[k]===UNSURE;
+      let result;
+      try{
+        if(unsure&&storage.getItem(dest)===v)result="一致";
+        else if(unsure&&!decide)continue;
+        else if(unsure&&decide==="keep")result="端末を保持";
+      }catch(e){continue}
+      if(!result){
+        const old=has(k)?done[k]:null;
+        if(!note(k,UNSURE)){if(old===null)delete done[k];else done[k]=old;stopped=true;break}
+        try{
+          const current=storage.getItem(dest);
+          if(current===v)result="一致";
+          else if(k==="cycle"?current!==pending.cycleBefore:pending.toolsBefore.includes(k)&&current===null)result="変更あり・端末を保持";
+          else if(k!=="cycle"&&current!==null)result="端末を保持";
+          else{
+            try{storage.setItem(dest,v);result=storage.getItem(dest)===v?"復元":UNSURE}
+            catch(e){result=storage.getItem(dest)===current?"未復元":UNSURE}
+          }
+        }catch(e){result=UNSURE}
+      }
+      // 結果を記録できなければ、端末には「戻せたか不明」が残る。先へは進まない。
+      if(!note(k,result)){done[k]=UNSURE;stopped=true;break}
     }
-    for(const [k,v] of Object.entries(b.payload.tools)){
-      if(!allowed(k))fail("対象外キー");
-      if(settled(Object.hasOwn(done,k)?done[k]:null)){result[k]=done[k];continue}
-      const dest=toolKey(k);try{
-        const before=storage.getItem(dest);
-        if(before===v)result[k]="一致";
-        else if(before!==null||storage.getItem(dest)!==null)result[k]="端末を保持";
-        else{storage.setItem(dest,v);result[k]=storage.getItem(dest)===v?"復元":"未確認"}
-      }catch(e){result[k]="未復元"}
-    }
-    const remaining=Object.values(result).some(x=>x==="未確認"||x==="未復元");
-    const noted=editMeta(m=>{m.extras={...pending,remaining,result};m.restored={hash:b.hash,createdAt:b.header.createdAt,result};});
-    return {core:true,extrasPending:remaining||!noted,result,diary:b.payload.nisshi,myhorepo:b.payload.myhorepo};
+    const result=Object.fromEntries(items.map(([k])=>[k,has(k)?done[k]:"未着手"])), unknown=items.map(([k])=>k).filter(k=>result[k]===UNSURE);
+    const remaining=stopped||Object.values(result).some(x=>!SETTLED.includes(x));
+    const noted=editMeta(m=>{if(m.extras?.hash!==b.hash)return;m.extras.remaining=remaining;m.restored={hash:b.hash,createdAt:b.header.createdAt,result}});
+    return {core:true,extrasPending:remaining||!noted,stopped:stopped||!noted,unknown,result,diary:b.payload.nisshi,myhorepo:b.payload.myhorepo};
+  }
+  async function extras(b,decide){
+    if(!root.navigator?.locks?.request)fail("復元には対応ブラウザが必要です");
+    return root.navigator.locks.request(key+":restore",{ifAvailable:true},lock=>{if(!lock)fail("別の画面でバックアップ・復元中です");return extrasRun(b,decide)});
   }
   async function emergency(){
     const l=raw(), rows=await readStores(dbName,["sessions","meta"]).catch(()=>null);

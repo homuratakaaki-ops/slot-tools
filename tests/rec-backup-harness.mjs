@@ -18,7 +18,7 @@ const expose=html=>{const a="const RecAPI=";if(html.split(a).length!==2)throw Er
 export const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:["--no-sandbox"]});
 export async function context({share="none",width=390,height=844,time=null,tz="Asia/Tokyo"}={}){
   const ctx=await browser.newContext({viewport:{width,height},acceptDownloads:true,timezoneId:tz,locale:"ja-JP"});
-  ctx.errors=[];
+  ctx.errors=[];ctx.dialogs=[];ctx.refuse=null;   // refuse に合う質問だけ「キャンセル」を押す
   await ctx.route("**/*",r=>{
     const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();
     if(u.pathname==="/empty")return r.fulfill({contentType:"text/html",body:"<!doctype html><title>e</title>"});
@@ -35,7 +35,7 @@ export async function context({share="none",width=390,height=844,time=null,tz="A
       Object.defineProperty(navigator,"share",{configurable:true,value:async d=>{const f=d.files[0];window.__shared.push({name:f.name,type:f.type,text:await f.text()});const m=window.__share;
         if(m==="ok")return;if(m==="hang")return new Promise(r=>{window.__resolveShare=r});if(m==="gesture"){window.__share="ok";throw new DOMException("x","NotAllowedError")}throw new DOMException("x",m==="cancel"?"AbortError":"DataError")}})}
   },{share});
-  ctx.on("page",p=>{p.on("pageerror",e=>ctx.errors.push(e.message));p.on("dialog",d=>d.accept().catch(()=>{}))});
+  ctx.on("page",p=>{p.on("pageerror",e=>ctx.errors.push(e.message));p.on("dialog",d=>{ctx.dialogs.push(d.message());(ctx.refuse?.test(d.message())?d.dismiss():d.accept()).catch(()=>{})})});
   if(time)await ctx.clock.setSystemTime(new Date(time));
   return ctx;
 }

@@ -5189,6 +5189,8 @@ const rbNames=keys=>keys.map(k=>rbScopes[k]).join("、");
 function rbMissing(b){return RecBackup.missing(b.payload.sources).map(k=>rbScopes[k])}
 function rbSummary(b){const h=b.header,c=h.counts,missing=rbMissing(b);return h.createdAtJst.replace("T"," ").slice(0,19)+" JST ／ 終了 "+c.ended+"台・稼働中 "+c.running+"台・履歴 "+c.events+"件・収支 "+c.entries+"件・店舗 "+c.stores+"件・台帳 "+c.ledger+"件・隔離 "+c.quarantine+"件・日誌 "+c.diaryPlays+"台/"+c.diaryDays+"日・他ツール "+c.tools+"件"+(missing.length?"\nこのファイルには入っていません："+missing.join("、"):"")+(h.unknownMachines.length?"\n未登録機種："+h.unknownMachines.join("、"):"")+(RecBackup.notes(b.payload).length?"\nそのまま保存する注意点："+RecBackup.notes(b.payload).join("、"):"")}
 function rbKeyNotes(b){const t=b.payload.toolsInfo;return (t.unknownCount?"\n対象外の保存キー "+t.unknownCount+"件（中身は読んでいません）"+(b.unknownKeys?.length?"："+b.unknownKeys.join("、"):""):"")+(t.failedKeys.length?"\n読み取れなかった保存キー："+t.failedKeys.join("、"):"")}
+const rbStopped="進み具合を保存できないため、付属データの復元を途中で止めました。端末の空き容量を確認してください。";
+const rbKeys=a=>a.map(k=>k==="cycle"?"周期ラベル":k).join("、");
 function rbResult(r){const g={};for(const [k,v] of Object.entries(r||{}))(g[v] ||= []).push(k==="cycle"?"周期ラベル":k);return Object.entries(g).map(([v,k])=>v+" "+k.length+"件（"+k.join("、")+"）").join("\n")||"対象なし"}
 function rbButtons(on){document.querySelectorAll("[data-rb-action]").forEach(x=>x.disabled=!on)}
 function rbPlace(){const section=["scSetup","scMain","scNote","scStock"].map(el).find(x=>!x.classList.contains("hide"));if(!section)return;const panel=el("rbPanel");
@@ -5237,11 +5239,13 @@ async function rbChoose(file){
   try{
     const b=await backup.verify(file);rbFile=b;
     if(rbMode==="restore"){
-      await rbGate();b.seen=backup.preview();const local=new Map(S.sessions.map(x=>[x.id,x])),same=b.payload.rec.sessions.filter(x=>local.has(x.id)&&RecBackup.canonical(local.get(x.id))===RecBackup.canonical(x)).length,overlap=b.payload.rec.sessions.filter(x=>local.has(x.id)).length;
+      await rbGate();b.seen=backup.preview(b);const local=new Map(S.sessions.map(x=>[x.id,x])),same=b.payload.rec.sessions.filter(x=>local.has(x.id)&&RecBackup.canonical(local.get(x.id))===RecBackup.canonical(x)).length,overlap=b.payload.rec.sessions.filter(x=>local.has(x.id)).length;
       if(!RecBackup.empty(S)){rbMessage("この端末には記録があるため、復元できません。既存データは変更していません。\n"+rbSummary(b)+"\n終了台：一致 "+same+"件、同IDで差あり "+(overlap-same)+"件、ファイルのみ "+(b.header.counts.ended-overlap)+"件、端末のみ "+(S.sessions.length-overlap)+"件");rbShowControls(rbPreviewActions(b));return}
       rbMessage("空の端末への復元です。ほかの記録ツールのタブ、他ツールを閉じてから進めてください。既存の他ツールデータは上書きしません。\n置き換える設定：周期ラベル "+rbCycle(b.seen.cycle)+" → "+(b.payload.sources.cycle==="ok"?rbCycle(b.payload.cycleLabel):"変更なし")+"、貸し単価 "+(S.settings.lend??"なし")+" → "+(b.payload.rec.settings.lend??"なし")+"、タグなどの設定\n日誌は空の日誌側で復元します。\n"+rbSummary(b)+rbKeyNotes(b));rbShowControls(["rbRestoreConfirm","rbClose"]);
     }else if(rbMode==="extras"){
-      const r=await backup.extras(b);rbMessage("本体は復元済みです。付属データの結果\n"+rbResult(r.result)+(r.extrasPending?"\n未処理が残っています。同じファイルでもう一度続けられます。":""));rbShowControls(rbPreviewActions(b));
+      let r=await backup.extras(b);
+      if(!r.stopped&&r.unknown.length)r=await backup.extras(b,confirm("前回は途中で止まったため、戻せたか分からない項目があります："+rbKeys(r.unknown)+"\n\nファイルの内容で戻しますか？\n復元の後に自分で変えた・消した項目なら、「キャンセル」で今のまま残せます。")?"restore":"keep");
+      rbMessage("本体は復元済みです。付属データの結果\n"+rbResult(r.result)+(r.stopped?"\n"+rbStopped:"")+(r.extrasPending?"\n未処理が残っています。同じファイルでもう一度続けられます。":""));rbShowControls(rbPreviewActions(b));
     }else{
       const r=await backup.confirmFile(b,false);rbMessage("ファイルの形式・件数・ハッシュが一致しました。"+rbConfirmText(r)+"\n"+rbSummary(b)+rbKeyNotes(b)+"\n端末外の保存先から選び直した場合のみ、下の確認を押してください。");rbShowControls([...rbPreviewActions(b),"rbVerifyExternal"]);
     }
@@ -5261,7 +5265,7 @@ function rbLeaveRecovery(){
   const panel=el("rbRecovery");panel.hidden=true;panel.classList.add("hide");
   if(rbSaveMissed){rbSaveMissed=false;save()}
 }
-function rbRestored(r,b){rbRecoveryScreen("記録本体を読み戻しました。"+(r.extrasPending?"付属データは一部未処理です。":"付属データの結果\n"+rbResult(r.result))+"\n再読み込み後、ノートから同じファイルを選んで日誌の控えを取り出せます。日誌は空の日誌に戻してください。",["rbReload"])}
+function rbRestored(r,b){rbRecoveryScreen("記録本体を読み戻しました。"+(r.extrasPending?(r.stopped?rbStopped:"付属データは一部未処理です。")+"再読み込み後、ノートの「書き出し・取り込み」から続けられます。":"付属データの結果\n"+rbResult(r.result))+"\n再読み込み後、ノートから同じファイルを選んで日誌の控えを取り出せます。日誌は空の日誌に戻してください。",["rbReload"])}
 async function rbRecover(){
   const m=backup?.marker();if(!m){rbRecoveryScreen("復元処理の状態を確認できません。再読み込みしてください。",["rbReload"]);return}
   rbRecoveryScreen("復元が途中で止まっています。通常の記録操作は停止しています。同じファイルで続けるか、未変更のときだけ元の空状態に戻せます。",["rbResume","rbRollback","rbEmergency"]);

@@ -43,7 +43,7 @@ test("強制終了：すべての書き込みの直前・直後で止めても�
   let points=0,rolled=0;
   for(let n=1;n<40;n++){let ended=false;
     for(const mode of ["before","after"])for(const way of ["resume","rollback"]){
-      const {c,p:p0}=await target();await p0.close();const p=await c.newPage();await p.addInitScript(inject,{n,mode});await open(p);await settled(p);await begin(p);await go(p);
+      const {c,p:p0}=await target();await p0.close();const p=await c.newPage();await p.addInitScript(inject,{n,mode});await open(p);await settled(p);await begin(p);await H.wait(500);await go(p);   // 画面の状態更新の書き込みが終わってから数える（止める位置をずらさない）
       await p.waitForFunction(()=>window.__dead||document.querySelector("#rbRecoveryMessage").textContent.includes("読み戻しました"),null,{timeout:20000});
       const dead=await p.evaluate(()=>window.__dead);const log=await p.evaluate(()=>window.__log);if(!dead){ended=true;await c.close();continue}
       await H.wait(80);await p.close();points++;const q=await c.newPage();await open(q);await H.wait(300);await keepOK(q);

@@ -47,6 +47,59 @@ test("A 付属データをやり直す時、復元後に本人が変えた周期
   assert.equal(await get(p,CY),"cycle");assert.equal(await get(p,"vivy-checker-v1"),null);assert.equal(await get(p,"ytv3:data"),H.TOOLS["ytv3:data"]);assert.equal((await meta(p)).extras.remaining,false);assert.deepEqual(c.errors,[]);await c.close();
 });
 
+// 本体の復元が確定した後の書き込みだけを数え、n 回目で止める。
+// kill＝書く直前に画面が落ちる、killAfter＝書いた直後に落ちる、once＝その1回だけ容量不足、full＝以後の管理情報がずっと容量不足
+const extraFault=({n,mode})=>{
+  let on=false,count=0,dead=false,full=false;const P=Storage.prototype,s=P.setItem,g=P.getItem;window.__writes=[];Object.defineProperty(window,"__dead",{get:()=>dead});Object.defineProperty(window,"__fault",{get:()=>on&&count>=n});
+  P.getItem=function(...a){if(dead)throw Error("killed");return g.apply(this,a)};
+  P.setItem=function(k,v){if(dead)throw Error("killed");const meta=k==="slot-tools-rec:backup";
+    if(!on){s.call(this,k,v);if(k==="slot-tools-rec"&&!v.includes('"restore"')&&v.includes('"futureSetting"'))on=true;return}
+    count++;const quota=()=>{throw new DOMException("full","QuotaExceededError")};if(full&&meta)quota();
+    if(count===n){if(mode==="kill"){dead=true;throw Error("killed")}if(mode==="once")quota();if(mode==="full"){full=true;if(meta)quota()}}
+    s.call(this,k,v);if(!meta)window.__writes.push(k);if(count===n&&mode==="killAfter"){dead=true;throw Error("killed")}};
+};
+const UNSURE=/戻せたか分からない項目/;
+const reopenExtras=async(q,f)=>{await toNote(q);await q.waitForFunction(()=>!document.querySelector("#rbExtraOpen").classList.contains("hide"));await pick(q,"#rbExtraOpen",f);await says(q,"付属データの結果")};
+test("A 付属データの途中でどの書き込みが失敗・停止しても、本人が後で戻した・消した項目を、聞かずに書き直さない",async()=>{
+  const f=await source(),names=Object.keys(H.TOOLS),want=k=>k===CY?"through":H.TOOLS[k];let runs=0,asked=0,stops=0;
+  for(const mode of ["kill","killAfter","once","full"])for(let n=1;n<60;n++){
+    let reached=true;
+    for(const answer of ["keep","restore"]){
+      const c=await context(),p0=await c.newPage();await open(p0);await settled(p0);await put(p0,CY,"cycle");await p0.close();
+      const p=await c.newPage();await p.addInitScript(extraFault,{n,mode});await open(p);await settled(p);await begin(p,f);await confirmIt(p);
+      await p.waitForFunction(()=>window.__dead||/読み戻しました|停止しました/.test(document.querySelector("#rbRecoveryMessage").textContent));
+      reached=await p.evaluate(()=>window.__fault);if(!reached){await c.close();break}
+      runs++;await H.wait(40);await p.close();const q=await c.newPage();await open(q);await settled(q);const label=mode+n+answer;
+      const x0=(await meta(q)).extras,now=async()=>Object.fromEntries(await q.evaluate(ks=>ks.map(k=>[k,localStorage.getItem(k)]),[CY,...names])),after=await now();
+      const written=[CY,...names].filter(k=>after[k]===want(k));
+      // 復元で書かれたものを、本人が全部元に戻す・消す
+      await q.evaluate(([ks,cy])=>{for(const k of ks)k===cy?localStorage.setItem(k,"cycle"):localStorage.removeItem(k)},[written,CY]);
+      if(x0.remaining){
+        stops++;c.dialogs.length=0;c.refuse=answer==="keep"?UNSURE:null;await reopenExtras(q,f);const ask=c.dialogs.filter(d=>UNSURE.test(d));assert.ok(ask.length<=1,label);if(ask.length)asked++;
+        const end=await now(),text=ask[0]||"";
+        for(const k of [CY,...names]){const name=k===CY?"周期ラベル":k,inAsk=text.includes(name),base=k===CY?"cycle":null;
+          if(written.includes(k))assert.equal(end[k],inAsk&&answer==="restore"?want(k):base,label+" 書いた後に本人が戻した "+k);
+          else assert.equal(end[k],inAsk&&answer==="keep"?base:want(k),label+" まだ書いていなかった "+k)}
+        assert.equal((await meta(q)).extras.remaining,false,label);
+      }
+      const {gen,...body}=await H.body(q);assert.deepEqual(body,sorted(parse(f.content).p.rec),label);assert.deepEqual(c.errors.filter(e=>!/killed/.test(e)),[],label);await c.close();
+    }
+    if(!reached)break;
+  }
+  console.log("  止めた回数 "+runs+"／続きが必要 "+stops+"／本人に確認 "+asked);assert.ok(runs>=80);assert.ok(asked>=20);
+});
+
+test("A 進み具合を保存できない時は、付属データを1件も書かずに止め、そのことを知らせる",async()=>{
+  const f=await source(),{c,p:p0}=await blank();await put(p0,CY,"cycle");await p0.close();const p=await c.newPage();await p.addInitScript(extraFault,{n:1,mode:"full"});await open(p);await settled(p);await begin(p,f);await confirmIt(p);await says(p,"進み具合を保存できないため",R);
+  assert.deepEqual(await p.evaluate(()=>window.__writes),[]);assert.equal(await get(p,CY),"cycle");for(const k of Object.keys(H.TOOLS))assert.equal(await get(p,k),null,k);assert.deepEqual(await H.body(p),sorted(parse(f.content).p.rec));
+  await p.close();const q=await c.newPage();await open(q);await settled(q);await reopenExtras(q,f);assert.equal(c.dialogs.filter(d=>UNSURE.test(d)).length,0);assert.equal(await get(q,CY),"through");for(const [k,v] of Object.entries(H.TOOLS))assert.equal(await get(q,k),v,k);assert.deepEqual(c.errors,[]);await c.close();
+});
+
+test("A 復元の前からあった控えを本人が後で消したら、やり直しで持ち込まない",async()=>{
+  const f=await source(),{c,p:p0}=await blank();await put(p0,"vivy-checker-v1","端末の内容");await p0.close();const p=await c.newPage();await p.addInitScript(extraFault,{n:1,mode:"full"});await open(p);await settled(p);await begin(p,f);await confirmIt(p);await says(p,"進み具合を保存できないため",R);await p.close();
+  const q=await c.newPage();await open(q);await settled(q);await q.evaluate(()=>localStorage.removeItem("vivy-checker-v1"));await reopenExtras(q,f);assert.equal(await get(q,"vivy-checker-v1"),null);assert.match(await msg(q),/変更あり・端末を保持 1件（vivy-checker-v1）/);assert.equal((await meta(q)).extras.remaining,false);await c.close();
+});
+
 test("A 確認画面の後に同じ画面で設定を変えたら、復元せずに確認からやり直す",async()=>{
   const f=await source(),{c,p}=await blank();await begin(p,f);await p.evaluate(()=>{__rec.S.settings.lend=77;__rec.save()});await settled(p);const b=await H.all(p,[BK]);
   await confirmIt(p);await says(p,"確認画面を出した後に");assert.equal(await p.locator("#scSetup").isVisible(),true);assert.deepEqual(await H.all(p,[BK]),b);assert.equal((await disk(p)).settings.lend,77);
