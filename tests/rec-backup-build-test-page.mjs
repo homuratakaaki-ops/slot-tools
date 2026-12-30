@@ -2,6 +2,44 @@
 import fs from "node:fs";
 import {fileURLToPath} from "node:url";
 const src=new URL("../tools/rec/index.html",import.meta.url),dst=new URL("../tools/rec/backup-test.html",import.meta.url);
+// 試験ページだけに入る処理。架空の記録を作る／大量の架空データで作成・照合・復元を通しで行い、時間と一致を画面に出す。
+const seedCode=String.raw`function rbFakeRow(i,events){
+  const start=Date.now()-3600000*(i+1),at=j=>new Date(start+j*10000).toISOString(),t=at(0);
+  const row={id:"fake-"+i,machine:"架空機種 "+i,machineId:"generic",lend:46,shop:"架空店 "+i%7,dai:String(100+i%50),startAt:t,endAt:at(events),startRealG:0,startLcdG:0,endNote:"ヤメ",
+    events:Array.from({length:events},(_,j)=>({id:"fake-"+i+"-"+j,at:at(j),type:"memo",text:events===1?"架空の履歴":"架空の履歴 "+j+" "+"示唆".repeat(40),realG:j,lcdG:j,c3:1,note:events===1?"":"補足".repeat(25)})),
+    money:{cash:[{at:t,amount:2000}],deposits:[{at:t,amount:2000}],spends:[{at:t,amount:2000}],replays:[],startMedal:0,endMedal:100+i%300,startReplay:0,endReplay:0,credit:null},realG:events,lcdG:events};
+  fixSession(row);stripSnaps(row);return row;
+}
+el("rbSeed").onclick=()=>{
+  if(storageStarting||!RecBackup.empty(S)||!confirm("隔離用の架空3台を作りますか？"))return;
+  for(let i=0;i<3;i++)S.sessions.push(rbFakeRow(i,1));
+  save();showNote();
+};
+el("rbBulk").onclick=async()=>{
+  if(storageStarting||rbBusy)return;
+  if(!RecBackup.empty(S)){toast("空の試験ページで押してください（シークレットタブなど）");return}
+  if(!confirm("架空の大量データで、作成・照合・復元を自動で行います。1分ほど画面を閉じずにお待ちください。"))return;
+  const log=[],show=x=>{log.push(x);el("rbBulkLog").textContent=log.join("\\n")},paint=()=>new Promise(r=>setTimeout(r,60)),sec=t=>((performance.now()-t)/1000).toFixed(1)+"秒";
+  const settle=async()=>{const until=Date.now()+60000;await paint();while(flushBusy||outbox.put.length||outbox.del.length){if(Date.now()>until||!saveOK)throw Error("架空データを保存できません");await paint()}};
+  el("rbSeed").disabled=el("rbBulk").disabled=true;let restoring=false;
+  try{
+    const {settings}=S;
+    for(const count of [540,1080]){
+      show(count+"台：架空データを準備中");await paint();for(let i=0;i<count;){for(const end=Math.min(i+100,count);i<end;i++)S.sessions.push(rbFakeRow(i,30));save();await settle()}
+      let t=performance.now();const b=await backup.snapshot(),make=sec(t);t=performance.now();
+      const v=await backup.verify(new File([b.content],b.name,{type:"text/plain"}));if(v.hash!==b.hash)throw Error("ファイルが一致しません");
+      log.pop();show(count+"台・"+(b.header.payloadBytes/1e6).toFixed(1)+"MB：作成 "+make+"／照合 "+sec(t));await paint();
+      S.sessions=[];S.settings=settings;save();await settle();
+      if(count===540)continue;
+      v.seen=backup.preview(v);restoring=true;rbBusy=true;rbRecoveryScreen("大量データの試験：復元しています。終わるまで画面を閉じないでください。",[]);await paint();t=performance.now();
+      await backup.prepareRestore(v,v.seen);const took=sec(t),now=await backup.emergency(),d=JSON.parse(now),rows=d.db.sessions,by=new Map(v.payload.rec.sessions.map(x=>[x.id,x]));
+      if(rows.length!==count||!rows.every(x=>RecBackup.canonical(x)===RecBackup.canonical(by.get(x.id))))throw Error("復元した記録が一致しません");
+      rbRecoveryScreen("大量データの試験：合格\\n"+log.join("\\n")+"\\n復元 "+took+"／"+count+"台すべて一致\\nこの画面を撮影したら終わりです。",["rbReload"]);
+    }
+  }catch(e){const m="大量データの試験：停止\\n"+log.join("\\n")+"\\n理由："+rbReason(e);if(restoring)rbRecoveryScreen(m,["rbReload","rbEmergency"]);else show(m)}
+  finally{rbBusy=false;el("rbSeed").disabled=el("rbBulk").disabled=false}
+};
+`.replaceAll("\\\\n","\\n");
 export function build(){
   let s=fs.readFileSync(src,"utf8");
   const once=(a,b)=>{if(s.split(a).length!==2)throw Error("置き換え箇所が1か所ではありません："+a.slice(0,70));s=s.replace(a,()=>b)};
@@ -16,7 +54,8 @@ export function build(){
   once("location.href='../nisshi/?'+query","toast('隔離試験：日誌は開きません')");
   once('function sendToChecker(s){\n','function sendToChecker(s){\n  toast("隔離試験では判別カウンターへ送りません");return;\n');
   once("test:false,validState","test:true,validState");
-  once("rbInit();\n\n/* ---------- 起動","el(\"rbSeed\").onclick=()=>{\n  if(storageStarting||!RecBackup.empty(S)||!confirm(\"隔離用の架空3台を作りますか？\"))return;\n  for(let i=0;i<3;i++){const t=new Date(Date.now()-3600000*(i+1)).toISOString();const row={id:\"fake-\"+i,machine:\"架空機種 \"+i,machineId:\"generic\",startAt:t,endAt:t,events:[{at:t,type:\"memo\",text:\"架空の履歴\"}],money:{cash:[],deposits:[],spends:[],replays:[],startMedal:0,endMedal:0,startReplay:0,endReplay:0,credit:null},realG:0,lcdG:0};fixSession(row);stripSnaps(row);S.sessions.push(row)}\n  save();showNote();\n};\nrbInit();\n\n/* ---------- 起動");
+  once('id="rbSeed">架空の3台を入れる</button></div>','id="rbSeed">架空の3台を入れる</button><button class="wide" id="rbBulk">大量データの自動試験（1回押すだけ）</button><div id="rbBulkLog" style="white-space:pre-line" role="status"></div></div>');
+  once("rbInit();\n\n/* ---------- 起動",seedCode+"rbInit();\n\n/* ---------- 起動");
   return s;
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){

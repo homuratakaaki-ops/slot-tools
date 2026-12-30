@@ -5274,17 +5274,34 @@ async function rbRecover(){
   rbRecoveryScreen("復元が途中で止まっています。通常の記録操作は停止しています。同じファイルで続けるか、未変更のときだけ元の空状態に戻せます。",["rbResume","rbRollback","rbEmergency"]);
   if(m.j.phase==="rollback")rbRecoveryScreen("空状態に戻す処理が途中です。もう一度「元に戻す」を押してください。",["rbRollback","rbEmergency"]);
 }
+// 復元・続ける・元に戻すが止まった時の画面。今の段階で実際に使えるボタンだけを出す。復元中でも復元後でもなければ false。
+function rbHalt(title,e){
+  const m=backup.marker();
+  if(m){rbRecoveryScreen(title+rbReason(e),{written:["rbResume","rbEmergency"],rollback:["rbRollback","rbEmergency"]}[m.j.phase]||["rbResume","rbRollback","rbEmergency"]);return true}
+  if(backup.meta().restoredBoot===undefined)return false;
+  rbRecoveryScreen("本体確認後に付属データで停止しました："+rbReason(e),["rbReload","rbEmergency"]);return true;
+}
+// 復元の停止画面からの操作。大量の記録では数秒かかるので、その間はボタンを出さない。
+async function rbRecoveryRun(message,title,run){
+  if(rbBusy)return;rbBusy=true;rbRecoveryScreen(message,[]);
+  try{await run()}catch(e){if(!rbHalt(title,e))rbRecoveryScreen(title+rbReason(e),["rbReload","rbEmergency"])}finally{rbBusy=false}
+}
 async function rbRestore(){
   if(rbBusy||!rbFile||!confirm("この端末が空であること、他のタブを閉じたことを確認しましたか？ 丸ごと復元します。"))return;
   rbBusy=true;rbButtons(false);rbSaveMissed=false;
   rbRecoveryScreen("復元しています。終わるまで画面を閉じないでください。",[]);
   try{const r=await backup.prepareRestore(rbFile,rbFile.seen);rbRestored(r,rbFile)}
-  catch(e){if(backup.marker()){rbRecoveryScreen("復元中のため停止しました："+rbReason(e),backup.marker().j.phase==="written"?["rbResume","rbEmergency"]:["rbResume","rbRollback","rbEmergency"])}else if(backup.meta().restoredBoot!==undefined){rbRecoveryScreen("本体確認後に付属データで停止しました："+rbReason(e),["rbReload","rbEmergency"])}else{rbLeaveRecovery();rbError(e)}}
+  catch(e){if(!rbHalt("復元中のため停止しました：",e)){rbLeaveRecovery();rbError(e)}}
   finally{rbBusy=false;rbButtons(true)}
 }
 async function rbGate(o={}){
   const check=()=>{if(storageStarting||definitionBlocked||loadBroken||staleShown||skipBootSave||!idbMode||!saveOK||backup?.marker()||(!o.restore&&backup?.isRestoring()))throw Error("記録が安全に保存できる状態ではありません");const d=JSON.parse(localStorage.getItem(KEY)||"null");if(!d||d.gen!==saveGen)throw Error("別タブまたは未保存の記録があります")};
   check();const until=Date.now()+3000;while((flushBusy||outbox.put.length||outbox.del.length)&&Date.now()<until)await new Promise(r=>setTimeout(r,50));check();if(flushBusy||outbox.put.length||outbox.del.length)throw Error("保存待ちの記録があります");
+}
+// 選び直す時に探せるよう、最後に外へ保存したファイル名を出す。まだ確かめていない間は、探し方も添える。
+function rbFileHint(m){
+  const name=m.handed?.name,t=typeof name==="string"&&name.match(/^jissen-full-\d{8}-(\d{6})-\d+dai\.txt$/);if(!t)return "";
+  return "\n保存したファイル名："+name+(m.confirmed?.external&&m.confirmed.hash===m.handed.hash?"":"\n探し方：ファイルの選択画面で、先に保存先（Driveなど）を開いてから「"+t[1]+"」で検索");
 }
 function rbSchedule(){clearTimeout(rbRefreshTimer);rbRefreshTimer=setTimeout(()=>{void rbRefresh()},250)}
 async function rbRefresh(){
@@ -5297,7 +5314,7 @@ async function rbRefresh(){
     el("rbReminder").classList.toggle("hide",!remind);el("rbSetupMake").classList.toggle("hide",remind||st.empty);el("rbReminderText").textContent=st.remind.every(k=>k==="nisshi")?"稼働日誌が未バックアップです":"前回の記録が未バックアップです";
     el("rbEmptyRestore").classList.toggle("hide",!st.empty);
     const changed=Object.keys(st.changed).filter(k=>st.changed[k]).map(k=>rbScopes[k]);const when=x=>x?.at?new Date(x.at).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"}):"まだ";
-    el("rbStatus").textContent=(changed.length?"未バックアップの変更があります："+changed.join("、"):m.handed?"変更はすべてバックアップ済みです（本人の回答による）":"まだ記録がありません")+"\n外部に保存："+when(m.handed)+"\nファイルの確認："+when(m.confirmed)+(m.confirmed&&!m.confirmed.external?"（外部から選び直していません）":"")+(m.confirmedPart&&!(m.confirmed?.createdAt>m.confirmedPart.createdAt)?"\n一部だけの確認："+when(m.confirmedPart)+"（"+rbNames(RecBackup.missing(m.confirmedPart.sources))+"は未確認）":"")+ (!m.confirmed?.external||Date.now()-Date.parse(m.confirmed.at)>30*86400000?"\n初回と月1回は、保存先から選び直して確かめてください。":"")+(m.persist===undefined?"":"\nブラウザの長期保存："+(m.persist?"許可済み":"未許可（バックアップは使えます）"));
+    el("rbStatus").textContent=(changed.length?"未バックアップの変更があります："+changed.join("、"):m.handed?"変更はすべてバックアップ済みです（本人の回答による）":"まだ記録がありません")+"\n外部に保存："+when(m.handed)+rbFileHint(m)+"\nファイルの確認："+when(m.confirmed)+(m.confirmed&&!m.confirmed.external?"（外部から選び直していません）":"")+(m.confirmedPart&&!(m.confirmed?.createdAt>m.confirmedPart.createdAt)?"\n一部だけの確認："+when(m.confirmedPart)+"（"+rbNames(RecBackup.missing(m.confirmedPart.sources))+"は未確認）":"")+ (!m.confirmed?.external||Date.now()-Date.parse(m.confirmed.at)>30*86400000?"\n初回と月1回は、保存先から選び直して確かめてください。":"")+(m.persist===undefined?"":"\nブラウザの長期保存："+(m.persist?"許可済み":"未許可（バックアップは使えます）"));
     for(const id of ["rbExtraOpen","rbExtraStop"])el(id).classList.toggle("hide",!m.extras?.remaining);
     if(m.asked&&m.asked.via!=="端末内・未確定"&&!rbBusy&&document.visibilityState==="visible"&&el("rbPanel").classList.contains("hide")){rbPlace();rbQuestion()}
   }catch(e){el("rbStatus").textContent="バックアップの状態を確認できません。"}
@@ -5318,8 +5335,8 @@ function rbInit(){
   el("rbDiary").onclick=()=>{if(rbFile?.payload.nisshi)rbDownload(JSON.stringify(rbFile.payload.nisshi,null,2),"nisshi-backup.json","application/json")};
   el("rbMy").onclick=()=>{if(rbFile?.payload.myhorepo)rbDownload(JSON.stringify(rbFile.payload.myhorepo,null,2),"myhorepo-backup.json","application/json")};
   el("rbResume").onclick=()=>el("rbRecoveryInput").click();
-  el("rbRecoveryInput").onchange=async e=>{if(rbBusy||!e.target.files[0])return;rbBusy=true;try{const b=await backup.verify(e.target.files[0]);rbRestored(await backup.resume(b),b)}catch(err){el("rbRecoveryMessage").textContent="復元停止："+rbReason(err)}finally{rbBusy=false;e.target.value=""}};
-  el("rbRollback").onclick=async()=>{if(rbBusy||!confirm("復元中に変更がない場合だけ、元の空状態に戻します。"))return;rbBusy=true;try{await backup.rollback();rbRecoveryScreen("元の空状態に戻しました。",["rbReload"])}catch(e){el("rbRecoveryMessage").textContent="停止："+rbReason(e)}finally{rbBusy=false}};
+  el("rbRecoveryInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;await rbRecoveryRun("復元の続きをしています。終わるまで画面を閉じないでください。","復元停止：",async()=>{const b=await backup.verify(f);rbRestored(await backup.resume(b),b)});e.target.value=""};
+  el("rbRollback").onclick=async()=>{if(rbBusy||!confirm("復元中に変更がない場合だけ、元の空状態に戻します。"))return;await rbRecoveryRun("元の空状態に戻しています。終わるまで画面を閉じないでください。","停止：",async()=>{await backup.rollback();rbRecoveryScreen("元の空状態に戻しました。",["rbReload"])})};
   el("rbEmergency").onclick=async()=>rbDownload(await backup.emergency(),"jissen-recovery-emergency.json","application/json");el("rbReload").onclick=()=>location.reload();
   const observer=new MutationObserver(()=>{rbPlace();rbSchedule()});for(const id of ["scSetup","scMain","scNote","scStock"])observer.observe(el(id),{attributes:true,attributeFilter:["class"]});
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){rbSchedule();setTimeout(()=>{if(backup.meta().asked?.via==="共有結果待ち"){rbPlace();rbQuestion()}},3000)}});
