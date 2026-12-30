@@ -563,10 +563,11 @@ button.sess.n-select-card[aria-pressed=true]:before{content:"✓";background:var
 /* backup controls: non-blocking, no changes to recording inputs */
 .rb-card{border:1px solid #857047;border-radius:10px;padding:10px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
 .rb-yellow{background:#f6d66b;color:#252010;border-color:#d9b642;font-weight:700}
-.rb-card button,.rb-action{min-height:48px;font-size:16px;line-height:1.2;margin-top:5px}
+.rb-card button,.rb-action,#rbRecovery button{min-height:52px;font-size:16px;line-height:1.2;margin-top:5px}
 .rb-yellow button{background:#302814;color:#ffecad}
 .rb-actions{display:flex;flex-wrap:wrap;gap:6px}
 .rb-actions button{flex:1 1 120px}
+#rbRecovery .rb-actions{gap:10px}   /* 逆の意味のボタンが並ぶので間を広めに取る */
 #rbPanel{max-width:100%;margin-bottom:16px}
 #scMain.hide+#rbMainFoot{display:none}
 body.rb-only>:not(#rbRecovery){display:none!important}
@@ -5201,7 +5202,9 @@ function rbShowControls(ids=[]){["rbShare","rbDownload","rbYes","rbNo","rbRestor
 function rbFileObject(b){return new File([b.content],b.name,{type:"text/plain"})}
 function rbDownload(content,name,type="text/plain"){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 function rbCycle(v){return v==="through"?"スルー":v==="cycle"?"周期":"未設定"}
-function rbError(e){rbMessage("操作を完了できませんでした："+(e?.message||e)+"。元の記録を消さず、必要なら既存の書き出しをご利用ください。");rbShowControls(["rbClose"])}
+// 画面に出す理由。ブラウザが返す英語の文はそのまま出さず、日本語に置き換える（自分で書いた日本語の理由はそのまま）。
+function rbReason(e){const m=String(e?.message||e||"");return e?.name==="QuotaExceededError"?"端末の空き容量が足りません":/[ぁ-んァ-ヶ一-龠]/.test(m)?m:"端末の保存先でエラーが起きました（"+(e?.name||"不明")+"）"}
+function rbError(e){rbMessage("操作を完了できませんでした："+rbReason(e)+"。元の記録を消さず、必要なら既存の書き出しをご利用ください。");rbShowControls(["rbClose"])}
 function rbQuestion(){const a=backup.meta().asked;rbMessage((a?.via==="ダウンロード開始"?"ダウンロードを開始しました。Driveなど、この端末の外へ保存してください。\n":"")+"端末の外に保存できましたか？ 保存した場合だけ「外部に保存した」を押してください。"+(rbPending&&a?.hash===rbPending.hash?"\n"+rbSummary(rbPending)+rbKeyNotes(rbPending):""));rbShowControls(["rbYes","rbNo",...(rbPending&&a?.hash===rbPending.hash&&a.via!=="ダウンロード開始"?["rbDownload"]:[]),"rbClose"])}
 // 共有1回ごとの番号。本人が答えた・作り直した後に遅れて届いた古い共有の結果は、番号が違うので捨てる。
 let rbShareTurn=0;
@@ -5268,16 +5271,17 @@ function rbLeaveRecovery(){
 function rbRestored(r,b){rbRecoveryScreen("記録本体を読み戻しました。"+(r.extrasPending?(r.stopped?rbStopped:"付属データは一部未処理です。")+"再読み込み後、ノートの「書き出し・取り込み」から続けられます。":"付属データの結果\n"+rbResult(r.result))+"\n再読み込み後、ノートから同じファイルを選んで日誌の控えを取り出せます。日誌は空の日誌に戻してください。",["rbReload"])}
 async function rbRecover(){
   const m=backup?.marker();if(!m){rbRecoveryScreen("復元処理の状態を確認できません。再読み込みしてください。",["rbReload"]);return}
+  // 本体を書き終えた後の照合は自動で終わる。もう戻せない段階なので「元に戻す」は出さない。
+  if(m.j.phase==="written"){rbRecoveryScreen("復元した記録を照合しています。終わるまで画面を閉じないでください。",[]);try{const r=await backup.finishWritten();rbRestored(r)}catch(e){rbRecoveryScreen("本体の照合で停止しました："+rbReason(e),["rbEmergency","rbReload"])}return}
   rbRecoveryScreen("復元が途中で止まっています。通常の記録操作は停止しています。同じファイルで続けるか、未変更のときだけ元の空状態に戻せます。",["rbResume","rbRollback","rbEmergency"]);
-  if(m.j.phase==="written"){try{const r=await backup.finishWritten();rbRestored(r)}catch(e){rbRecoveryScreen("本体の照合で停止しました："+e.message,["rbEmergency","rbReload"])}}
-  else if(m.j.phase==="rollback")rbRecoveryScreen("空状態に戻す処理が途中です。もう一度「元に戻す」を押してください。",["rbRollback","rbEmergency"]);
+  if(m.j.phase==="rollback")rbRecoveryScreen("空状態に戻す処理が途中です。もう一度「元に戻す」を押してください。",["rbRollback","rbEmergency"]);
 }
 async function rbRestore(){
   if(rbBusy||!rbFile||!confirm("この端末が空であること、他のタブを閉じたことを確認しましたか？ 丸ごと復元します。"))return;
   rbBusy=true;rbButtons(false);rbSaveMissed=false;
   rbRecoveryScreen("復元しています。終わるまで画面を閉じないでください。",[]);
   try{const r=await backup.prepareRestore(rbFile,rbFile.seen);rbRestored(r,rbFile)}
-  catch(e){if(backup.marker()){rbRecoveryScreen("復元中のため停止しました："+e.message,["rbResume","rbRollback","rbEmergency"])}else if(backup.meta().restoredBoot!==undefined){rbRecoveryScreen("本体確認後に付属データで停止しました："+e.message,["rbReload","rbEmergency"])}else{rbLeaveRecovery();rbError(e)}}
+  catch(e){if(backup.marker()){rbRecoveryScreen("復元中のため停止しました："+rbReason(e),backup.marker().j.phase==="written"?["rbResume","rbEmergency"]:["rbResume","rbRollback","rbEmergency"])}else if(backup.meta().restoredBoot!==undefined){rbRecoveryScreen("本体確認後に付属データで停止しました："+rbReason(e),["rbReload","rbEmergency"])}else{rbLeaveRecovery();rbError(e)}}
   finally{rbBusy=false;rbButtons(true)}
 }
 async function rbGate(o={}){
@@ -5316,8 +5320,8 @@ function rbInit(){
   el("rbDiary").onclick=()=>{if(rbFile?.payload.nisshi)rbDownload(JSON.stringify(rbFile.payload.nisshi,null,2),"nisshi-backup.json","application/json")};
   el("rbMy").onclick=()=>{if(rbFile?.payload.myhorepo)rbDownload(JSON.stringify(rbFile.payload.myhorepo,null,2),"myhorepo-backup.json","application/json")};
   el("rbResume").onclick=()=>el("rbRecoveryInput").click();
-  el("rbRecoveryInput").onchange=async e=>{if(rbBusy||!e.target.files[0])return;rbBusy=true;try{const b=await backup.verify(e.target.files[0]);rbRestored(await backup.resume(b),b)}catch(err){el("rbRecoveryMessage").textContent="復元停止："+err.message}finally{rbBusy=false;e.target.value=""}};
-  el("rbRollback").onclick=async()=>{if(rbBusy||!confirm("復元中に変更がない場合だけ、元の空状態に戻します。"))return;rbBusy=true;try{await backup.rollback();rbRecoveryScreen("元の空状態に戻しました。",["rbReload"])}catch(e){el("rbRecoveryMessage").textContent="停止："+e.message}finally{rbBusy=false}};
+  el("rbRecoveryInput").onchange=async e=>{if(rbBusy||!e.target.files[0])return;rbBusy=true;try{const b=await backup.verify(e.target.files[0]);rbRestored(await backup.resume(b),b)}catch(err){el("rbRecoveryMessage").textContent="復元停止："+rbReason(err)}finally{rbBusy=false;e.target.value=""}};
+  el("rbRollback").onclick=async()=>{if(rbBusy||!confirm("復元中に変更がない場合だけ、元の空状態に戻します。"))return;rbBusy=true;try{await backup.rollback();rbRecoveryScreen("元の空状態に戻しました。",["rbReload"])}catch(e){el("rbRecoveryMessage").textContent="停止："+rbReason(e)}finally{rbBusy=false}};
   el("rbEmergency").onclick=async()=>rbDownload(await backup.emergency(),"jissen-recovery-emergency.json","application/json");el("rbReload").onclick=()=>location.reload();
   const observer=new MutationObserver(()=>{rbPlace();rbSchedule()});for(const id of ["scSetup","scMain","scNote","scStock"])observer.observe(el(id),{attributes:true,attributeFilter:["class"]});
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){rbSchedule();setTimeout(()=>{if(backup.meta().asked?.via==="共有結果待ち"){rbPlace();rbQuestion()}},3000)}});

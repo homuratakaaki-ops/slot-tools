@@ -1,4 +1,4 @@
-// node --test tests/rec-backup-review.mjs — 独立検収（2026-12-30）で見つかった不具合の再発防止と、作成・復元できない状態の全確認
+// node --test tests/rec-backup-review.mjs — 独立検収（2026-12-30、A〜Dの4回分）で見つかった不具合の再発防止と、作成・復元できない状態の全確認
 import test,{after} from "node:test";
 import assert from "node:assert/strict";
 import * as H from "./rec-backup-harness.mjs";
@@ -196,6 +196,36 @@ test("C 機種IDが予約名（constructor など）でも、未登録の機種�
     await toNote(p);assert.equal(await p.evaluate(id=>__rec.S.sessions.some(s=>s.machineId===id),id),true);assert.ok(await p.locator("#nList").textContent());const b=await make(p);assert.deepEqual(parse(b.content).p.unknownMachines,[id]);
     assert.deepEqual(c.errors,[],id);await c.close();
   }
+});
+
+// 復元の停止・完了画面のボタン（見えているもの）が、押しやすい大きさで横にはみ出さないこと
+const recoveryButtons=p=>p.evaluate(()=>({over:document.documentElement.scrollWidth-innerWidth,all:[...document.querySelectorAll("#rbRecovery button")].filter(b=>b.getClientRects().length).map(b=>{const r=b.getBoundingClientRect();return {id:b.id,h:r.height,f:parseFloat(getComputedStyle(b).fontSize)}})}));
+const bigEnough=(m,ids,label)=>{assert.deepEqual(m.all.map(x=>x.id),ids,label);assert.deepEqual(m.all.filter(x=>x.h<52||x.f<16),[],label);assert.ok(m.over<=0,label)};
+test("D 復元の停止・完了画面のボタンは、320〜530pxで高さ52px以上・文字16px以上",async()=>{
+  const f=await source();
+  for(const width of [320,360,390,412,530]){
+    const {c,p}=await blank({width});await begin(p,f);
+    // 宣言の後、台を書く所で1回だけ失敗させて、停止画面を出す
+    await p.evaluate(()=>{const t=IDBDatabase.prototype.transaction;let n=0;IDBDatabase.prototype.transaction=function(s,m,...a){if(m==="readwrite"&&!n++)throw new DOMException("full","QuotaExceededError");return t.call(this,s,m,...a)}});
+    await confirmIt(p);await says(p,"復元中のため停止しました",R);bigEnough(await recoveryButtons(p),["rbResume","rbRollback","rbEmergency"],"停止 "+width);
+    const q=await c.newPage();await p.close();await open(q);await says(q,"復元が途中で止まっています",R);bigEnough(await recoveryButtons(q),["rbResume","rbRollback","rbEmergency"],"開き直し "+width);
+    await pick(q,"#rbResume",f);await says(q,"記録本体を読み戻しました",R);bigEnough(await recoveryButtons(q),["rbReload"],"完了 "+width);assert.deepEqual(await H.body(q),sorted(parse(f.content).p.rec));assert.deepEqual(c.errors,[]);await c.close();
+  }
+});
+
+test("D 容量不足で止まった理由は日本語で出し、ブラウザの英語の文を出さない",async()=>{
+  const f=await source(),{c,p}=await blank();await begin(p,f);
+  await p.evaluate(()=>{const s=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==="slot-tools-rec"&&v.includes('"restore"'))throw new DOMException("Failed to execute 'setItem' on 'Storage': exceeded the quota.","QuotaExceededError");return s.call(this,k,v)}});
+  await confirmIt(p);await says(p,"端末の空き容量が足りません");assert.doesNotMatch(await msg(p),/Failed|quota/i);await c.close();
+});
+
+test("D 本体を書き終えた後に止まった時は「元に戻す」を出さず、開き直すと自動で照合が終わる",async()=>{
+  const f=await source(),{c,p}=await blank();await begin(p,f);
+  // 完成形の本体（written）を書いた直後に、以後の書き込みを止める
+  await p.evaluate(()=>{const s=Storage.prototype.setItem;let dead=false;Storage.prototype.setItem=function(k,v){if(dead)throw Error("killed");s.call(this,k,v);if(k==="slot-tools-rec"&&v.includes('"phase":"written"')){dead=true;throw Error("killed")}}});
+  await confirmIt(p);await says(p,"復元中のため停止しました",R);assert.deepEqual((await recoveryButtons(p)).all.map(x=>x.id),["rbResume","rbEmergency"]);await p.close();
+  const q=await c.newPage();await q.addInitScript(slowHash);await q.addInitScript(()=>{window.__hold=true});await open(q);await says(q,"復元した記録を照合しています",R);await q.waitForFunction(()=>window.__held.length>0);
+  assert.deepEqual((await recoveryButtons(q)).all,[]);await q.evaluate(()=>__free());await says(q,"記録本体を読み戻しました",R);assert.deepEqual((await recoveryButtons(q)).all.map(x=>x.id),["rbReload"]);assert.deepEqual(await H.body(q),sorted(parse(f.content).p.rec));await c.close();
 });
 
 test("安全に保存できない状態では、作成も復元も始めず、保存済みの内容を変えない",async()=>{
