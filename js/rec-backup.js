@@ -18,7 +18,7 @@ const shaOK=s=>typeof s==="string"&&/^[0-9a-f]{64}$/.test(s);
 const now=()=>new Date().toISOString();
 const day=t=>{const n=Date.parse(t);return Number.isFinite(n)?new Date(n+32400000).toISOString().slice(0,10):null};
 const localTime=t=>new Date(Date.parse(t)+32400000).toISOString().slice(0,19)+"+09:00";
-const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const EPOCH="1970-01-01T00:00:00.000Z";
 function safeJSON(v){
   if(v===null||typeof v==="string"||typeof v==="boolean")return true;
   if(typeof v==="number")return Number.isFinite(v);
@@ -48,6 +48,11 @@ const counts=p=>({ended:p.rec.sessions.length,running:p.rec.cur?1:0,events:[...p
 const empty=s=>!!s&&Array.isArray(s.sessions)&&!s.sessions.length&&!s.cur&&["entries","stores"].every(k=>!s[k]?.length)&&!s.ledger?.events?.length&&!s.ledger?.quarantine?.length;
 const dateRevision=r=>typeof r==="string"?day(r.slice(0,24)):null;
 function unknown(rec,known){return [...new Set([...rec.sessions,...(rec.cur?[rec.cur]:[])].flatMap(s=>s.machineId&&!known(s.machineId)?[s.machineId]:[]))].sort()}
+const diaryRows=n=>object(n)&&safeJSON(n)&&Object.entries(diaryStores).every(([k,id])=>unique(n[k],id));
+const diaryOK=n=>diaryRows(n)&&n.format==="slot-tools-nisshi"&&n.ver===2&&n.version===2;
+// 他ツールの控えの取得状況。未知キーは数だけ（名前も中身もファイルに入れない）。
+const toolsInfoOK=p=>{const t=p.toolsInfo;return object(t)&&Object.keys(t).sort().join()==="failedKeys,included,unknownCount"&&t.included===Object.keys(p.tools).length&&Array.isArray(t.failedKeys)&&new Set(t.failedKeys).size===t.failedKeys.length&&t.failedKeys.every(k=>allowed(k)&&!Object.hasOwn(p.tools,k))&&Number.isSafeInteger(t.unknownCount)&&t.unknownCount>=0&&!(t.failedKeys.length&&["ok","absent"].includes(p.sources.tools))};
+const missing=sources=>scopes.filter(k=>!["ok","absent"].includes(sources[k]));
 // 起動時に受け付ける状態なので止めない。件数だけ知らせ、加工しない。
 function notes(p){
   const dup=a=>{const x=(a||[]).map(r=>r?.id);return x.length-new Set(x).size}, r=p.rec, out=[];
@@ -64,8 +69,9 @@ function validatePayload(p,opts){
   if(p.sources.rec!=="ok")fail("記録本体がありません");
   if(![null,"cycle","through"].includes(p.cycleLabel)||p.sources.cycle==="ok"&&p.cycleLabel===null||p.sources.cycle!=="ok"&&p.cycleLabel!==null)fail("周期ラベルが不正です");
   if(!object(p.tools)||Object.entries(p.tools).some(([k,v])=>!allowed(k)||typeof v!=="string")||p.sources.tools!=="ok"&&Object.keys(p.tools).length)fail("対象外の保存キーが含まれています");
+  if(!toolsInfoOK(p))fail("他ツールの取得状況が不正です");
   if(p.sources.nisshi==="ok"){
-    if(!object(p.nisshi)||p.nisshi.format!=="slot-tools-nisshi"||p.nisshi.ver!==2||p.nisshi.version!==2||!Object.entries(diaryStores).every(([k,id])=>unique(p.nisshi[k],id)))fail("稼働日誌の形式が不正です");
+    if(!diaryOK(p.nisshi))fail("稼働日誌の形式が不正です");
   }else if(p.nisshi!==null)fail("稼働日誌の取得状況が不正です");
   if(p.sources.myhorepo==="ok"?!Array.isArray(p.myhorepo):p.myhorepo!==null)fail("myhorepoの形式が不正です");
   return p;
@@ -73,7 +79,7 @@ function validatePayload(p,opts){
 async function pack(p,opts,at=now()){
   validatePayload(p,opts);
   const body=JSON.stringify(p), b=bytes(body), digest=await sha(b);
-  const h={format:FORMAT,ver:VERSION,createdAt:at,createdAtJst:localTime(at),ui:UI,payloadBytes:b.length,payloadSha256:digest,counts:counts(p),sources:p.sources,unknownMachines:p.unknownMachines};
+  const h={format:FORMAT,ver:VERSION,createdAt:at,createdAtJst:localTime(at),ui:UI,payloadBytes:b.length,payloadSha256:digest,counts:counts(p),sources:p.sources,toolsInfo:p.toolsInfo,unknownMachines:p.unknownMachines};
   const content=JSON.stringify(h)+"\n"+body;
   if(bytes(content).length>MAX_BYTES)fail("ファイルが100MBを超えています");
   return {header:h,payload:p,content,hash:await sha(content),name:"jissen-full-"+h.createdAtJst.slice(0,10).replace(/-/g,"")+"-"+h.createdAtJst.slice(11,19).replace(/:/g,"")+"-"+h.counts.ended+"dai.txt"};
@@ -89,7 +95,7 @@ async function unpack(file,opts){
   let h,p;try{h=JSON.parse(l[0]);p=JSON.parse(l[1])}catch(e){fail("ファイルを読み取れません")}
   if(!safeJSON(h)||h.format!==FORMAT||h.ver!==VERSION||!shaOK(h.payloadSha256)||!Number.isFinite(Date.parse(h.createdAt))||h.createdAtJst!==localTime(h.createdAt)||h.payloadBytes!==bytes(l[1]).length||await sha(l[1])!==h.payloadSha256)fail("ファイルが破損しているか、対応していない版です");
   validatePayload(p,opts);
-  if(!same(h.counts,counts(p))||!same(h.sources,p.sources)||!same(h.unknownMachines,p.unknownMachines))fail("件数または取得状況が一致しません");
+  if(!same(h.counts,counts(p))||!same(h.sources,p.sources)||!same(h.toolsInfo,p.toolsInfo)||!same(h.unknownMachines,p.unknownMachines))fail("件数または取得状況が一致しません");
   return {header:h,payload:p,content,hash:await sha(buffer),name:file.name};
 }
 function create(opts){
@@ -99,7 +105,28 @@ function create(opts){
   const testToolNames=["slot-tools-rec-kit","nerai_record_v1","juggler-mylog:v1"];
   const toolKey=k=>test?key+":tool:"+k:k;
   let running=false, cache=null;
-  const readMeta=()=>{try{const m=JSON.parse(storage.getItem(metaKey)||"null");return m?.schema===1&&object(m.dirty)?m:{schema:1,dirty:{}}}catch(e){return {schema:1,dirty:{}}}};
+  // 管理情報は壊れていることがある。形を確かめられた項目だけ使い、残りは「未確認」として扱う（記録本体には触れない）。
+  const isTime=t=>typeof t==="string"&&Number.isFinite(Date.parse(t));
+  const isFileInfo=x=>object(x)&&shaOK(x.hash)&&isTime(x.createdAt)&&object(x.values)&&object(x.sources);
+  function cleanMeta(m){
+    const out={schema:1,dirty:{}};
+    if(!object(m)||m.schema!==1)return out;
+    if(object(m.dirty))for(const k of scopes)if(m.dirty[k]!==undefined)out.dirty[k]=isTime(m.dirty[k])?m.dirty[k]:EPOCH;
+    if(isFileInfo(m.asked)&&typeof m.asked.via==="string"){
+      const after={};if(object(m.asked.after))for(const k of scopes)if(m.asked.after[k]!==undefined)after[k]=isTime(m.asked.after[k])?m.asked.after[k]:EPOCH;
+      out.asked={...m.asked,after};
+    }
+    for(const k of ["handed","confirmed","confirmedPart"])if(isFileInfo(m[k])&&isTime(m[k].at))out[k]=m[k];
+    if(out.confirmed&&missing(out.confirmed.sources).length)delete out.confirmed;
+    if(typeof m.snoozedDay==="string")out.snoozedDay=m.snoozedDay;
+    if(object(m.nisshiSeen))out.nisshiSeen=m.nisshiSeen;
+    for(const k of ["persist","persistAsked"])if(typeof m[k]==="boolean")out[k]=m[k];
+    if(Number.isSafeInteger(m.restoredBoot))out.restoredBoot=m.restoredBoot;
+    if(object(m.restored)&&shaOK(m.restored.hash))out.restored=m.restored;
+    if(object(m.extras)&&shaOK(m.extras.hash)&&typeof m.extras.remaining==="boolean"&&(m.extras.cycleBefore===null||typeof m.extras.cycleBefore==="string"))out.extras={...m.extras,result:object(m.extras.result)?m.extras.result:{}};
+    return out;
+  }
+  const readMeta=()=>{try{return cleanMeta(JSON.parse(storage.getItem(metaKey)||"null"))}catch(e){return cleanMeta(null)}};
   const editMeta=fn=>{try{const m=readMeta();fn(m);storage.setItem(metaKey,JSON.stringify(m));return true}catch(e){return false}};
   function mark(scope,at=now()){
     cache=null;
@@ -147,8 +174,9 @@ function create(opts){
     if(failedKeys.length)toolStatus="failed";else if(toolStatus!=="failed"&&Object.keys(tools).length)toolStatus="ok";
     return {rec,cycle,cycleStatus,tools,toolStatus,unknownKeys,failedKeys};
   }
-  async function optional(name,names){
-    try{const v=await readStores(name,names,true);return {status:v===null?"absent":safeJSON(v)?"ok":"failed",v:v!==null&&safeJSON(v)?v:null}}
+  // 付属データの形がおかしい時は、その範囲だけ「読めなかった」にする。記録本体の保存は止めない。
+  async function optional(name,names,valid=safeJSON){
+    try{const v=await readStores(name,names,true),ok=v!==null&&valid(v);return {status:v===null?"absent":ok?"ok":"failed",v:ok?v:null}}
     catch(e){return {status:"failed",v:null}}
   }
   async function takeSnapshot(){
@@ -156,13 +184,14 @@ function create(opts){
       await opts.gate();
       const l=localRead(), main=await mainRead(l.rec);
       if(main.d.restore||main.d.outbox.put.length||main.d.outbox.del.length||!same(recordCompare(main.rec),recordCompare(opts.memory())))fail("保存中の変更があります。少し待ってからもう一度お試しください");
-      const [di,my]=await Promise.all([optional(diaryDB,Object.keys(diaryStores)),optional(myDB,["units"])]);
-      const l2=localRead(), gen2=(await readStores(dbName,["meta"])).meta.find(x=>x.key==="gen")?.gen||0, di2=await optional(diaryDB,["meta"]), my2=await optional(myDB,["units"]);
+      const [di,my]=await Promise.all([optional(diaryDB,Object.keys(diaryStores),diaryRows),optional(myDB,["units"])]);
+      const l2=localRead(), gen2=(await readStores(dbName,["meta"])).meta.find(x=>x.key==="gen")?.gen||0, di2=di.status==="failed"?di:await optional(diaryDB,["meta"]), my2=await optional(myDB,["units"]);
       const changes={rec:l.rec!==l2.rec||main.gen!==gen2,cycle:l.cycleStatus!==l2.cycleStatus||l.cycle!==l2.cycle,tools:l.toolStatus!==l2.toolStatus||!same(l.tools,l2.tools),nisshi:di.status!==di2.status||di.status==="ok"&&revision(di.v)!==revision(di2.v),myhorepo:my.status!==my2.status||!same(my.v,my2.v)};
       if(Object.values(changes).some(Boolean)&&n===0)continue;
       if(changes.rec)fail("別の画面で変更されました。もう一度お試しください");
       const sources={rec:"ok",cycle:changes.cycle?"changed":l.cycleStatus,nisshi:changes.nisshi?"changed":di.status,tools:changes.tools?"changed":l.toolStatus,myhorepo:changes.myhorepo?"changed":my.status};
       const at=now(), p={rec:main.rec,cycleLabel:sources.cycle==="ok"?l.cycle:null,nisshi:sources.nisshi==="ok"?{format:"slot-tools-nisshi",version:2,ver:2,exportedAt:at,...di.v}:null,tools:sources.tools==="ok"?l.tools:{},myhorepo:sources.myhorepo==="ok"?my.v.units:null,sources,unknownMachines:unknown(main.rec,opts.knownMachine)};
+      p.toolsInfo={included:Object.keys(p.tools).length,failedKeys:l.failedKeys,unknownCount:l.unknownKeys.length};
       const b=await pack(p,opts,at);b.values=await values(p);b.gen=main.d.gen;b.unknownKeys=l.unknownKeys;b.failedKeys=l.failedKeys;return b;
     }
   }
@@ -180,7 +209,7 @@ function create(opts){
   }
   function setHanded(a,via){return editMeta(m=>{
     const previous=m.handed||{values:{},sources:{}};
-    if(previous.createdAt&&previous.createdAt>a.createdAt)return;
+    if(previous.createdAt&&previous.createdAt>a.createdAt){if(m.asked?.hash===a.hash)delete m.asked;return}
     const old=m.asked?.hash===a.hash?m.asked:null;
     const after={...a.after,...old?.after};
     m.handed={...a,at:now(),via,values:{...previous.values},sources:{...previous.sources}};
@@ -195,13 +224,17 @@ function create(opts){
   async function verify(file){
     const b=await unpack(file,opts);b.values=await values(b.payload);return b;
   }
+  // 確認は「ファイルに入っている範囲」についてだけ言える。入っていない範囲がある時は全体の確認にしない。
   async function confirmFile(b,external=false){
-    const current=await status(), m=readMeta(), currentSame=scopes.filter(k=>["ok","absent"].includes(b.payload.sources[k])).every(k=>current.values[k]===b.values[k]&&current.sources[k]===b.payload.sources[k]),
-      matched=m.handed?.hash===b.hash;
-    if(external&&(m.asked?.hash===b.hash||currentSame||matched))setHanded(m.asked?.hash===b.hash?m.asked:descriptor(b),"外部ファイルを本人選択");
-    const recent=matched||currentSame;
-    if(recent)editMeta(x=>{if(!x.confirmed?.createdAt||x.confirmed.createdAt<=b.header.createdAt)x.confirmed={...descriptor(b),at:now(),external:!!external||matched&&x.confirmed?.hash===b.hash&&x.confirmed.external===true}});
-    return {currentSame,matched,recent};
+    const current=await status(), before=readMeta(), lacks=missing(b.payload.sources),
+      currentSame=scopes.filter(k=>!lacks.includes(k)).every(k=>current.values[k]===b.values[k]&&current.sources[k]===b.payload.sources[k]),
+      waiting=before.asked?.hash===b.hash;
+    if(external&&(waiting||currentSame||before.handed?.hash===b.hash))setHanded(waiting?before.asked:descriptor(b),"外部ファイルを本人選択");
+    // 渡した記録を更新した後の状態で判定する（作った後に記録が増えていても、このファイルを渡したことは変わらない）
+    const matched=readMeta().handed?.hash===b.hash, recent=matched||currentSame, slot=lacks.length?"confirmedPart":"confirmed";
+    let saved=true;
+    if(recent)saved=editMeta(x=>{const old=x[slot];if(!old||old.createdAt<=b.header.createdAt)x[slot]={...descriptor(b),at:now(),external:!!external||old?.hash===b.hash&&old.external===true}});
+    return {currentSame,matched,waiting:waiting&&!external,recent,missing:lacks,saved};
   }
   async function status(){
     const m=readMeta(), at=now(), today=day(at);let rec=opts.memory(), recValue, cycle=null, localTools={},cycleStatus="failed",toolStatus="failed";
@@ -211,7 +244,7 @@ function create(opts){
       if(cache?.signature===signature)recValue=cache.value;
       else{recValue=await sha(canonical(normalCompare(rec)));cache={signature,value:recValue}}
     }catch(e){recValue=null}
-    const d=await optional(diaryDB,Object.keys(diaryStores));
+    const d=await optional(diaryDB,Object.keys(diaryStores),diaryRows);
     const rd=revision(d.v), vals={rec:recValue,cycle,nisshi:rd,tools:await sha(canonical(localTools)),myhorepo:null};
     const my=await optional(myDB,["units"]);if(my.status==="ok")vals.myhorepo=await sha(canonical(my.v.units));
     const sources={rec:recValue===null?"failed":"ok",cycle:cycleStatus,nisshi:d.status,tools:toolStatus,myhorepo:my.status};
@@ -222,11 +255,11 @@ function create(opts){
       if(!changed[k]){delete dirty[k];continue}
       if(!dirty[k]){
         if(!hd)dirty[k]=at;
-        else if(k==="nisshi"&&sources.nisshi==="ok"&&!rd){dirty[k]="1970-01-01T00:00:00.000Z"}
+        else if(k==="nisshi"&&sources.nisshi==="ok"&&!rd){dirty[k]=EPOCH}
         else if(k==="nisshi"&&rd){
           const old=hd?.createdAt||"0000", ts=[...d.v.plays,...d.v.days,...d.v.imports].map(x=>x.updatedAt||x.at).filter(x=>typeof x==="string"&&x>old&&day(x)<today).sort()[0];
-          const dt=dateRevision(rd);dirty[k]=ts|| (dt&&dt<today?rd.slice(0,24):dt?at:"1970-01-01T00:00:00.000Z");
-        }else dirty[k]="1970-01-01T00:00:00.000Z";
+          const dt=dateRevision(rd);dirty[k]=ts|| (dt&&dt<today?rd.slice(0,24):dt?at:EPOCH);
+        }else dirty[k]=EPOCH;
       }
       if(!day(dirty[k])||day(dirty[k])<today)remind.push(k);
     }
@@ -281,18 +314,24 @@ function create(opts){
       try{return await fn()}finally{running=false}
     });
   }
-  async function prepareRestore(b){
+  // 確認画面に出した時点の端末の状態。本人が見て決めたのはこの内容なので、復元はこれと照合する。
+  function preview(){return {raw:raw(),cycle:storage.getItem(cycleKey)}}
+  async function prepareRestore(b,seen){
     // Caller must have obtained an affirmative confirmation and closed other tabs.
+    if(!object(seen)||typeof seen.raw!=="string"||!(seen.cycle===null||typeof seen.cycle==="string"))fail("復元の確認画面をもう一度開いてください");
     return locked(async()=>{
       await opts.gate({restore:true});
-      const original=raw(), v=await mainRead(original);
+      const original=raw();
+      if(original!==seen.raw)fail("確認画面を出した後に、端末の設定や記録が変わりました。もう一度ファイルを選んで確認してください");
+      const v=await mainRead(original);
       if(v.d.restore||v.d.outbox.put.length||v.d.outbox.del.length||!empty(v.rec))fail("この端末には記録があるため、戻せません");
       const gen=Math.max(v.d.gen||0,v.gen)+1000;
       if(!Number.isSafeInteger(gen))fail("保存世代が不正です");
       const j={phase:"claimed",hash:b.hash,old:original,oldGen:v.gen,gen,at:now(),rows:await hashes(b.payload.rec.sessions)};
       j.completedHash=await sha(canonical(completedBody(b,j)));
-      j.cycleBefore=storage.getItem(cycleKey);
+      j.cycleBefore=seen.cycle;
       const claim=JSON.stringify({...v.d,gen,restore:j});
+      if(opts.missedSave?.())fail("復元の準備中に記録の変更がありました。復元していません");
       replaceRaw(original,claim);
       return continueRestore(b,marker());
     });
@@ -317,7 +356,7 @@ function create(opts){
     const j=st.j;
     // Persist a separate resume pointer BEFORE removing journal. No existing
     // extra keys are changed yet. If journal state is uncertain, don't clear it.
-    const saved=editMeta(x=>{x.extras={hash:j.hash,cycleBefore:j.cycleBefore,remaining:true};x.restoredBoot=j.gen;if(b){x.restored={hash:b.hash,createdAt:b.header.createdAt}}});
+    const saved=editMeta(x=>{x.extras={hash:j.hash,cycleBefore:j.cycleBefore??null,remaining:true,result:{}};x.restoredBoot=j.gen;if(b){x.restored={hash:b.hash,createdAt:b.header.createdAt}}});
     if(!saved)fail("復元後の確認情報を保存できません。容量を確認してください");
     replaceRaw(m.r,JSON.stringify(bare(m.d)));
     if(b){try{return await extras(b,j.cycleBefore)}catch(e){return {core:true,extrasPending:true,error:e.message}}}
@@ -338,15 +377,20 @@ function create(opts){
   async function extras(b,cycleBefore=readMeta().extras?.cycleBefore){
     const pending=readMeta().extras;
     if(pending?.hash!==b.hash)fail("本体を戻した時と同じファイルを選んでください");
-    const result={};
-    if(b.payload.sources.cycle==="ok"){
+    // 一度片付いた項目は、やり直しの時に触らない（復元後に本人が変えた値を上書きしない）
+    const settled=x=>typeof x==="string"&&!["未確認","未復元"].includes(x);
+    const result={}, done=pending.result||{}, note=()=>editMeta(m=>{if(m.extras?.hash===b.hash)m.extras.result={...done,...result}});
+    if(b.payload.sources.cycle==="ok"&&settled(done.cycle))result.cycle=done.cycle;
+    else if(b.payload.sources.cycle==="ok"){
       const val=b.payload.cycleLabel, current=storage.getItem(cycleKey);
       if(current===val)result.cycle="一致";
       else if(current!==cycleBefore)result.cycle="変更あり・端末を保持";
       else try{storage.setItem(cycleKey,val);result.cycle=storage.getItem(cycleKey)===val?"復元":"未確認"}catch(e){result.cycle="未復元"}
+      note();
     }
     for(const [k,v] of Object.entries(b.payload.tools)){
       if(!allowed(k))fail("対象外キー");
+      if(settled(Object.hasOwn(done,k)?done[k]:null)){result[k]=done[k];continue}
       const dest=toolKey(k);try{
         const before=storage.getItem(dest);
         if(before===v)result[k]="一致";
@@ -362,7 +406,7 @@ function create(opts){
     const l=raw(), rows=await readStores(dbName,["sessions","meta"]).catch(()=>null);
     return JSON.stringify({localStorage:l,db:rows},null,2);
   }
-  return {snapshot,verify,status,mark,ask,handed,answer,cancel,confirmFile,snooze,meta:readMeta,isRestoring,marker,prepareRestore,resume,finishWritten,rollback,extras,emergency,empty,requestPersist:()=>!readMeta().persistAsked&&editMeta(m=>{m.persistAsked=true}),notePersist:v=>editMeta(m=>{m.persist=v}),consumeRestoredBoot:()=>{const m=readMeta();if(m.restoredBoot===undefined)return false;editMeta(x=>{delete x.restoredBoot});return true},abandonExtras:()=>editMeta(m=>{if(m.extras)m.extras.remaining=false})};
+  return {snapshot,preview,verify,status,mark,ask,handed,answer,cancel,confirmFile,snooze,meta:readMeta,isRestoring,marker,prepareRestore,resume,finishWritten,rollback,extras,emergency,empty,requestPersist:()=>!readMeta().persistAsked&&editMeta(m=>{m.persistAsked=true}),notePersist:v=>editMeta(m=>{m.persist=v}),consumeRestoredBoot:()=>{const m=readMeta();if(m.restoredBoot===undefined)return false;editMeta(x=>{delete x.restoredBoot});return true},abandonExtras:()=>editMeta(m=>{if(m.extras)m.extras.remaining=false})};
 }
-root.RecBackup={create,notes,allowed,excluded,pack,unpack,counts,normalCompare,canonical,sha,day,dateRevision,empty,validatePayload,UI,VERSION};
+root.RecBackup={create,notes,allowed,excluded,pack,unpack,counts,normalCompare,canonical,sha,day,dateRevision,empty,missing,validatePayload,UI,VERSION};
 })(globalThis);

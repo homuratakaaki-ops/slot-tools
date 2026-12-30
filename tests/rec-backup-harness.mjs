@@ -41,6 +41,8 @@ export async function context({share="none",width=390,height=844,time=null,tz="A
 }
 export const wait=ms=>new Promise(r=>setTimeout(r,ms));
 export async function open(p,url=REC){await p.goto(origin+url);await p.waitForFunction(()=>!document.body.inert&&!!document.querySelector("#scSetup:not(.hide),#scMain:not(.hide),#scNote:not(.hide),#rbRecovery:not([hidden]),#missingDefinition"))}
+// 再読み込みは、新しいページの起動が終わるまで待つ（古い画面や起動途中の画面を「準備できた」と見誤らない）
+export async function reloadBy(p,act){await p.evaluate(()=>{window.__before=true});await act();await p.waitForFunction(()=>!window.__before&&!!document.body&&!document.body.inert&&!!document.querySelector("#scSetup:not(.hide),#scMain:not(.hide),#scNote:not(.hide)"))}
 export const settled=(p,key=KEY)=>p.waitForFunction(k=>{const d=JSON.parse(localStorage.getItem(k)||"null");return d?.version===3&&!d.outbox.put.length&&!d.outbox.del.length},key);
 export const disk=(p,key=KEY)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
 export const meta=(p,key=KEY)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k+":backup")||"null"),key);

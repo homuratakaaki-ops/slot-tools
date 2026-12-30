@@ -5,7 +5,7 @@ const B=globalThis.RecBackup;
 const validSessionShape=x=>x&&typeof x.id==="string"&&typeof x.machine==="string"&&Array.isArray(x.events)&&Number.isFinite(Date.parse(x.startAt))&&x.events.every(e=>Number.isFinite(Date.parse(e.at)));
 const opts={validState:x=>x&&Array.isArray(x.sessions)&&(!x.cur||typeof x.cur==="object"),validSessionShape,knownMachine:x=>x==="generic"};
 const at="2026-12-30T14:59:59.000Z";
-function make(n=3,chars=2){return {rec:{sessions:Array.from({length:n},(_,i)=>({id:"f"+i,machine:"架空機種",machineId:"generic",startAt:at,endAt:at,events:[{at,text:"a".repeat(chars)}]})),cur:{id:"cur",machine:"架空",machineId:"generic",startAt:at,events:[{at,text:"途中"}],_steps:[{g:1}]},entries:[],stores:[],ledger:{ver:1,events:[{type:"test",status:"cancelled"}],quarantine:[{unknown:3}]},settings:{lend:46,tagList:["a","b"],unknown:{x:"keep"}}},cycleLabel:"through",nisshi:null,tools:{"slot-tools-rec-kit":"試験"},myhorepo:null,sources:{rec:"ok",cycle:"ok",nisshi:"absent",tools:"ok",myhorepo:"absent"},unknownMachines:[]}}
+function make(n=3,chars=2){return {rec:{sessions:Array.from({length:n},(_,i)=>({id:"f"+i,machine:"架空機種",machineId:"generic",startAt:at,endAt:at,events:[{at,text:"a".repeat(chars)}]})),cur:{id:"cur",machine:"架空",machineId:"generic",startAt:at,events:[{at,text:"途中"}],_steps:[{g:1}]},entries:[],stores:[],ledger:{ver:1,events:[{type:"test",status:"cancelled"}],quarantine:[{unknown:3}]},settings:{lend:46,tagList:["a","b"],unknown:{x:"keep"}}},cycleLabel:"through",nisshi:null,tools:{"slot-tools-rec-kit":"試験"},myhorepo:null,sources:{rec:"ok",cycle:"ok",nisshi:"absent",tools:"ok",myhorepo:"absent"},toolsInfo:{included:1,failedKeys:[],unknownCount:0},unknownMachines:[]}}
 const file=(text,name="test.txt")=>new File([text],name,{type:"text/plain"});
 async function tamper(b,change){const [h,p]=b.content.split("\n").map(JSON.parse);change(h,p);const s=JSON.stringify(p);h.payloadBytes=new TextEncoder().encode(s).length;h.payloadSha256=await B.sha(s);return file(JSON.stringify(h)+"\n"+s)}
 test("pack, verify, UTF-8 bytes, count and exact original body",async()=>{
@@ -18,7 +18,8 @@ test("reject recomputed invalid files, not merely hash mismatch",async()=>{
    (_,p)=>{p.tools["slot-tools-rec-kit"]=42},(_,p)=>{p.rec.sessions.push(p.rec.sessions[0])},
    (_,p)=>{p.rec.cur.id=p.rec.sessions[0].id},(_,p)=>{p.rec.settings=JSON.parse('{"__proto__":{}}')},
    (_,p)=>{p.rec.cur.events=null},(_,p)=>{delete p.sources.nisshi},(_,p)=>{p.cycleLabel="bad"},
-   (_,p)=>{p.rec.sessions[0].machineId="missing"},(h)=>{h.ver=999},(h)=>{h.counts.ended=9},(h,p)=>{p.sources.rec="failed"}
+   (_,p)=>{p.rec.sessions[0].machineId="missing"},(h)=>{h.ver=999},(h)=>{h.counts.ended=9},(h,p)=>{p.sources.rec="failed"},
+   (_,p)=>{delete p.toolsInfo},(_,p)=>{p.toolsInfo.included=2},(_,p)=>{p.toolsInfo.unknownCount=-1},(_,p)=>{p.toolsInfo.failedKeys=["secret-token"]},(_,p)=>{p.toolsInfo.unknownKeys=["x"]},(h)=>{h.toolsInfo.unknownCount=5}
  ])await assert.rejects(B.unpack(await tamper(b,change),opts));
  for(const bad of [b.content+"\n",b.content.slice(0,-1),"\uFEFF"+b.content,b.content.replace("架空","改変")])await assert.rejects(B.unpack(file(bad),opts));
 });

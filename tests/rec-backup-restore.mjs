@@ -33,7 +33,7 @@ test("空の端末へ：直後も再読み込み後も全項目一致。稼働�
   const {c,p}=await target();await begin(p);assert.match(await H.msg(p),/周期ラベル 未設定 → スルー/);await go(p);await says(p,"記録本体を読み戻しました",R);await same(p);await keepOK(p);
   assert.match(await p.locator(R).textContent(),/端末を保持 1件（nerai_record_v1）/);
   const ls=(await H.all(p)).ls;for(const [k,v] of Object.entries(H.TOOLS))if(!KEEP[k])assert.equal(ls[k],v,k);assert.equal(ls[KEY+":cycleLabel"],"through");assert.equal(await H.idb(p,"slot-tools-nisshi"),null);assert.equal(await H.idb(p,"juggler-myhorepo"),null);
-  await p.locator("#rbReload").click();await p.waitForFunction(()=>!document.body.inert&&document.querySelector("#scMain:not(.hide)"));await settled(p);
+  await H.reloadBy(p,()=>p.locator("#rbReload").click());await settled(p);
   const {gen,...a}=await H.body(p);assert.deepEqual(a,sorted(want.rec));assert.equal(await p.evaluate(()=>__rec.S.cur.endAt),null);
   const n=await p.evaluate(()=>__rec.S.cur.events.length);await p.evaluate(()=>document.querySelector("#bUndo").click());await H.wait(300);assert.equal(await p.evaluate(()=>__rec.S.cur.events.length),n-1);assert.equal(await p.evaluate(()=>__rec.S.cur.realG),3);
   assert.deepEqual(c.errors,[]);await c.close();
@@ -56,7 +56,7 @@ test("強制終了：すべての書き込みの直前・直後で止めても�
         else{assert.equal((await H.idb(q,KEY)).sessions.length,0,label);assert.equal(d.restore,undefined)}
       }else if(await q.locator("#rbReload").isVisible()&&!(await q.locator("#rbResume").isVisible())){await same(q)}
       else if(way==="resume"){await resume(q);await says(q,"記録本体を読み戻しました",R);await same(q);await keepOK(q)}
-      else{rolled++;await q.locator("#rbRollback").click();await says(q,"元の空状態に戻しました",R);assert.equal((await H.idb(q,KEY)).sessions.length,0,label);const e=await disk(q);assert.equal(e.restore,undefined);assert.equal(e.cur??null,null);await q.locator("#rbReload").click();await q.waitForFunction(()=>!document.body.inert&&document.querySelector("#scSetup:not(.hide)"));await settled(q);
+      else{rolled++;await q.locator("#rbRollback").click();await says(q,"元の空状態に戻しました",R);assert.equal((await H.idb(q,KEY)).sessions.length,0,label);const e=await disk(q);assert.equal(e.restore,undefined);assert.equal(e.cur??null,null);await H.reloadBy(q,()=>q.locator("#rbReload").click());await settled(q);
         await begin(q);await q.locator("#rbRestoreConfirm").click();await says(q,"記録本体を読み戻しました",R);await same(q)}
       assert.deepEqual(c.errors.filter(x=>!/killed/.test(x)),[],label);await c.close();
     }
@@ -160,7 +160,7 @@ test("入っていない範囲は「なし」と表示しない",async()=>{
 });
 
 test("日誌の控え：取り出したファイルは元と一致し、空の日誌に戻すと決めた差だけになる",async()=>{
-  const {c,p}=await target();await begin(p);await go(p);await says(p,"記録本体を読み戻しました",R);await p.locator("#rbReload").click();await p.waitForFunction(()=>!document.body.inert);await settled(p);await p.evaluate(()=>__rec.showNote());
+  const {c,p}=await target();await begin(p);await go(p);await says(p,"記録本体を読み戻しました",R);await H.reloadBy(p,()=>p.locator("#rbReload").click());await settled(p);await p.evaluate(()=>__rec.showNote());
   await pick(p,"#rbVerifyOpen",file);await says(p,"ファイルの形式・件数・ハッシュが一致");const d=p.waitForEvent("download");await p.locator("#rbDiary").click();const text=fs.readFileSync(await (await d).path(),"utf8");assert.deepEqual(JSON.parse(text),want.nisshi);
   const n=await c.newPage();await n.goto(H.origin+"/tools/nisshi/index.html");await H.wait(800);await n.locator("#file-restore").setInputFiles({name:"nisshi.json",mimeType:"application/json",buffer:Buffer.from(text)});await n.locator("#preview[open]").waitFor();await n.waitForFunction(()=>!document.querySelector("#import-confirm").disabled);await n.locator("#import-confirm").click();await n.waitForFunction(()=>!document.querySelector("#preview").open);await H.wait(500);
   const got=await H.idb(n,"slot-tools-nisshi"),w=want.nisshi,by=(a,k="id")=>Object.fromEntries(a.map(x=>[x[k],x])),strip=x=>{const {updatedAt,importedAt,...r}=x;return r};
