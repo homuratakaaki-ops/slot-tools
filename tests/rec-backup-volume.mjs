@@ -120,3 +120,40 @@ test("保存したファイル名と探し方を出し、外部から選び直�
   const f=await make(p);await p.locator("#rbYes").click();await says(p,"保存したファイル名："+f.name,"#rbStatus");await says(p,"「"+f.name.match(/-(\d{6})-/)[1]+"」で検索","#rbStatus");assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await pick(p,"#rbVerifyOpen",f);await says(p,"現在の記録と一致しています");await p.locator("#rbVerifyExternal").click();await says(p,"外部から選び直したファイルを確認しました");await p.waitForFunction(()=>!document.querySelector("#rbStatus").textContent.includes("探し方"));assert.ok((await p.locator("#rbStatus").textContent()).includes(f.name));assert.deepEqual(c.errors,[]);await c.close();
 });
+
+// UI-1231：下部の詳細を開かず、ノートの上から直接照合できる。Clipboardの成功・拒否を実クリックで再現する。
+test("上部確認ボタン・検索番号コピー・再保存・クリップボード拒否（320px）",async()=>{
+  const c=await context({width:320,time:"2026-12-31T04:20:22.000Z"}),p=await c.newPage();
+  try{
+    await seed(p,dataset(["generic"],{cur:false}));await open(p);await settled(p);await toNote(p);
+    const search=p.locator("#rbSearchRow"),field=p.locator("#rbSearchCode"),copy=p.locator("#rbSearchCopy"),verify=p.locator("#rbVerifyOpen");
+    assert.equal(await search.isVisible(),false);assert.equal(await verify.isVisible(),true);
+    assert.ok(await verify.evaluate(e=>e.previousElementSibling?.dataset.rbAction==="make"&&e.parentElement?.parentElement?.id==="scNote"));
+    assert.ok(!await p.locator("#n93export").evaluate(e=>e.open));
+    const f=await make(p);await p.locator("#rbYes").click();await says(p,"保存したファイル名："+f.name,"#rbStatus");
+    const number=f.name.match(/-(\d{6})-/)[1];await p.waitForFunction(n=>document.querySelector("#rbSearchCode").value===n,number);
+    assert.equal(await search.isVisible(),true);
+    assert.ok(await copy.evaluate(e=>e.getBoundingClientRect().height>=44));assert.ok(await verify.evaluate(e=>e.getBoundingClientRect().height>=44));
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const recBefore=await H.body(p),recordMeta=m=>({handed:m.handed,confirmed:m.confirmed,confirmedPart:m.confirmedPart,asked:m.asked,dirty:m.dirty}),metaBefore=recordMeta(await meta(p));
+    await p.evaluate(()=>{window.__copies=[];Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async n=>{window.__copies.push(n)}}})});
+    await copy.click();await says(p,"検索番号をコピーしました","#toast");
+    assert.deepEqual(await p.evaluate(()=>window.__copies),[number]);assert.deepEqual(await H.body(p),recBefore);assert.deepEqual(recordMeta(await meta(p)),metaBefore);
+    // 実ボタンを押してファイル選択。details は開かない。
+    const chooser=p.waitForEvent("filechooser");await verify.click();await (await chooser).setFiles({name:f.name,mimeType:"text/plain",buffer:Buffer.from(f.content)});
+    await says(p,"現在の記録と一致しています");assert.equal(await p.locator("#rbRestoreConfirm").isVisible(),false);
+    await p.locator("#rbVerifyExternal").click();await says(p,"外部から選び直したファイルを確認しました");assert.equal(await field.inputValue(),number);
+    await p.locator("#rbClose").click();
+    // 新しい保存後は、案内とコピー対象が新しい時刻に切り替わる。
+    await c.clock.setSystemTime(new Date("2026-12-31T04:22:07.000Z"));
+    const f2=await make(p);await p.locator("#rbYes").click();await says(p,"保存したファイル名："+f2.name,"#rbStatus");
+    const n2=f2.name.match(/-(\d{6})-/)[1];assert.notEqual(n2,number);
+    await p.waitForFunction(n=>document.querySelector("#rbSearchCode").value===n,n2);await copy.click();await says(p,"検索番号をコピーしました","#toast");
+    assert.deepEqual(await p.evaluate(()=>window.__copies),[number,n2]);
+    await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async()=>{throw new DOMException("denied","NotAllowedError")}}}));
+    await copy.click();await says(p,"コピーできませんでした","#toast");
+    assert.deepEqual(await field.evaluate(e=>[e.selectionStart,e.selectionEnd]),[0,6]);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.deepEqual(c.errors,[]);
+  }finally{await c.close()}
+});
