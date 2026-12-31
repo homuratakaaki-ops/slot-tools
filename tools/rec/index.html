@@ -5303,7 +5303,7 @@ async function rbGate(o={}){
 }
 // 選び直す時に探せるよう、最後に外へ保存したファイル名を出す。まだ確かめていない間は、探し方も添える。
 function rbFileSearch(m){
-  const name=m.handed?.name,t=typeof name==="string"&&name.match(/^jissen-full-\d{8}-(\d{6})-\d+dai\.txt$/);
+  const name=m.handed?.name,t=typeof name==="string"&&name.match(/^jissen-full-\d{8}-(\d{6})-\d+dai(?: ?\(\d+\))?\.txt$/);
   return t?{name,number:t[1]}:null;
 }
 function rbFileHint(m){
