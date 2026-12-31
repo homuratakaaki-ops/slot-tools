@@ -177,7 +177,7 @@ test("保存キーの漏れ：リポジトリ内のキーはすべて、入れ�
 });
 
 test("試験ページ：本番から機械的に作った版と一致し、本番のキーを読みも書きもしない",async()=>{
-  assert.equal(fs.readFileSync(path.join(H.root,"tools/rec/backup-test.html"),"utf8"),build());
+  assert.equal(H.testPage,build());
   const c=await context(),p=await c.newPage();await seed(p,dataset(),{tools:H.TOOLS,cycle:"through",nisshi:diary(),my:[{id:"u"}]});const before=await H.all(p);
   await c.addInitScript(()=>{window.audit=[];const P=Storage.prototype;for(const n of ["getItem","setItem","removeItem","key","clear"]){const f=P[n];P[n]=function(...a){if(this===localStorage)audit.push([n,String(a[0])]);return f.apply(this,a)}}const l=Object.getOwnPropertyDescriptor(P,"length");Object.defineProperty(P,"length",{...l,get(){if(this===localStorage)audit.push(["length",""]);return l.get.call(this)}});for(const n of ["open","databases","deleteDatabase"]){const f=IDBFactory.prototype[n];IDBFactory.prototype[n]=function(...a){audit.push([n,String(a[0])]);return f.apply(this,a)}}});
   await open(p,TESTPAGE);await settled(p,TEST);const log=[];const keep=async()=>log.push(...await p.evaluate(()=>audit.splice(0)));

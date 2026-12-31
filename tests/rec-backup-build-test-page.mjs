@@ -59,6 +59,7 @@ export function build(){
   return s;
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
-  if(process.argv.includes("--write"))fs.writeFileSync(dst,build());
-  else if(fs.readFileSync(dst,"utf8")!==build()){console.error("backup-test.html が本番ページと一致しません。--write で作り直してください");process.exit(1)}
+  const generated=build();
+  if(process.argv.includes("--write"))fs.writeFileSync(dst,generated); // ローカルの手動試験用（本番へは公開しない）
+  else if(fs.existsSync(dst)&&fs.readFileSync(dst,"utf8")!==generated){console.error("backup-test.html が本番ページと一致しません。--write で作り直してください");process.exit(1)}
 }

@@ -5,12 +5,16 @@ import path from "node:path";
 import {createRequire} from "node:module";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
+import {build} from "./rec-backup-build-test-page.mjs";
 export const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const require=createRequire(process.env.PLAYWRIGHT_DIR?path.join(process.env.PLAYWRIGHT_DIR,"x.js"):import.meta.url);
 const {chromium}=require("playwright");
 export const BASE=process.env.REC_BACKUP_BASE||"867d5646caf96eca89e68e55b9fadfc9f1a5169c";
 export const origin="https://rec-backup.test",KEY="slot-tools-rec",TEST=KEY+"-backup-test";
 export const REC="/tools/rec/index.html",OLD="/old/tools/rec/index.html",TESTPAGE="/tools/rec/backup-test.html";
+// 公開用の一時HTMLは本番反映時に削除する。テスト内の隔離オリジンでだけ生成する。
+const testFile=path.join(root,TESTPAGE);
+export const testPage=fs.existsSync(testFile)?fs.readFileSync(testFile,"utf8"):build();
 const cache=new Map();
 function old(p){if(!cache.has(p)){let v=null;try{v=execFileSync("git",["show",BASE+":"+p],{cwd:root,maxBuffer:1e8,stdio:["ignore","pipe","ignore"]})}catch(e){}cache.set(p,v)}return cache.get(p)}
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript",".json":"application/json",".css":"text/css"};
@@ -23,7 +27,7 @@ export async function context({share="none",width=390,height=844,time=null,tz="A
     const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();
     if(u.pathname==="/empty")return r.fulfill({contentType:"text/html",body:"<!doctype html><title>e</title>"});
     const isOld=u.pathname.startsWith("/old/"),rel=decodeURIComponent(isOld?u.pathname.slice(5):u.pathname.slice(1));
-    let body;if(isOld)body=old(rel);else{const f=path.resolve(root,rel);body=f.startsWith(root+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()?fs.readFileSync(f):null}
+    let body;if(isOld)body=old(rel);else if(u.pathname===TESTPAGE)body=testPage;else{const f=path.resolve(root,rel);body=f.startsWith(root+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()?fs.readFileSync(f):null}
     if(!body)return r.fulfill({status:404,body:""});
     if(/tools\/rec\/(index|backup-test)\.html$/.test(rel))body=expose(body.toString("utf8"));
     return r.fulfill({contentType:types[path.extname(rel)]||"application/octet-stream",body});
