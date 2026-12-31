@@ -1118,10 +1118,10 @@ assert.equal(api.EXCHANGE_MAX_BALLS, 40);
   assert.match(calcHtml, /state\.exchangeCustom = initialExchange;/, '?exchange= の値をチップに無ければ自由入力へ入れること');
 }
 
-// 数値欄の操作（タップで空・離れたら戻す）と inputmode
+// 数値欄の操作（タップで全選択・値は消さない）と inputmode
 {
   assert.match(calcHtml, /function bindNumberInput\(id, assign\)/, '数値欄の挙動は1つの関数にまとめること');
-  assert.match(calcHtml, /element\.addEventListener\("focus", \(\) => \{\n\s+previous = element\.value;\n\s+element\.value = "";\n\s+\}\);/, 'タップした瞬間に空にすること');
+  assert.match(calcHtml, /element\.addEventListener\("focus", \(\) => \{\n\s+previous = element\.value;\n\s+\}\);/, 'タップしても値を消さないこと');
   assert.match(calcHtml, /element\.addEventListener\("blur", \(\) => \{\n\s+if \(element\.value !== ""\) return;\n\s+element\.value = previous;\n\s+assign\(numberOrNull\(previous\)\);/, '何も入れずに離れたら元の値へ戻すこと');
   for (const id of ['currentSpin', 'rotationRate', 'payout', 'mochidamaBalls', 'saipureiBalls', 'normalSpeed', 'exchangeCustom']) {
     assert.match(calcHtml, new RegExp(`bindNumberInput\\("${id}"`), `${id} は共通の数値欄挙動を使うこと`);
