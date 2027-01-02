@@ -117,6 +117,8 @@
       panel('グレネードジャッジ｜獲得報酬の内訳',pct(['ボーナス','イエスマム','左の合算'],[
         [14.8,5.1,19.9],[15.2,5.5,20.7],[15.6,5.9,21.5],[19.9,7.8,27.7],[23.4,9.4,32.8],[25,9.8,34.8]
       ])+'<p>分母は報酬を獲得した回数です。報酬なしのジャッジは除きます。</p>');
+    const specialReturn=panel('特殊引き戻しゾーン移行率（ST終了時）',pct(['移行率'],[[2.0],[2.3],[2.7],[3.1],[4.3],[5.1]])+
+      '<p>ST終了時に特殊引き戻しゾーンへ移行する割合です。移行しているとCZ「イエスマム」成功濃厚!?。通常の引き戻しCZ成功もあるため、CZ成功回数だけで移行率は分かりません。</p><p><a href="https://www.kyoraku.co.jp/dev-letter/articles/g3i16hujm8xynrisz6s2" target="_blank" rel="noopener">KYORAKU開発便り Q&amp;A No.14（1/1）</a></p>');
     const signs=panel('玉ちゃんトロフィー',table(['表示','設定示唆'],[
       ['銅','設定2以上濃厚'],['銀','設定3以上濃厚'],['金','設定4以上濃厚'],['ゼブラ柄','設定5以上濃厚'],['虹','設定6濃厚']
     ],true),true)+
@@ -129,7 +131,7 @@
           ['青 KKHC／SHINC（SJ2）','設定2・4・6に期待（強）','設定2・4否定。6に期待（強）']
         ]))+
       panel('イカれたレン｜セット開始画面',hints(GROUPS.renStart)+'<p>設定別の選択率は「示唆」の同じ項目で確認できます。</p>');
-    const play=panel('SJ・上位ST後｜引き戻し','<p>雪原に固定され、液晶の帯は50G目に消えます。51G目に前兆が続いていれば、最大58GまでCZ告知を確認。イエスマム成功で直前のSTに復帰します。</p>',true)+
+    const play=panel('SJ・上位ST後｜引き戻し','<p>雪原に固定され、液晶の帯は50G目に消えます。特殊引き戻しゾーンで50G間CZ非当選なら、50G経過時にCZに当選し、前兆を経て告知されます。50Gを過ぎても前兆が発生している場合の確認目安は最大59G（メーカー1/1公表）。イエスマム成功で直前のSTに復帰します。</p>',true)+
       panel('モード別｜無限ボーナス超高確の開始',table(['モード','開始G数'],[
         ['通常A・チャンスC','951G'],['通常B','801G'],['チャンスA','701G'],['チャンスB','501G'],['天国','101G']
       ],true)+'<p>ここから次回ボーナスまで超高確が続きます。表の数字は当選告知のゲーム数とは異なります。</p>')+
@@ -161,7 +163,7 @@
         ['左から','基本'],['右から','Lv3以上濃厚!?'],['中央から','Lv5以上濃厚!?'],
         ['全点灯（2回目以降）','Lv3以上濃厚!?＋Lv5以上に大きく期待']
       ],true)+'<p>通常時の速バレットをカスタムで有効にしたときの示唆です。左以外は本前兆濃厚!?。前兆中の再発生はフェイクから本前兆に変わったとき、または本前兆中のレア役の一部。本前兆中のレア役で再発生した後は、その前兆ではもう鳴りません。両方で最大3回、2回鳴ってもBIGへの書き換えとは限りません。設定そのものを示す演出ではありません。</p><p><a href="https://www.kyoraku.co.jp/dev-letter/articles/teb5u9eqw11vogalogyk" target="_blank" rel="noopener">KYORAKU開発便り Q&amp;A No.13（12/29）</a></p>');
-    return render([spec,diff,signs,play+stacks+quick],'<a href="https://chonborista.com/slot/kyoraku-slot/267264/" target="_blank" rel="noopener">ちょんぼりすた様の解析ページ（12/22確認）</a>');
+    return render([spec,diff+specialReturn,signs,play+stacks+quick],'<a href="https://chonborista.com/slot/kyoraku-slot/267264/" target="_blank" rel="noopener">ちょんぼりすた様の解析ページ（12/22確認）</a>');
   }
   function tplText(ctx){
     const S=ctx.S,g=freeGames(S);
